@@ -1,0 +1,4 @@
+# ADR-022 — MIT License
+
+Status: ACCEPTED — Product Owner decision MAC-APP-002, 2026-11-28.
+Context: the public repository requires a license decision before bootstrap publication. The owner explicitly selected MIT. Alternatives considered: Apache-2.0 and proprietary licensing. Decision: distribute project-owned software and documentation under MIT, with the complete license at repository root. Copyright notice uses the project contributor designation; individual legal ownership is not inferred. Third-party dependencies, provider software, and external materials retain their own terms; their license review and notices remain mandatory before distribution. This decision does not grant permission to disclose confidential data or bypass any publication gate. Changes require owner-approved ADR supersession. Verification: root LICENSE, README, approval register and ADR register agree; original approved design artifacts remain unchanged.

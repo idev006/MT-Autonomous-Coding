@@ -1,0 +1,10 @@
+# Approval register — MAC-APP-001
+Owner approval received in this conversation on 2026-11-28: Master Blueprint v0.5.0, MT-AES v1.1, MT-CP v1.0 and RTM as approved design baseline; execute P00 locally, verify before initial GitHub publication; do not bypass P01.
+
+The six original documents are preserved byte-for-byte; historical DRAFT labels describe their pre-approval state. This register supersedes only their approval status, not substantive clauses. No authorization to change requirements, buy API credits, deploy, or claim tests passed. P00 publication is expressly requested subject to its gate. License decision is superseded by MAC-APP-002 below. Data-release authorization is limited to the sanitized Foundation candidate; other data and retention policies are not approved by this decision. Derived documents below are operational elaborations, not new owner-approved scope. Any conflict is blocked under change control.
+
+## MAC-APP-002 — 2026-11-28
+Product Owner explicitly approved MIT as the software license, requested ADR-022, a new local candidate, Foundation revalidation and resolution of the publication blocker without bypassing gates. Initial publication authorization remains conditional on exact candidate transfer and public-data review; no paid API, deployment, or P01 bypass authorized.
+
+## MAC-APP-003 / MAC-APP-004 — 2026-11-28
+Owner accepted Python 3.13.5 (replaces 3.12 for MTAC runtime); Windows x64 and dependency compatibility gates remain. After the operator proposed GitHub Connector publication with tree/manifest equivalence, owner requested a real write test and then delegated completion without further questions. Interpret that authority narrowly as permitting the P00 transport exception in ADR-025; scope, security, protected verification, MIT and phase sequencing remain unchanged. No authority to purchase credits or deploy. Historical clauses in the preserved source documents and MAC-APP-002 regarding runtime version and P00 transport are superseded only as stated in ADR-024/025.

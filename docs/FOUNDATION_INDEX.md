@@ -1,0 +1,27 @@
+# Foundation package index
+
+23 required deliverables; each is a substantive design specification or reference to canonical clauses, not implemented software.
+
+- DOC-001: [`docs/ssot/MASTER_BLUEPRINT.md`](../docs/ssot/MASTER_BLUEPRINT.md)
+- DOC-002: [`docs/ssot/ENGINEERING_CONSTITUTION.md`](../docs/ssot/ENGINEERING_CONSTITUTION.md)
+- DOC-003: [`docs/ssot/PROJECT_CHARTER.md`](../docs/ssot/PROJECT_CHARTER.md)
+- DOC-004: [`docs/ssot/PRODUCT_REQUIREMENTS.md`](../docs/ssot/PRODUCT_REQUIREMENTS.md)
+- DOC-005: [`docs/ssot/SOFTWARE_REQUIREMENTS.md`](../docs/ssot/SOFTWARE_REQUIREMENTS.md)
+- DOC-006: [`docs/discovery/INTENT_SPEC.md`](../docs/discovery/INTENT_SPEC.md)
+- DOC-007: [`docs/research/KNOWLEDGE_SPEC.md`](../docs/research/KNOWLEDGE_SPEC.md)
+- DOC-008: [`docs/architecture/ROLE_CONTRACTS.md`](../docs/architecture/ROLE_CONTRACTS.md)
+- DOC-009: [`docs/architecture/SDLC.md`](../docs/architecture/SDLC.md)
+- DOC-010: [`docs/architecture/SYSTEM_ARCHITECTURE.md`](../docs/architecture/SYSTEM_ARCHITECTURE.md)
+- DOC-011: [`docs/architecture/ADR_REGISTER.md`](../docs/architecture/ADR_REGISTER.md)
+- DOC-012: [`docs/security/THREAT_MODEL.md`](../docs/security/THREAT_MODEL.md)
+- DOC-013: [`docs/architecture/DATA_AND_RETENTION.md`](../docs/architecture/DATA_AND_RETENTION.md)
+- DOC-014: [`docs/architecture/PROVIDER_CONTRACT.md`](../docs/architecture/PROVIDER_CONTRACT.md)
+- DOC-015: [`docs/testing/MASTER_TEST_PLAN.md`](../docs/testing/MASTER_TEST_PLAN.md)
+- DOC-016: [`docs/testing/BENCHMARK_SPEC.md`](../docs/testing/BENCHMARK_SPEC.md)
+- DOC-017: [`docs/ssot/ACCEPTANCE_CRITERIA.md`](../docs/ssot/ACCEPTANCE_CRITERIA.md)
+- DOC-018: [`docs/roadmap/WBS.md`](../docs/roadmap/WBS.md)
+- DOC-019: [`docs/governance/LOCAL_FIRST.md`](../docs/governance/LOCAL_FIRST.md)
+- DOC-020: [`AGENTS.md`](../AGENTS.md)
+- DOC-021: [`docs/governance/PUBLISHING.md`](../docs/governance/PUBLISHING.md)
+- DOC-022: [`docs/review/RISK_REGISTER.md`](../docs/review/RISK_REGISTER.md)
+- DOC-023: [`PROJECT_HANDOVER.md`](../PROJECT_HANDOVER.md)
