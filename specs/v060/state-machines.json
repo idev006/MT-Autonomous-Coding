@@ -1,0 +1,38 @@
+{
+  "status": "DRAFT_SUBSET",
+  "run": {
+    "initial": "INITIALIZING", "terminal": ["COMPLETED","STOPPED"],
+    "edges": [
+      ["INITIALIZING","RUNNING","core","preflight and frozen contract valid"],
+      ["INITIALIZING","STOPPED","core","preflight fails"],
+      ["RUNNING","PAUSED","core","safe checkpoint and no active execution"],
+      ["PAUSED","RUNNING","core","fresh preflight and same approved contract"],
+      ["RUNNING","RECOVERING","core","worker failure or unknown outcome"],
+      ["RECOVERING","RUNNING","core","reconciled and fresh preflight"],
+      ["RUNNING","COMPLETED","core","all approved work accepted and no outstanding effects or stop intent"],
+      ["RUNNING","STOPPED","core","stop/failure intent committed; execution stopped and effects reconciled or quarantined"],
+      ["PAUSED","STOPPED","core","stop intent committed"],
+      ["RECOVERING","STOPPED","core","safe stop or quarantine; no active execution"]
+    ]
+  },
+  "task": {
+    "initial": "BACKLOG", "terminal": ["ACCEPTED","CANCELLED","QUARANTINED"],
+    "edges": [
+      ["BACKLOG","READY","core","approved requirement, dependencies, scope and oracle ready"],
+      ["READY","IMPLEMENTING","core","valid lease and budget"],
+      ["IMPLEMENTING","TESTING","core","trusted immutable candidate captured"],
+      ["TESTING","VERIFYING","core","test evidence collected"],
+      ["VERIFYING","REVIEWING","core","independent mandatory oracle passes"],
+      ["REVIEWING","ACCEPTED","core","governor approves candidate, no stop intent"],
+      ["IMPLEMENTING","BLOCKED","core","bounded failure and no active process"],
+      ["TESTING","BLOCKED","core","test failure"],
+      ["VERIFYING","QUARANTINED","core","integrity or security violation"],
+      ["REVIEWING","BLOCKED","core","review rejects"],
+      ["BLOCKED","READY","core","resolved cause, fresh preflight, attempts remaining"],
+      ["READY","CANCELLED","core","stop intent and no execution"],
+      ["IMPLEMENTING","CANCELLED","core","stop intent and actual tree termination verified"]
+    ]
+  },
+  "global_guard": "deny undeclared transitions; expected revision and fenced lease where applicable; atomic state/event/receipt; no agent authority",
+  "unresolved": ["project","requirement","approval","publication","service lifecycle","execution lifecycle","task cancellation in testing/verifying/reviewing","quarantine recovery/new revision","run recovery and process stop races"]
+}

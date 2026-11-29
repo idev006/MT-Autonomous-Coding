@@ -1,0 +1,9 @@
+{
+  "status": "DRAFT_SUBSET_DENY_UNREGISTERED",
+  "topics": {
+    "run.start": {"type":"COMMAND","authority":"operator","required_scope":["project_id"],"durable":false,"payload":{"type":"object","additionalProperties":false,"required":["contract_hash","expected_revision","idempotency_key"],"properties":{"contract_hash":{"type":"string","pattern":"^[0-9a-f]{64}$"},"expected_revision":{"type":"integer","minimum":0},"idempotency_key":{"type":"string","minLength":1,"maxLength":128}}}},
+    "run.get_status": {"type":"QUERY","authority":"scoped_reader","required_scope":["project_id","run_id"],"durable":false,"payload":{"type":"object","additionalProperties":false}},
+    "task.started": {"type":"EVENT","authority":"state_manager","required_scope":["project_id","run_id","task_id","attempt_id"],"durable":true,"payload":{"type":"object","additionalProperties":false,"required":["revision","status"],"properties":{"revision":{"type":"integer","minimum":1},"status":{"const":"IMPLEMENTING"}}}},
+    "gate.passed": {"type":"EVENT","authority":"policy_governor","required_scope":["project_id","run_id"],"durable":true,"payload":{"type":"object","additionalProperties":false,"required":["candidate_sha","policy_hash","evidence_ref"],"properties":{"candidate_sha":{"type":"string","pattern":"^[0-9a-f]{40}$"},"policy_hash":{"type":"string","pattern":"^[0-9a-f]{64}$"},"evidence_ref":{"type":"string","minLength":1,"maxLength":128}}}}
+  }
+}

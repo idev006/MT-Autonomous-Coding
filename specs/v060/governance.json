@@ -1,0 +1,32 @@
+{
+  "status": "DRAFT",
+  "base_tree": "706aff7696b88cf9ae2d9926a69b03698ccb74eb",
+  "gates": ["G00", "G01", "G02", "G03", "G04", "G05", "G06", "G07", "G08", "G09", "G10", "G11", "G12", "G13"],
+  "dependency_rule": "Each gate requires previous gate; G13 separate future authorization",
+  "com_by_gate": {
+    "G01": [14,20], "G03": [1,2,3,12,18,19,23], "G06": [4,5,6,9,26,27,28],
+    "G07": [10,12,13,20,25,29], "G08": [11,14,17,21,22,24,27,30],
+    "G10": [7,8,15,17,30], "G11": [16,29]
+  },
+  "rtm_additional_verification": {"AES-014": ["G08"], "AES-016": ["G07"], "AES-017": ["G03","G08","G11"], "AES-018": ["G01","G07","G08","G10"]},
+  "legacy_adr_aliases": [
+    ["master section 11 ADR-019","thin shell/ports","ADR-034"],
+    ["master section 11 ADR-020","path bootstrap","ADR-035"],
+    ["master section 11 ADR-021","config precedence/freeze","ADR-036"],
+    ["master section 11 ADR-022","capability gateway","ADR-037"],
+    ["master section 11 ADR-023","packaging","ADR-038"],
+    ["master section 11 ADR-024","OS theme/digits","ADR-039"],
+    ["master section 11 ADR-025","resource measurement","ADR-040"],
+    ["master section 14 ADR-026","logical tiers","ADR-026"],
+    ["master section 14 ADR-027","MT-CP","ADR-027"],
+    ["master section 14 ADR-028","IPC transport","ADR-020"],
+    ["master section 14 ADR-029","journal","ADR-021"],
+    ["master section 14 ADR-030","cursor/epoch","ADR-030"],
+    ["master section 14 ADR-031","bounded queues/control lane","ADR-031"],
+    ["master section 14 ADR-032","Qt bridge","ADR-032"],
+    ["master section 14 ADR-033","capability lifecycle","ADR-033"]
+  ],
+  "existing_decisions_preserved": ["ADR-019","ADR-020","ADR-021","ADR-022","ADR-023","ADR-024","ADR-025"],
+  "new_ids_status": "PROPOSED; no accepted decision or transport selection",
+  "release_rule": "G12 cumulative mandatory tests with human approval; no skipped/unknown gate pass"
+}
