@@ -1,0 +1,4 @@
+# P01 offline feasibility lab
+Synthetic/disposable probes only. From repository root: `python -m unittest discover -s lab/p01 -v`. Standard library only. Latest Linux R4 reproduction: 35 passes; Windows skips Linux-specific tests, which are not passes. `poc.py`: framing, journal, replay and buffer. `engine_spike.py`: mock provider, lifecycle and POSIX cancellation. `ipc_spike.py`: Linux same-UID Unix socket, snapshot/push and restricted subscription. See EVIDENCE.md, ENGINE_SPIKE_EVIDENCE.md and IPC_SPIKE_EVIDENCE.md. No full MT-CP envelope, authenticated distinct roles, Windows ACL, ACK replay, actual Codex, Qt, OS sandbox, resource benchmark or production acceptance. G01 remains blocked. See root PROJECT_HANDOVER.md for next steps.
+
+Iteration 4 adds abrupt process exit before/after commit and stale writer checks; see CRASH_SPIKE_EVIDENCE.md. Not power-loss or external-effect recovery certification.

@@ -1,0 +1,3 @@
+# P01 offline spike 4 — abrupt process exit
+
+Linux / Python 3.13.5. Command: `python -m unittest discover -s lab/p01 -v`. Regression baseline 32/32 passed (5.669s). Three new probes: abrupt exit inside uncommitted transaction (exit 73; state and events roll back); abrupt exit after commit before response (exit 74; retry returns same sequence without duplicate event; conflicting receipt denied); stale writer on a separate connection rejected. Full suite 35/35 passed (6.832s), output in CRASH_SPIKE_TEST_OUTPUT.txt. Synthetic fixture uses os._exit, not real power loss or external-effect reconciliation. No Windows, live Codex, production acceptance or full COM/ADV gate claimed.

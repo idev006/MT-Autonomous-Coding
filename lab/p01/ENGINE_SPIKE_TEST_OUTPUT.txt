@@ -1,0 +1,28 @@
+test_cancel (test_engine_spike.EngineTests.test_cancel) ... ok
+test_invalid_request (test_engine_spike.EngineTests.test_invalid_request) ... ok
+test_mock (test_engine_spike.EngineTests.test_mock) ... ok
+test_shutdown (test_engine_spike.EngineTests.test_shutdown) ... ok
+test_timeout (test_engine_spike.EngineTests.test_timeout) ... ok
+test_unknown (test_engine_spike.EngineTests.test_unknown) ... ok
+test_unsupported (test_engine_spike.EngineTests.test_unsupported) ... ok
+test_wrong_result (test_engine_spike.EngineTests.test_wrong_result) ... ok
+test_cancel_group (test_engine_spike.ProcessTests.test_cancel_group) ... ok
+test_exit_code (test_engine_spike.ProcessTests.test_exit_code) ... ok
+test_timeout (test_engine_spike.ProcessTests.test_timeout) ... ok
+test_byte_limit (test_poc.BufferTests.test_byte_limit) ... ok
+test_count_limit (test_poc.BufferTests.test_count_limit) ... ok
+test_invalid (test_poc.FrameTests.test_invalid) ... ok
+test_lengths (test_poc.FrameTests.test_lengths) ... ok
+test_valid (test_poc.FrameTests.test_valid) ... ok
+test_commit_replay (test_poc.JournalTests.test_commit_replay) ... ok
+test_duplicate_and_conflict (test_poc.JournalTests.test_duplicate_and_conflict) ... ok
+test_invalid_cursor (test_poc.JournalTests.test_invalid_cursor) ... ok
+test_paged_replay (test_poc.JournalTests.test_paged_replay) ... ok
+test_project_partition (test_poc.JournalTests.test_project_partition) ... ok
+test_restart (test_poc.JournalTests.test_restart) ... ok
+test_rollback (test_poc.JournalTests.test_rollback) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 5.591s
+
+OK

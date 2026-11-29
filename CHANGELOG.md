@@ -8,3 +8,12 @@ MIT approved by Product Owner; ADR-022 and publication candidate updated. Remote
 
 ## Foundation transport/runtime revision — 2026-11-28
 ADR-024 records owner-approved Python 3.13.5. ADR-025 records delegated P00 exact-tree publication transport exception after successful smoke test. Revalidated local candidate; remote receipt required before G00 closure. No software release.
+
+## P01 lab handover — 2026-11-28
+P00 published and verified (issue #1). P01 offline framing/journal, mock provider/lifecycle/POSIX cancellation and Linux Unix-socket push/reconnect probes; 32 tests passed locally. G01 remains blocked for live Codex, Windows, security and remaining acceptance. Handover and agent instructions refreshed. Non-release lab checkpoint is not a phase acceptance.
+
+## P01 iteration 4 — 2026-11-28
+Reproduced prior 32 offline tests; added three abrupt process-exit and stale-writer recovery probes; 35/35 Linux tests passed. Handover refreshed; G01 remains blocked.
+
+## Final documentation handoff — 2026-11-28
+Added Coding Agent start guide, Windows P01 runbook, implementation guide, phase backlog, evidence template and 74-row traceability companion. Reproduced 35 Linux R4 tests; no source change, Windows/live acceptance or G01 closure. Reconciled stale 32-test counts in active handover and lab README. Immutable approved source artifacts retained.

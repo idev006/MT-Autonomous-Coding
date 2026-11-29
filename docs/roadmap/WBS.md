@@ -16,4 +16,4 @@ P11 | benchmarks, profiling, compatibility | G10 | G11
 P12 | reference projects, installer, audit | G11 | G12
 P13 | L5 and further providers | G12 | G13
 
-Each package decomposed into READY task with ID, requirement, dependencies, budget, allowed actions, oracle and evidence before execution. No estimated completion percentage until weighted backlog approved; no phase accepted from task count alone. P01 work packages are planned, not run.
+Each package decomposed into READY task with ID, requirement, dependencies, budget, allowed actions, oracle and evidence before execution. No estimated completion percentage until weighted backlog approved; no phase accepted from task count alone. P00 accepted; P01 offline probes 35/35 reproduced on Linux, target/live checks remain blocked or not run; P02–P12 queued, P13 future. See docs/handover/EXECUTION_BACKLOG.md for operational task decomposition.

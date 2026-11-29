@@ -1,0 +1,40 @@
+test_abrupt_exit_after_commit_before_response (test_crash_spike.CrashRecoveryTests.test_abrupt_exit_after_commit_before_response) ... ok
+test_abrupt_exit_before_commit (test_crash_spike.CrashRecoveryTests.test_abrupt_exit_before_commit) ... ok
+test_stale_writer_separate_connection (test_crash_spike.CrashRecoveryTests.test_stale_writer_separate_connection) ... ok
+test_cancel (test_engine_spike.EngineTests.test_cancel) ... ok
+test_invalid_request (test_engine_spike.EngineTests.test_invalid_request) ... ok
+test_mock (test_engine_spike.EngineTests.test_mock) ... ok
+test_shutdown (test_engine_spike.EngineTests.test_shutdown) ... ok
+test_timeout (test_engine_spike.EngineTests.test_timeout) ... ok
+test_unknown (test_engine_spike.EngineTests.test_unknown) ... ok
+test_unsupported (test_engine_spike.EngineTests.test_unsupported) ... ok
+test_wrong_result (test_engine_spike.EngineTests.test_wrong_result) ... ok
+test_cancel_group (test_engine_spike.ProcessTests.test_cancel_group) ... ok
+test_exit_code (test_engine_spike.ProcessTests.test_exit_code) ... ok
+test_timeout (test_engine_spike.ProcessTests.test_timeout) ... ok
+test_burst_no_gaps (test_ipc_spike.IPCProbeTests.test_burst_no_gaps) ... ok
+test_cross_project_denied (test_ipc_spike.IPCProbeTests.test_cross_project_denied) ... ok
+test_forged_gate_denied (test_ipc_spike.IPCProbeTests.test_forged_gate_denied) ... ok
+test_idle_disconnect_releases_slot (test_ipc_spike.IPCProbeTests.test_idle_disconnect_releases_slot) ... ok
+test_oversize_rejected (test_ipc_spike.IPCProbeTests.test_oversize_rejected) ... ok
+test_push_without_query (test_ipc_spike.IPCProbeTests.test_push_without_query) ... ok
+test_snapshot_reconnect (test_ipc_spike.IPCProbeTests.test_snapshot_reconnect) ... ok
+test_socket_permissions (test_ipc_spike.IPCProbeTests.test_socket_permissions) ... ok
+test_two_subscribers (test_ipc_spike.IPCProbeTests.test_two_subscribers) ... ok
+test_byte_limit (test_poc.BufferTests.test_byte_limit) ... ok
+test_count_limit (test_poc.BufferTests.test_count_limit) ... ok
+test_invalid (test_poc.FrameTests.test_invalid) ... ok
+test_lengths (test_poc.FrameTests.test_lengths) ... ok
+test_valid (test_poc.FrameTests.test_valid) ... ok
+test_commit_replay (test_poc.JournalTests.test_commit_replay) ... ok
+test_duplicate_and_conflict (test_poc.JournalTests.test_duplicate_and_conflict) ... ok
+test_invalid_cursor (test_poc.JournalTests.test_invalid_cursor) ... ok
+test_paged_replay (test_poc.JournalTests.test_paged_replay) ... ok
+test_project_partition (test_poc.JournalTests.test_project_partition) ... ok
+test_restart (test_poc.JournalTests.test_restart) ... ok
+test_rollback (test_poc.JournalTests.test_rollback) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 6.798s
+
+OK

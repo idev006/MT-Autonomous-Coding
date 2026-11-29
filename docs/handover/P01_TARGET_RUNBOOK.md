@@ -1,0 +1,25 @@
+# P01 target-machine feasibility runbook
+
+Execution plan only. Linux probes previously passed 35 tests; none certifies Windows or a live provider. Run using disposable synthetic repos and accounts scoped to the test. Avoid touching host project files. Keep logs redacted before export. Consult installed tool help and current official docs before choosing flags; record version and URL. Do not use unsafe sandbox bypasses or buy credits. A failed or unavailable prerequisite blocks only dependent work, but G01 is an AND of all mandatory checks.
+
+## Inventory (first)
+PowerShell: `python --version`, `py -0p`, `git --version`, `Get-Command codex -ErrorAction SilentlyContinue`, `Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,OSArchitecture,TotalVisibleMemorySize,FreePhysicalMemory`. If Codex exists use `codex --version` and `codex --help` / `codex exec --help`. Record output and exits; redact identifying paths/account details. Create isolated `.venv` with approved interpreter; `python -m venv .venv`; `.\.venv\Scripts\python.exe -m pip --version`. Do not silently install a different Python or unpinned dependencies. Select compatible packages after researching authoritative package metadata and record versions, licenses, hashes and install commands. Test PySide6 and packaging in this environment. No mandatory paid cloud.
+
+| Check | Actual experiment and independent oracle | Required evidence / status now |
+|---|---|---|
+| T01 runtime | Verify 3.13.5 x64, dependencies, venv, import and standard-library suite; distinguish skips | Windows output and counts; Linux only partial |
+| T02 provider auth | User-authorized Codex CLI login/status using official documented method; no token disclosure | version, auth status redacted, real response; BLOCKED locally |
+| T03 noninteractive | Synthetic repo task with predetermined change and hidden test; invoke supported exec mode with restricted tools and timeout | command flags, exit, candidate diff, actual oracle; NOT RUN |
+| T04 structured events | Capture real CLI structured stream; check parsing, error/terminal events, truncation, unknown fields/version, cancellation/session capabilities | redacted JSONL and normalized trace; NOT RUN |
+| T05 quota/errors | Observe documented usage availability, auth/network errors; simulate exhaustion separately rather than consuming credits deliberately | VERIFIED/ESTIMATED/UNKNOWN/EXHAUSTED and safe stop; no false live exhaustion PASS |
+| T06 isolation | Under restricted identity run harmless hostile fixture attempting writes outside workspace, reads of synthetic secret/acceptance policy, unauthorized egress; independent observer checks deny and unchanged files | OS-enforced controls, ACL and egress negative tests; Job Object alone insufficient |
+| T07 cancellation | Start parent/child fixture; confirm both started before stop; use Windows Job Object or validated equivalent; inspect descendants until termination deadline | process IDs redacted where appropriate, start/stop timestamps, exit, no surviving fixture; Linux only partial |
+| T08 IPC | Compare Named Pipes explicit DACL, local-only and peer/server identity vs authenticated loopback if needed; distinct OS identities, expired/forged sessions, cross-project deny, push/reconnect | real Windows tests incl. COM-014/020 prerequisites; Linux same-UID only partial |
+| T09 credentials | Use synthetic canary, ensure restricted process cannot read credential store, environment, logs, trusted IPC; verify publisher and verifier separate from developer | independent negative tests and ACL; NOT RUN |
+| T10 Qt/packaging | Install compatible PySide6; create disposable event receiver with queued Qt bridge, UI close/reconnect, OS theme/digits; build prototype standalone and run clean Windows profile | version, GUI-thread assertion, startup/installer evidence; NOT RUN |
+| T11 resources | Baseline idle/active process-tree RSS/CPU, reserve, startup, dispatch/cancel latency with one worker; record host RAM and sample interval | raw measurements versus AES-009/MT-CP targets; NOT RUN |
+
+For T06/T09 use only benign canaries you own and authorized isolated execution, never real credentials. If OS isolation cannot be demonstrated on the 8 GB host, block autonomous execution or use a separately authorized isolated runner; do not weaken controls. Set actual cancellation deadline from measured P01 results and document ADR. For T05 absence of observable quota remains UNKNOWN; no assumed entitlement. Stop on exhaustion or authentication failure; no paid fallback.
+
+## G01 decision packet
+Per row attach candidate, exact command, environment, timestamp, output and hash, exit, expected vs observed, negative cases, skips, limitations and reviewer. Map to RTM/COM/ADV as applicable; partial probes do not close full requirement rows. Resolve transport, isolation, provider capabilities, package/dependency feasibility with ADRs. Gate report must list each mandatory check independently and explicitly PASS/FAIL/BLOCKED/UNKNOWN/NOT_RUN. No production implementation before verified G01. Human-controlled release/merge remains unchanged.
