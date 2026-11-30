@@ -11,3 +11,4 @@ workspaces/
 build/
 dist/
 credentials/
+*.egg-info/

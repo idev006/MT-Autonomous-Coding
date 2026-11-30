@@ -176,3 +176,6 @@ T02 PASS (conditional). G01 packet updated: all 11 rows proposed PASS with carri
 
 ## G01 PASS - MAC-APP-008 - 2026-11-30
 Owner decision on candidate 5a0f05f; receipt docs/handover/G01_RECEIPT.md; constraints carried forward. P02 authorized for synthetic discovery-skeleton work; no merge/release/deploy.
+
+## P02 WP-01/02 - package bootstrap and PathManager - 2026-11-30
+Branch phase/P02-discovery. pyproject (MIT, no runtime deps, wheel builds offline), architecture import tests, PathManager with Windows known-folder bootstrap, lexical/reparse/junction/TOCTOU-handle checks; device-name project IDs rejected (found and fixed). Product suite 16/15/1 skip; FULL green. Hooks watch src/tests.

@@ -57,6 +57,8 @@ def main():
     plan = [
         ('python -m unittest discover -s lab/p01 -v', [py, '-m', 'unittest', 'discover', '-s', 'lab/p01', '-v'],
          REPO, extra),
+        ('python -m unittest discover -s tests -t . -v  (product, P02+)',
+         [py, '-m', 'unittest', 'discover', '-s', 'tests', '-t', '.', '-v'], REPO, None),
         ('python specs/v060/validate.py', [py, 'specs/v060/validate.py'], REPO, None),
         ('python specs/v060/test_persistence.py -v', [py, 'specs/v060/test_persistence.py', '-v'], REPO, None),
         ('python specs/v060/test_studio_policy.py -v', [py, 'specs/v060/test_studio_policy.py', '-v'], REPO, None),
@@ -78,7 +80,8 @@ def main():
         raise SystemExit('refusing to write: output contains the operator user name')
     out += ['', 'Source SHA-256:']
     files = sorted((REPO / 'lab' / 'p01').rglob('*.py')) + [REPO / 'lab' / 'p01' / 'requirements-lab.txt'] + \
-        sorted((REPO / 'specs' / 'v060').glob('*.py')) + sorted((REPO / '.claude' / 'hooks').glob('*.py'))
+        sorted((REPO / 'specs' / 'v060').glob('*.py')) + sorted((REPO / '.claude' / 'hooks').glob('*.py')) + \
+        sorted((REPO / 'src').rglob('*.py')) + sorted((REPO / 'tests').rglob('*.py')) + [REPO / 'pyproject.toml']
     for f in files:
         if '__pycache__' not in f.parts:
             out.append(hashlib.sha256(f.read_bytes()).hexdigest() + ' *' + f.relative_to(REPO).as_posix())

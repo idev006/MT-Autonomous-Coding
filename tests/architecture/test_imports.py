@@ -1,0 +1,75 @@
+"""ARCH-01 (subset, WP-P02-01): static import rules over src/mtac, checked with the AST.
+
+- no module under src/mtac imports lab code (disposable P01 spikes);
+- only shells may import Qt (PySide6/shiboken6);
+- domain, ports and core import no Qt, SQLite or provider/engine implementations;
+- platform does not import application, core or shells (no upward dependency).
+"""
+import ast
+import unittest
+from pathlib import Path
+
+SRC = Path(__file__).resolve().parents[2] / 'src' / 'mtac'
+
+
+def imports_of(path):
+    tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(a.name for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            names.add(node.module)
+    return names
+
+
+def layer_of(path):
+    parts = path.relative_to(SRC).parts
+    return parts[0] if len(parts) > 1 else '<root>'
+
+
+def modules():
+    return sorted(p for p in SRC.rglob('*.py') if '__pycache__' not in p.parts)
+
+
+class ImportRules(unittest.TestCase):
+    def test_src_exists_and_has_modules(self):                       # control: rules apply to real code
+        self.assertTrue(SRC.is_dir())
+        self.assertGreaterEqual(len(modules()), 2)
+
+    def check(self, forbidden_for):
+        bad = []
+        for p in modules():
+            layer = layer_of(p)
+            for name in imports_of(p):
+                for prefix in forbidden_for(layer):
+                    if name == prefix or name.startswith(prefix + '.'):
+                        bad.append((str(p.relative_to(SRC)), name))
+        return bad
+
+    def test_no_lab_imports_anywhere(self):
+        self.assertEqual(self.check(lambda layer: ['lab', 'win_job_spike', 'mtcp_pipe_spike', 'poc',
+                                                   'codex_live_probe', 'launch_policy']), [])
+
+    def test_qt_only_in_shells(self):
+        self.assertEqual(self.check(lambda layer: [] if layer == 'shells' else ['PySide6', 'shiboken6']), [])
+
+    def test_inner_layers_free_of_infrastructure(self):
+        inner = {'domain', 'ports', 'core'}
+        self.assertEqual(self.check(lambda layer: ['sqlite3', 'PySide6', 'mtac.providers', 'mtac.infrastructure',
+                                                   'mtac.engines', 'mtac.shells'] if layer in inner else []), [])
+
+    def test_platform_has_no_upward_dependency(self):
+        self.assertEqual(self.check(lambda layer: ['mtac.application', 'mtac.core', 'mtac.shells']
+                                    if layer == 'platform' else []), [])
+
+    def test_rule_checker_detects_a_violation(self):                 # negative control for the checker
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / 'x.py'
+            f.write_text('import PySide6.QtCore\nfrom lab.p01 import poc\n', encoding='utf-8')
+            self.assertEqual(imports_of(f), {'PySide6.QtCore', 'lab.p01'})
+
+
+if __name__ == '__main__':
+    unittest.main()

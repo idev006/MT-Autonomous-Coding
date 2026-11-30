@@ -132,3 +132,6 @@ Review A accepted with conditions: personal, own machine/account, supervised, sy
 
 ## Update 2026-11-30 - G01 PASS (MAC-APP-008)
 Owner decided G01 = PASS on candidate 5a0f05f (receipt docs/handover/G01_RECEIPT.md). Carried-forward constraints apply to P02+. P02 discovery skeleton starts on branch phase/P02-discovery (synthetic data only).
+
+## Update 2026-11-30 - P02 started (phase/P02-discovery)
+WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and WP-P02-02 PathManager (mtac.platform.paths; PATH-01/03/04/05 PASS, PATH-02/06 partial, symlink variant skipped) done. Product suite 16 run / 15 pass / 1 skip. Plan: docs/roadmap/P02_PLAN.md; evidence: docs/evidence/P02/. Next: WP-P02-03 ConfigManager.

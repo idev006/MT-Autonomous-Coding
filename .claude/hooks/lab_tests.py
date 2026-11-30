@@ -19,7 +19,7 @@ from pathlib import Path
 
 # The script lives in <repo>/.claude/hooks; do not trust CLAUDE_PROJECT_DIR spelling (Git Bash may give /f/...).
 ROOT = Path(__file__).resolve().parents[2]
-WATCHED = ('lab/p01/', 'specs/v060/', '.claude/hooks/')
+WATCHED = ('lab/p01/', 'specs/v060/', '.claude/hooks/', 'src/', 'tests/')
 SPEC_TESTS = ['validate.py', 'test_persistence.py', 'test_studio_policy.py', 'test_engine_boundaries.py']
 TAIL = 40
 
@@ -46,6 +46,8 @@ def run(label, argv, cwd):
 def suites():
     py = sys.executable
     results = [run('lab/p01 (offline)', [py, '-m', 'unittest', 'discover', '-s', 'lab/p01'], ROOT)]
+    if (ROOT / 'tests' / '__init__.py').exists():                      # P02+ product tests
+        results.append(run('tests (product)', [py, '-m', 'unittest', 'discover', '-s', 'tests', '-t', '.'], ROOT))
     for t in SPEC_TESTS:
         results.append(run('specs/v060/' + t, [py, t], ROOT / 'specs' / 'v060'))
     return results
