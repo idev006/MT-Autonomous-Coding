@@ -1,0 +1,19 @@
+{
+  "status": "REVIEW_DRAFT",
+  "baseline": "v0.5.0",
+  "mandatory_initial_agent": "codex",
+  "profiles": {
+    "codex": {"port": "AgentPort", "mode": "native", "qualification": "P01_REQUIRED", "enabled": false},
+    "claude_code": {"port": "AgentPort", "mode": "native", "qualification": "OPTIONAL_POC", "enabled": false},
+    "claude_cowork": {"port": "ExchangePort", "mode": "external", "qualification": "OPTIONAL_POC", "enabled": false},
+    "openrouter": {"port": "ModelPort", "mode": "inference", "qualification": "OPTIONAL_POC", "enabled": false}
+  },
+  "capabilities": ["SUPPORTED", "UNSUPPORTED", "UNKNOWN"],
+  "mandatory_gate_accepted_status": ["PASS"],
+  "mandatory_gate_rejected_status": ["UNKNOWN", "NOT_RUN", "BLOCKED", "FAIL", "SKIPPED", "QUARANTINED"],
+  "external_forbidden_authority": ["gate.passed", "oracle.write", "credentials.read", "database.write", "remote.publish", "release.approve"],
+  "automatic_paid_fallback": false,
+  "human_release_required": true,
+  "max_active_developer_workers": 1,
+  "max_attempts": 3
+}

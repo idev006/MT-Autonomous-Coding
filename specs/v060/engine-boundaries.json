@@ -1,0 +1,18 @@
+{
+  "status": "REVIEW_DRAFT",
+  "logical_tiers": ["shell", "communication", "core", "ports", "engines", "adapters", "platform"],
+  "engine_internal_tiers": ["ingress", "use_case", "domain", "outbound_ports"],
+  "clients": ["desktop", "cli", "headless", "external"],
+  "client_entry": "ApplicationPort",
+  "shell_forbidden": ["database", "git", "provider", "engine_concrete", "process_runner", "gate_authority"],
+  "core_forbidden": ["Qt", "shell_concrete", "provider_concrete", "engine_concrete"],
+  "engine_forbidden": ["Qt", "peer_engine_concrete", "raw_credentials", "gate_authority", "publisher_authority"],
+  "engine_required_ports": ["describe", "execute"],
+  "engine_optional_ports": ["ManagedLifecycle", "CancellableExecution", "HealthProvider"],
+  "state_writer": "trusted_core",
+  "acceptance_authority": "policy_governor",
+  "ui_close": "detach",
+  "ui_stop": "request_cancel",
+  "remote_listener_v1": false,
+  "max_active_developer_workers": 1
+}
