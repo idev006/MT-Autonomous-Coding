@@ -39,6 +39,11 @@
 6. **Sandbox toolchain policy (new from L4).** *Recommendation:* provide one pinned, read-only toolchain for candidate tests, treat everything else as unsupported, and decide whether host directories readable by Authenticated Users (such as F:) must be restricted. The latter is a change to the owner's own system.
 7. **Candidate hygiene (new from L4).** *Recommendation:* an explicit artefact list (e.g. `__pycache__`) that is cleaned before the candidate snapshot and recorded. Never silently ignored.
 
+**Owner directions so far (2026-11-30):**
+- Granted B3 (separate account), B4 (DPI/theme) and B5 (packaging download).
+- B4 and B5 are done (PACKAGING_UI_EVIDENCE.md).
+- **The B3 option-B test is deferred by the owner.** The proposal is `docs/architecture/ADR-007_ISOLATION_PROPOSAL.md` (option A for supervised synthetic work; option B or E2 required before any unattended run).
+
 ## B. Resources and permissions (needed to finish P01)
 1. **W2:** access to an 8 GB Windows x64 target host (T01, T07, T11).
 2. **W3:** a clean Windows profile or a separate machine. Windows Home has no Windows Sandbox or Hyper-V. Needed for T01 and the T10 packaging run.

@@ -84,3 +84,7 @@ Owner inputs still needed for G01 (decisions, resources, reviews, suggested orde
   - The owner creates `mtac-agent` (elevated `net user ... *`), opens a shell as it via `runas`, and runs `codex login` there.
   - The AI never handles that password.
   - Live option-B runs (3) need a quota OK.
+- **2026-11-30: the owner deferred the option-B test** ("เลื่อนไปก่อน", "defer for now").
+  - ADR-007 stays **PROPOSED** (`docs/architecture/ADR-007_ISOLATION_PROPOSAL.md`): option A for supervised synthetic work only.
+  - **No unattended or night-shift run and no real project data** until option B or E2 passes.
+  - Next blocker: W2, an 8 GB target host, and W3, a clean profile.
