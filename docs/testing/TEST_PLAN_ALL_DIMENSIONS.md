@@ -57,7 +57,7 @@ Planned improvement (P01, lab only): move `run_suite.py` from scratchpad into `l
 ## 4. P01 / G01 detailed plan (the active work)
 Columns: case, stimulus, independent oracle, positive control, repetitions, environment, quota, dependency. **PASS rule per row:** every listed case PASS on the stated environment, limitations written, ADR decided where named. One FAIL or BLOCKED in a mandatory case keeps the row non-PASS.
 
-Environments: **W1** = this host (Win 11 Home, 18 GB, Codex 0.147.0); **W2** = 8 GB target host; **W3** = clean Windows profile/VM; **L** = Linux.
+Environments: **W1** = this host (Win 11 Home, 18 GB, Codex 0.147.0), which is the **target host since ADR-026 / MAC-APP-005** (2026-11-30); **W2** = an 8 GB host, now optional and only needed for any future 8 GB claim; **W3** = clean Windows profile/VM; **L** = Linux.
 
 ### T01 runtime — PASS on W1
 | Case | Stimulus | Oracle | Rep | Env | Dependency |

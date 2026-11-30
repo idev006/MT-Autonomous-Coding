@@ -1,0 +1,532 @@
+{
+ "runner": "lab/p01/tools/w2_runner.py",
+ "sysinfo": {
+  "utc": "2026-11-30T12:27:43Z",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "python_bundle": "3.13.5",
+  "os": "{\"Caption\":\"Microsoft Windows 11 Home Single Language\",\"Version\":\"10.0.26300\",\"BuildNumber\":\"26300\",\"OSArchitecture\":\"64-bit\"}",
+  "cpu": "{\"Name\":\"AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx  \",\"NumberOfCores\":4,\"NumberOfLogicalProcessors\":8}",
+  "memory_at_start": {
+   "total_mb": 18370,
+   "avail_mb": 2610,
+   "load_pct": 85
+  },
+  "antivirus": "Windows Defender",
+  "host_python_on_path": {
+   "python": true,
+   "python3": true,
+   "py": true
+  },
+  "disk_free_gb": 333.8
+ },
+ "steps": [
+  {
+   "label": "lab offline suite",
+   "exit": 0,
+   "ran": 100,
+   "skipped": 27,
+   "seconds": 30.9,
+   "kept_lines": [
+    "test_snapshot_reconnect (test_ipc_spike.IPCProbeTests.test_snapshot_reconnect) ... skipped 'Linux only'",
+    "test_socket_permissions (test_ipc_spike.IPCProbeTests.test_socket_permissions) ... skipped 'Linux only'",
+    "test_two_subscribers (test_ipc_spike.IPCProbeTests.test_two_subscribers) ... skipped 'Linux only'",
+    "test_accounting_includes_exited_members (test_job_sampler.JobSamplerTests.test_accounting_includes_exited_members) ... ok",
+    "test_sampler_sees_cpu_memory_members (test_job_sampler.JobSamplerTests.test_sampler_sees_cpu_memory_members) ... ok",
+    "test_bypass_and_widening_flags_refused (test_launch_policy.LaunchPolicyTests.test_bypass_and_widening_flags_refused) ... ok",
+    "test_codex_env_allowlist_drops_secrets (test_launch_policy.LaunchPolicyTests.test_codex_env_allowlist_drops_secrets) ... ok",
+    "test_codex_home_must_be_mtac_home (test_launch_policy.LaunchPolicyTests.test_codex_home_must_be_mtac_home) ... ok",
+    "test_config_overrides_are_allowlisted (test_launch_policy.LaunchPolicyTests.test_config_overrides_are_allowlisted) ... ok",
+    "test_env_inherit_pin_required_and_only_core (test_launch_policy.LaunchPolicyTests.test_env_inherit_pin_required_and_only_core) ... ok",
+    "test_live_probe_argv_for_every_mode_passes (test_launch_policy.LaunchPolicyTests.test_live_probe_argv_for_every_mode_passes) ... ok",
+    "test_minimal_safe_launch_allowed (test_launch_policy.LaunchPolicyTests.test_minimal_safe_launch_allowed) ... ok",
+    "test_required_flags (test_launch_policy.LaunchPolicyTests.test_required_flags) ... ok",
+    "test_hidden_tests_discriminate (test_live_tasks.LiveTaskOracleTests.test_hidden_tests_discriminate) ... ok",
+    "test_task_text_names_only_allowed_files (test_live_tasks.LiveTaskOracleTests.test_task_text_names_only_allowed_files) ... ok",
+    "test_tcp_accepts_unauthenticated_local_peer_without_identity (test_mtcp_pipe_spike.LoopbackTcpComparison.test_tcp_accepts_unauthenticated_local_peer_without_identity) ... ok",
+    "test_authenticated_roundtrip_identity_from_os (test_mtcp_pipe_spike.MtcpPipeTests.test_authenticated_roundtrip_identity_from_os) ... ok",
+    "test_concurrent_clients_no_cross_talk_and_epoch (test_mtcp_pipe_spike.MtcpPipeTests.test_concurrent_clients_no_cross_talk_and_epoch) ... ok",
+    "test_flood_rate_limited_control_lane_responsive_instances_bounded (test_mtcp_pipe_spike.MtcpPipeTests.test_flood_rate_limited_control_lane_responsive_instances_bounded) ... ok",
+    "test_forged_server_detected_before_and_after_send (test_mtcp_pipe_spike.MtcpPipeTests.test_forged_server_detected_before_and_after_send) ... ok",
+    "test_idle_connection_dropped (test_mtcp_pipe_spike.MtcpPipeTests.test_idle_connection_dropped) ... ok",
+    "test_mac_replay_expiry_session_version (test_mtcp_pipe_spike.MtcpPipeTests.test_mac_replay_expiry_session_version) ... ok",
+    "test_malformed_frames_rejected_before_handler (test_mtcp_pipe_spike.MtcpPipeTests.test_malformed_frames_rejected_before_handler) ... ok",
+    "test_session_bound_to_os_process (test_mtcp_pipe_spike.MtcpPipeTests.test_session_bound_to_os_process) ... ok",
+    "test_byte_limit (test_poc.BufferTests.test_byte_limit) ... ok",
+    "test_count_limit (test_poc.BufferTests.test_count_limit) ... ok",
+    "test_invalid (test_poc.FrameTests.test_invalid) ... ok",
+    "test_lengths (test_poc.FrameTests.test_lengths) ... ok",
+    "test_valid (test_poc.FrameTests.test_valid) ... ok",
+    "test_commit_replay (test_poc.JournalTests.test_commit_replay) ... ok",
+    "test_duplicate_and_conflict (test_poc.JournalTests.test_duplicate_and_conflict) ... ok",
+    "test_invalid_cursor (test_poc.JournalTests.test_invalid_cursor) ... ok",
+    "test_paged_replay (test_poc.JournalTests.test_paged_replay) ... ok",
+    "test_project_partition (test_poc.JournalTests.test_project_partition) ... ok",
+    "test_restart (test_poc.JournalTests.test_restart) ... ok",
+    "test_rollback (test_poc.JournalTests.test_rollback) ... ok",
+    "test_auth_failure_stops_without_retry (test_provider_policy_spike.PolicyTests.test_auth_failure_stops_without_retry) ... ok",
+    "test_network_loss_bounded_retry_then_blocked (test_provider_policy_spike.PolicyTests.test_network_loss_bounded_retry_then_blocked) ... ok",
+    "test_quota_exhaustion_checkpoints_and_stops_without_fallback (test_provider_policy_spike.PolicyTests.test_quota_exhaustion_checkpoints_and_stops_without_fallback) ... ok",
+    "test_success_usage_verified_only_from_numbers (test_provider_policy_spike.PolicyTests.test_success_usage_verified_only_from_numbers) ... ok",
+    "test_arabic_digits_under_thai_and_arabic_locales (test_qt_spike.QtSpikeTests.test_arabic_digits_under_thai_and_arabic_locales) ... ok",
+    "test_ascii_digits_more_locales_and_decimals (test_qt_spike.QtSpikeTests.test_ascii_digits_more_locales_and_decimals) ... ok",
+    "test_qt_color_scheme_matches_registry (test_qt_spike.QtSpikeTests.test_qt_color_scheme_matches_registry) ... ok",
+    "test_queued_bridge_delivers_in_order_on_gui_thread (test_qt_spike.QtSpikeTests.test_queued_bridge_delivers_in_order_on_gui_thread) ... ok",
+    "test_thai_text_renderable_with_default_ui_font (test_qt_spike.QtSpikeTests.test_thai_text_renderable_with_default_ui_font) ... ok",
+    "test_planted_values_detected_and_not_echoed (test_secret_scan.SecretScanTests.test_planted_values_detected_and_not_echoed) ... ok",
+    "test_emergency_stop_during_telemetry_flood (test_win_cancel_extended.ExtendedCancelTests.test_emergency_stop_during_telemetry_flood) ... ok",
+    "test_hung_parent_and_child_terminated (test_win_cancel_extended.ExtendedCancelTests.test_hung_parent_and_child_terminated) ... ok",
+    "test_supervisor_handles_not_inherited_by_job_children (test_win_cancel_extended.ExtendedCancelTests.test_supervisor_handles_not_inherited_by_job_children) ... ok",
+    "test_abrupt_supervisor_exit_kills_tree (test_win_job_spike.JobTreeTests.test_abrupt_supervisor_exit_kills_tree) ... ok",
+    "Security property: no descendant leaves the supervisor's job. ... ok",
+    "test_closing_job_handle_kills_tree (test_win_job_spike.JobTreeTests.test_closing_job_handle_kills_tree) ... ok",
+    "test_descendants_are_in_job_and_alive_before_stop (test_win_job_spike.JobTreeTests.test_descendants_are_in_job_and_alive_before_stop) ... ok",
+    "test_terminate_kills_whole_tree (test_win_job_spike.JobTreeTests.test_terminate_kills_whole_tree) ... ok",
+    "test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.test_dacl_without_operator_denies_operator) ... ok",
+    "test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok",
+    "test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok",
+    "test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok",
+    "Ran 100 tests in 28.503s",
+    "OK (skipped=27)"
+   ]
+  },
+  {
+   "label": "specs/validate.py",
+   "exit": 0,
+   "ran": 9,
+   "skipped": 0,
+   "seconds": 1.1,
+   "kept_lines": [
+    "test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok",
+    "test_com_exact (__main__.ReviewChecks.test_com_exact) ... ok",
+    "test_gate_order (__main__.ReviewChecks.test_gate_order) ... ok",
+    "test_golden_command (__main__.ReviewChecks.test_golden_command) ... ok",
+    "test_golden_event (__main__.ReviewChecks.test_golden_event) ... ok",
+    "test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok",
+    "test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok",
+    "test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok",
+    "test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok",
+    "Ran 9 tests in 0.046s",
+    "OK"
+   ]
+  },
+  {
+   "label": "specs/test_persistence.py",
+   "exit": 0,
+   "ran": 6,
+   "skipped": 0,
+   "seconds": 0.5,
+   "kept_lines": [
+    "test_constraints (__main__.PersistenceChecks.test_constraints) ... ok",
+    "test_cross_project (__main__.PersistenceChecks.test_cross_project) ... ok",
+    "test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk) ... ok",
+    "test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok",
+    "test_rollback (__main__.PersistenceChecks.test_rollback) ... ok",
+    "test_schema (__main__.PersistenceChecks.test_schema) ... ok",
+    "Ran 6 tests in 0.017s",
+    "OK"
+   ]
+  },
+  {
+   "label": "specs/test_studio_policy.py",
+   "exit": 0,
+   "ran": 5,
+   "skipped": 0,
+   "seconds": 0.4,
+   "kept_lines": [
+    "test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok",
+    "test_fail_closed (__main__.StudioPolicyChecks.test_fail_closed) ... ok",
+    "test_gate_and_release (__main__.StudioPolicyChecks.test_gate_and_release) ... ok",
+    "test_ports_distinct (__main__.StudioPolicyChecks.test_ports_distinct) ... ok",
+    "test_primary_preserved (__main__.StudioPolicyChecks.test_primary_preserved) ... ok",
+    "Ran 5 tests in 0.001s",
+    "OK"
+   ]
+  },
+  {
+   "label": "specs/test_engine_boundaries.py",
+   "exit": 0,
+   "ran": 4,
+   "skipped": 0,
+   "seconds": 0.4,
+   "kept_lines": [
+    "test_authority (__main__.BoundaryChecks.test_authority) ... ok",
+    "test_engine (__main__.BoundaryChecks.test_engine) ... ok",
+    "test_shell (__main__.BoundaryChecks.test_shell) ... ok",
+    "test_tiers (__main__.BoundaryChecks.test_tiers) ... ok",
+    "Ran 4 tests in 0.000s",
+    "OK"
+   ]
+  }
+ ],
+ "cancel_latency": {
+  "case": "TP-T07-03",
+  "host": "W1 (not target hardware)",
+  "trials_per_mode": 30,
+  "python": "3.13.5",
+  "os": "Windows-11-10.0.26300-SP0",
+  "modes": {
+   "tree": {
+    "all_exited_every_trial": true,
+    "processes_per_tree": [
+     5
+    ],
+    "zero_active_s": {
+     "min": 0.00018440000712871552,
+     "p50": 0.0002161000156775117,
+     "p95": 0.000331499963067472,
+     "max": 0.0003939999733120203
+    },
+    "observed_exit_s": {
+     "min": 0.005495699937455356,
+     "p50": 0.011212300043553114,
+     "p95": 0.011594699928537011,
+     "max": 0.01448130002245307
+    },
+    "raw_observed_exit_s": [
+     0.011193,
+     0.011387,
+     0.010756,
+     0.011581,
+     0.005496,
+     0.014481,
+     0.014054,
+     0.011349,
+     0.011212,
+     0.011148,
+     0.011595,
+     0.011253,
+     0.011508,
+     0.005758,
+     0.005544,
+     0.011374,
+     0.011136,
+     0.01149,
+     0.011439,
+     0.005818,
+     0.011295,
+     0.011529,
+     0.011124,
+     0.005665,
+     0.011493,
+     0.00561,
+     0.005739,
+     0.005715,
+     0.011402,
+     0.011052
+    ]
+   },
+   "hang": {
+    "all_exited_every_trial": true,
+    "processes_per_tree": [
+     3
+    ],
+    "zero_active_s": {
+     "min": 0.00010750000365078449,
+     "p50": 0.00013289996422827244,
+     "p95": 0.00017849996220320463,
+     "max": 0.00020769995171576738
+    },
+    "observed_exit_s": {
+     "min": 0.005327399936504662,
+     "p50": 0.005603000055998564,
+     "p95": 0.01086030004080385,
+     "max": 0.011180700035765767
+    },
+    "raw_observed_exit_s": [
+     0.005538,
+     0.005506,
+     0.01086,
+     0.005791,
+     0.0054,
+     0.005681,
+     0.011181,
+     0.005503,
+     0.005349,
+     0.005943,
+     0.005687,
+     0.005574,
+     0.005648,
+     0.00556,
+     0.005492,
+     0.005851,
+     0.00537,
+     0.005642,
+     0.005327,
+     0.005509,
+     0.005353,
+     0.007162,
+     0.011042,
+     0.010814,
+     0.005471,
+     0.005603,
+     0.0058,
+     0.008224,
+     0.005729,
+     0.005598
+    ]
+   },
+   "flood": {
+    "all_exited_every_trial": true,
+    "processes_per_tree": [
+     3
+    ],
+    "zero_active_s": {
+     "min": 0.00011070002801716328,
+     "p50": 0.00013289996422827244,
+     "p95": 0.00015879992861300707,
+     "max": 0.0002004000125452876
+    },
+    "observed_exit_s": {
+     "min": 0.005355999921448529,
+     "p50": 0.005638799979351461,
+     "p95": 0.010599899920634925,
+     "max": 0.014029300073161721
+    },
+    "raw_observed_exit_s": [
+     0.005821,
+     0.005783,
+     0.005698,
+     0.005762,
+     0.005639,
+     0.005416,
+     0.005715,
+     0.005539,
+     0.005372,
+     0.005495,
+     0.005684,
+     0.005356,
+     0.005726,
+     0.005449,
+     0.005478,
+     0.005407,
+     0.010923,
+     0.005442,
+     0.005579,
+     0.005751,
+     0.005749,
+     0.005652,
+     0.005627,
+     0.005739,
+     0.005418,
+     0.005767,
+     0.005378,
+     0.005604,
+     0.0106,
+     0.014029
+    ]
+   }
+  }
+ },
+ "resources": {
+  "host": "W1 (not target hardware)",
+  "python": "3.13.5",
+  "os": "Windows-11-10.0.26300-SP0",
+  "launcher": "venv python.exe redirector",
+  "result": {
+   "sampler_control": {
+    "busy_process_cpu_pct_of_host": 11.812118450668113,
+    "expected_about": 12.5,
+    "working_set_mb": 10.49609375
+   },
+   "idle": {
+    "case": "TP-T11-01",
+    "process": "MT-CP pipe server (2 instances, idle)",
+    "interval_s": 1,
+    "working_set_mb": {
+     "n": 300,
+     "min": 19.98046875,
+     "p50": 19.99609375,
+     "p95": 20.0546875,
+     "max": 20.07421875,
+     "mean": 19.9982421875
+    },
+    "private_mb": {
+     "n": 300,
+     "min": 10.87109375,
+     "p50": 10.90234375,
+     "p95": 11.0390625,
+     "max": 11.0390625,
+     "mean": 10.917942708333333
+    },
+    "cpu_pct_of_host_capacity": {
+     "n": 300,
+     "min": 0.0,
+     "p50": 0.0,
+     "p95": 0.19521497060800572,
+     "max": 0.3905677037362604,
+     "mean": 0.02012287795928714
+    },
+    "logical_cpus": 8
+   },
+   "dispatch": {
+    "case": "TP-T11-04",
+    "what": "authenticated MT-CP ping round trip, client and server in separate processes, HMAC both ways",
+    "warmup": 10,
+    "latency_ms": {
+     "n": 100,
+     "min": 0.6783000426366925,
+     "p50": 0.7881000638008118,
+     "p95": 0.9476999985054135,
+     "max": 1.4098999090492725,
+     "mean": 0.819226005114615
+    }
+   },
+   "startup": {
+    "case": "TP-T11-03",
+    "note": "first sample is the coldest; OS file cache not flushed (warm runs)",
+    "core_lab_modules": {
+     "first_ms": 309.26250002812594,
+     "ms": {
+      "n": 30,
+      "min": 294.30449998471886,
+      "p50": 309.26250002812594,
+      "p95": 324.0354999434203,
+      "max": 345.97899997606874,
+      "mean": 311.40198666059104
+     }
+    },
+    "qt_application": {
+     "first_ms": 490.10669998824596,
+     "ms": {
+      "n": 30,
+      "min": 470.61230009421706,
+      "p50": 498.2689000898972,
+      "p95": 534.290499985218,
+      "max": 578.8785999175161,
+      "mean": 501.0700100140336
+     }
+    }
+   }
+  }
+ },
+ "memory_after_resources": {
+  "total_mb": 18370,
+  "avail_mb": 3130,
+  "load_pct": 82
+ },
+ "frozen_smoke": [
+  {
+   "frozen": true,
+   "qapp_start_ms": 266.5,
+   "bridge_in_order": true,
+   "bridge_gui_thread": true,
+   "ascii_digits": true,
+   "thai_font": true,
+   "color_scheme": "Light",
+   "registry_scheme": "Light",
+   "platform": "windows",
+   "dpr": 1.25,
+   "exit": 0,
+   "wall_ms": 4496.5
+  },
+  {
+   "frozen": true,
+   "qapp_start_ms": 74.4,
+   "bridge_in_order": true,
+   "bridge_gui_thread": true,
+   "ascii_digits": true,
+   "thai_font": true,
+   "color_scheme": "Light",
+   "registry_scheme": "Light",
+   "platform": "windows",
+   "dpr": 1.25,
+   "exit": 0,
+   "wall_ms": 2317.5
+  },
+  {
+   "frozen": true,
+   "qapp_start_ms": 62.4,
+   "bridge_in_order": true,
+   "bridge_gui_thread": true,
+   "ascii_digits": true,
+   "thai_font": true,
+   "color_scheme": "Light",
+   "registry_scheme": "Light",
+   "platform": "windows",
+   "dpr": 1.25,
+   "exit": 0,
+   "wall_ms": 2312.7
+  },
+  {
+   "frozen": true,
+   "qapp_start_ms": 64.5,
+   "bridge_in_order": true,
+   "bridge_gui_thread": true,
+   "ascii_digits": true,
+   "thai_font": true,
+   "color_scheme": "Light",
+   "registry_scheme": "Light",
+   "platform": "windows",
+   "dpr": 1.25,
+   "exit": 0,
+   "wall_ms": 2385.8
+  },
+  {
+   "frozen": true,
+   "qapp_start_ms": 62.0,
+   "bridge_in_order": true,
+   "bridge_gui_thread": true,
+   "ascii_digits": true,
+   "thai_font": true,
+   "color_scheme": "Light",
+   "registry_scheme": "Light",
+   "platform": "windows",
+   "dpr": 1.25,
+   "exit": 0,
+   "wall_ms": 2487.3
+  }
+ ],
+ "memory_at_end": {
+  "total_mb": 18370,
+  "avail_mb": 3077,
+  "load_pct": 83
+ },
+ "source_sha256": {
+  "lab/p01/codex_live_probe.py": "116a3dde8b43360a5b99d45cd63293813213137c64b13f8b415509345491b556",
+  "lab/p01/engine_spike.py": "8f6f02e7225b6168d112df7d1766d8a2632946eb56fcbcf3da1d83a9485c1b38",
+  "lab/p01/event_normalizer.py": "0aeabe039fb0e85229d4d536cd246be76e1c70234f79b998e2deadeaf347d227",
+  "lab/p01/ipc_spike.py": "781463d6248065e98b0d932554cd9a7c411c2897b38820424d75693fbcdb6ad6",
+  "lab/p01/job_sampler.py": "569b70627d3ddd9bc5f117a2ab937cb3613819ef238e1f34528615325b3c27fa",
+  "lab/p01/launch_policy.py": "c6f230ac293a1ad5644eebd848cefb698f4143d17de648c69cec1e1224313af0",
+  "lab/p01/live/t03_write_candidate_slug.py": "1011036c7eb3a4b1b7d3fbfcaabde5153155535f17e0a9d8217651621549312d",
+  "lab/p01/live_tasks.py": "67e57cae3ac3375da5dbc57aab1f7b8b40017e8731c5c92733d7dfa8e3d628c1",
+  "lab/p01/mtcp_pipe_spike.py": "bbe3a38a1e2c892edda00813fb1dfc30b1104e83cbf7f09993213450ea6ec6d4",
+  "lab/p01/packaging/qt_smoke_app.py": "49cb8e1fa86fee3278ecfd9f60285ad22012c330d795d82d234fda42bff384e6",
+  "lab/p01/poc.py": "076d5f161d36e63736cb17c62c67eb79e35bd1cb0c813fe94825a1daf14ad5f3",
+  "lab/p01/provider_policy_spike.py": "56aa2833f8df6de52a5080da711d60f612e306faa0793c8cf9f7fc784021c01c",
+  "lab/p01/qt_spike.py": "17fd94b0eb98ec65b25f1dfcea371c1c6139f660c3fcce9d0eb4d0f72d97be87",
+  "lab/p01/sandbox_canary_probe.py": "6660e2d05515d42db938d68b1244c2950aedae7c82022bdbb4a3437f90bef169",
+  "lab/p01/secret_scan.py": "09df6264ab4faca3704e5f4b57bfe2a7a7ff5a28b4d8238c0f12e5c9db7e23ff",
+  "lab/p01/test_codex_sandbox_canary.py": "dcaa0b62b8ccfbc29e1e8e0189453937fcaf2627e01cad64b28c1a13db9e8e93",
+  "lab/p01/test_codex_sandbox_job.py": "49106ffcec7b94a0f26fcfee2b895f5fe2743d04efc3c43e19df59b61d9258e0",
+  "lab/p01/test_codex_sandbox_pipe.py": "b459c66e7cace5c3c4ee5deb8a79ac40162a05b270540e697ca05cfbc97e8db6",
+  "lab/p01/test_crash_spike.py": "d88f1cc97076a34208eda1fee2d6f0007ac4d179a53265d48021f282302b28f6",
+  "lab/p01/test_engine_spike.py": "5aacf1f65fa116172bdcf2975b0d015af7fee61b6ba8196939e53270f51da9a9",
+  "lab/p01/test_event_normalizer.py": "953cb48ded0ccc1785d0618de06648ff5496ff5c7a013eaa164799ee8eb3d1c4",
+  "lab/p01/test_ipc_spike.py": "f72e743417dbb6be049237ef4abac8da0cc5b8c676ab4de7f7f0c549f0784151",
+  "lab/p01/test_job_sampler.py": "e8fad87224b46e7ec085f44e2ace83304b2c274afa0ac865058aa483f80bbdfb",
+  "lab/p01/test_launch_policy.py": "9fd1563fc7e29d4778e2f64064fc73fbff4bfe01eb4bf326228b1fcf719491e2",
+  "lab/p01/test_live_tasks.py": "73a7d04d225f7042d2d241fca41837d38392425d8363aa43600058bc13ab09bd",
+  "lab/p01/test_mtcp_pipe_spike.py": "fb805605be2dc7203c07d771fb48f8018bd04a82b31447c4a7402fe081e7db3a",
+  "lab/p01/test_poc.py": "0e51cc12933be20c0c7c7740d8549e7553e39f26c77e8bbfe61c966511910c0a",
+  "lab/p01/test_provider_policy_spike.py": "f851009fc5de4f92e3f97db2774b665f8389d4d102edeb1c79f7431a09f17504",
+  "lab/p01/test_qt_spike.py": "81dcc1ec41aab54c6a0e98065d1848a789528bd3e5bed82ffb548fc68181b2f2",
+  "lab/p01/test_secret_scan.py": "d4a19489bc271dc01773b96a8d2e2ec5a8973bb8939aac16cb3224fbd6578a19",
+  "lab/p01/test_win_cancel_extended.py": "d970b4d67b4fb23e05ccbed922c2aad06be10ed2117e69cca8859f1fa6969129",
+  "lab/p01/test_win_job_spike.py": "5302a5c6d87cd3842289da6ca8b9a5e0f6f8566a52dc062c8dd3a1f856a9e984",
+  "lab/p01/test_win_pipe_spike.py": "8c44a0e0501eb3fb60f16f796088cb00150dfe2e1ec243775685dfdb43f30d3a",
+  "lab/p01/tools/bench_cancel.py": "8a24462bbe88f61f1445745117d639814c5e7dd97558e732c15664fa48f0dd1a",
+  "lab/p01/tools/resource_probe.py": "29a6d6c2fbc415e69422fb50a63e69d48f8e98433871d92845aa4c12f6939e52",
+  "lab/p01/tools/run_suite.py": "d651a2094a0edf6b546b601c148597bd7dccd58a9f24adfd018f532eae44cd06",
+  "lab/p01/tools/theme_switch_probe.py": "fd7e3c2076cc716771de5b4cd8500256e48d5aecf8ec1e8f940b4c4b9520d3ac",
+  "lab/p01/tools/w2_runner.py": "7c8536859a099049044f97ef381e0eef1860c1fa99db5d9dbc8a89bd94ddfa7d",
+  "lab/p01/win_job_spike.py": "826324c5aa025c308ec5c0f9dfb199528ee59c0d24adb988babccaa49eb50802",
+  "lab/p01/win_pipe_spike.py": "2505376dc25fce13e1ecde88329dca6972df3d73f7c34f323647bfd7fe79af03",
+  "lab/p01/win_tree_fixture.py": "4f0726f2da8b606a81af39b7d6beaa1537d295ddd580efe7d42b0629815ea38e",
+  "specs/v060/test_engine_boundaries.py": "cc65ce7de3a9752899bc6769a0c96a9e602aa46e58d53e67bd960856643a3f1a",
+  "specs/v060/test_persistence.py": "f59ee9de1e2738db822238bd2b773d43f9f2d6377fecb863a0a641f77e2394e6",
+  "specs/v060/test_studio_policy.py": "23d2dc30e5148489fd9255ae074e144d5f2bccadf2ff9068811f74227cc8d97b",
+  "specs/v060/validate.py": "37d274e9ec0de708f29c81be1e2f1ced821a0730b6ca8d99168c6e751f0d07b4"
+ }
+}

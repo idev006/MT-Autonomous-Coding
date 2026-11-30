@@ -134,3 +134,13 @@ The owner granted 3 permissions.
 - **Probe:** an escape target can now be given via `MTAC_ESCAPE_TARGET`.
 
 Evidence: lab/p01/PACKAGING_UI_EVIDENCE.md. G01 remains BLOCKED.
+
+## Target hardware change - ADR-026 / MAC-APP-005 - 2026-11-30
+- **Decision:** the owner has no 8 GB host and chose the development host (Win 11 x64, Ryzen 5 3500U, 18 GB) as the v1.0 target.
+- **Scope:** only the "8 GB" target clauses are superseded. The AES-009 budgets and every other requirement are unchanged, and no 8 GB support claim is made.
+- **Evidence:** the owner's bundle run on W1 is recorded as target evidence, and every AES-009 budget is assessed (TARGET_W1_EVIDENCE.md).
+  - T01 target run: PASS.
+  - **UI cold start AT RISK:** frozen wall time 2.3–11 s across 15 runs.
+  - Memory headroom: about 1 GB above the reserve under normal load.
+
+G01 remains BLOCKED.

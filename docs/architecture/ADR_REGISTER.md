@@ -28,5 +28,6 @@ Design decisions approved through blueprint; concrete mechanisms pending POC whe
 | 023 | Retention / owner decision pending | Defaults proposed only |
 | 024 | Python 3.13.5 / ACCEPTED (MAC-APP-003) | Target runtime changed; Windows compatibility pending P01 |
 | 025 | P00 connector tree-equivalent bootstrap / delegated (MAC-APP-004) | Raw Git DNS failure; verify exact bytes, modes, tree and remote ref |
+| 026 | Target hardware = owner dev host (Win 11 x64, Ryzen 5 3500U, 18 GB) / ACCEPTED (MAC-APP-005) | No 8 GB host available; AES-009 budgets unchanged; no 8 GB support claim without new evidence |
 
 A POC-dependent ADR cannot be marked implementation accepted until commands, environment, result and limitations are reviewed. Rejected alternatives remain recorded. Change through approved request.

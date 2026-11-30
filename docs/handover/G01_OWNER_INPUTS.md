@@ -44,6 +44,13 @@
 - B4 and B5 are done (PACKAGING_UI_EVIDENCE.md).
 - **The B3 option-B test is deferred by the owner.** The proposal is `docs/architecture/ADR-007_ISOLATION_PROPOSAL.md` (option A for supervised synthetic work; option B or E2 required before any unattended run).
 
+**Resolved by owner decision (later on 2026-11-30):** "เปลี่ยนเป็นเครื่องนี้" ("change to this machine"), recorded as MAC-APP-005 / ADR-026.
+- **The target host is now W1.**
+- W1 evidence counts as target evidence; see `lab/p01/TARGET_W1_EVIDENCE.md`. The AES-009 budgets are unchanged, and UI cold start is **AT RISK**.
+- **No 8 GB support claim.** The W2 bundle is kept for a future 8 GB claim.
+
+The history below is kept for the record.
+
 **W2 status (2026-11-30): BLOCKED, because there is no 8 GB host.**
 - The owner ran the offline bundle, but the results came from W1: 18,370 MB RAM, the same CPU and the same OS build. They are **not** recorded as W2 evidence.
 - The owner then confirmed there is no other machine.

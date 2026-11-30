@@ -105,3 +105,11 @@ The owner has an 8 GB host and chose the offline bundle method.
   - The returned results were produced on W1 (18 GB), so they were **rejected as W2 evidence**.
   - The owner has no other machine, so **W2 is BLOCKED**.
   - Owner decision pending: either (a) obtain an 8 GB host later, or (b) change the target hardware profile through change control (see G01_OWNER_INPUTS.md).
+  - **Decided:** the owner chose (b), recorded as MAC-APP-005 / ADR-026, so the target is W1 (18 GB).
+  - The AES-009 budgets are unchanged. Assessment: lab/p01/TARGET_W1_EVIDENCE.md.
+  - **UI cold start is at risk.** Investigate before P10: antivirus scanning, the frozen bootstrap, and measuring the real time-to-window.
+- **Remaining for G01:**
+  - W3 clean-profile run;
+  - human reviews (terms, LGPL/hooks-contrib, `.sandbox-secrets`, `%TEMP%` ACEs, hidden tests);
+  - ADR decisions: 003, 007 (proposed), 013, 020, and the cancellation deadline;
+  - the G01 decision packet.
