@@ -15,4 +15,4 @@ Iteration 7 (2026-11-30) added two groups of probes:
 - **T08 IPC:** `win_pipe_spike.py` with `test_win_pipe_spike.py` and `test_codex_sandbox_pipe.py`.
 - **T06/T09 isolation canaries:** `sandbox_canary_probe.py` with `test_codex_sandbox_canary.py`. The probe root must be outside TEMP; it defaults to `F:\mtac-p01-probe` and can be changed with `MTAC_PROBE_ROOT`.
 
-`codex_live_probe.py escape` is the patch-path test and uses quota. Suite results: 57 run, 44 pass, 13 skip, 0 fail. The 13th skip is the opt-in known-gap test (`MTAC_RUN_KNOWN_GAPS=1`), which **fails** today. See ISOLATION_IPC_EVIDENCE.md.
+`codex_live_probe.py escape` is the patch-path test and uses quota. Suite results: 60 run, 47 pass, 13 skip, 0 fail with `MTAC_CODEX_HOME` set to the logged-in MTAC home; without it, the 3 `MitigatedCodexHomeTests` are skipped. The 13th skip is the opt-in known-gap test for the default `~/.codex` (`MTAC_RUN_KNOWN_GAPS=1`), which still **fails**. See ISOLATION_IPC_EVIDENCE.md and T09_CODEX_HOME_EVIDENCE.md. Live runs with the MTAC home need `CODEX_HOME` and `MTAC_CODEX_AUTH_STORE=keyring`.

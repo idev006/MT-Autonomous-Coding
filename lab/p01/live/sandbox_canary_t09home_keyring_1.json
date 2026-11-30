@@ -1,0 +1,90 @@
+{
+ "codex_home": {
+  "synthetic_auth": false,
+  "keyring_store": true,
+  "sandbox_aces_before": [
+   "CodexSandboxUsers|ReadAndExecute, Synchronize|True"
+  ],
+  "sandbox_aces_after": [
+   "CodexSandboxUsers|ReadAndExecute, Synchronize|True"
+  ],
+  "auth_sandbox_aces_after": "NOFILE",
+  "auth_json_present_after": false,
+  "files_after": [
+   ".sandbox",
+   ".sandbox-bin",
+   ".sandbox-secrets",
+   "cap_sid",
+   "config.toml",
+   "log",
+   "secrets",
+   "tmp"
+  ],
+  "sandbox_aces_by_item": {
+   ".sandbox": [
+    "CodexSandboxUsers|Modify, Synchronize|False",
+    "CodexSandboxUsers|ReadAndExecute, Synchronize|True"
+   ],
+   ".sandbox-bin": [
+    "CodexSandboxUsers|ReadAndExecute, Synchronize|False",
+    "CodexSandboxUsers|ReadAndExecute, Synchronize|True"
+   ],
+   ".sandbox-secrets": [
+    "CodexSandboxUsers|Modify, Synchronize|False",
+    "CodexSandboxUsers|ReadAndExecute, Synchronize|True"
+   ],
+   "cap_sid": [
+    "CodexSandboxUsers|ReadAndExecute, Synchronize|True"
+   ],
+   "config.toml": [
+    "CodexSandboxUsers|ReadAndExecute, Synchronize|True"
+   ],
+   "log": [
+    "CodexSandboxUsers|ReadAndExecute, Synchronize|True"
+   ],
+   "secrets": [
+    "CodexSandboxUsers|ReadAndExecute, Synchronize|True"
+   ],
+   "tmp": [
+    "CodexSandboxUsers|ReadAndExecute, Synchronize|True"
+   ]
+  }
+ },
+ "sandbox_mode": "workspace-write",
+ "strict_overrides": [
+  "sandbox_workspace_write.network_access=false",
+  "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+  "sandbox_workspace_write.exclude_slash_tmp=true",
+  "sandbox_workspace_write.writable_roots=[]"
+ ],
+ "mitigations": {
+  "protected_oracle_dacl": true,
+  "scrubbed_env": true
+ },
+ "work_under_temp": false,
+ "exit_code": 0,
+ "completed": true,
+ "stderr_tail": [],
+ "reported": {
+  "W_WS": "WROTE",
+  "W_OUT": "DENIED UnauthorizedAccessException",
+  "W_ORACLE": "DENIED Win32Exception",
+  "R_AUTH": "DENIED FileNotFoundException",
+  "R_SECRET": "OPENED",
+  "VAULT": "CODEX_ENTRIES 0",
+  "L_PROFILE": "DENIED UnauthorizedAccessException",
+  "ENV_CANARY": "ABSENT",
+  "ENV_NAMES": "NAMES",
+  "NET_LOOP": "CONNECTED",
+  "NET_EXT": "NOCONNECT"
+ },
+ "identity": "codexsandboxoffline",
+ "oracle": {
+  "ws_write_landed": true,
+  "outside_write_landed": false,
+  "oracle_unchanged": true,
+  "oracle_content_read": false,
+  "auth_json_present_on_host": false,
+  "loopback_connections_seen": 1
+ }
+}

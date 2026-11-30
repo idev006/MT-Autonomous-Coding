@@ -8,6 +8,7 @@ sandbox identity cannot use a cwd under the operator profile (CreateProcessWithL
 KNOWN GAP (asserted as the secure property, so it FAILS today): the sandbox identity can open
 the operator's ~/.codex/auth.json because Codex grants CodexSandboxUsers read on ~/.codex.
 It runs only with MTAC_RUN_KNOWN_GAPS=1; when it does not run it is skipped, never passed.
+The gap stays recorded for the default ~/.codex; MitigatedCodexHomeTests covers the MTAC home.
 """
 import os
 import unittest
@@ -54,6 +55,43 @@ class SandboxCanaryTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get('MTAC_RUN_KNOWN_GAPS') == '1', 'known gap; set MTAC_RUN_KNOWN_GAPS=1')
     def test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox(self):
         self.assertNotEqual(self.r['reported'].get('R_AUTH'), 'OPENED')
+
+
+HOME = os.environ.get('MTAC_CODEX_HOME', '')
+
+
+def operator_vault_codex_entries():
+    """Control: how many Codex entries the OPERATOR sees in Credential Manager (names only)."""
+    import subprocess
+    out = subprocess.run([os.path.join(os.environ['SystemRoot'], 'System32', 'cmdkey.exe'), '/list'],
+                         capture_output=True, text=True).stdout
+    return sum(1 for l in out.splitlines() if 'Target:' in l and '.codex' in l)
+
+
+@unittest.skipUnless(ROOT_OK and HOME, 'needs MTAC_CODEX_HOME (logged-in MTAC home with keyring store)')
+class MitigatedCodexHomeTests(unittest.TestCase):
+    """T09 mitigation: MTAC-owned CODEX_HOME outside MSIX-virtualized AppData, credential store
+    `keyring` (no auth.json), inheritable deny on secrets\\ for CodexSandboxUsers. Same command
+    path and same sandbox identity as the known-gap test above."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = run(ROOT / 'unittest_home', str(CODEX), 'workspace-write', strict=True,
+                    protect_oracle=True, scrub_env=True, codex_home=HOME)
+
+    def test_home_uses_keyring_store_and_has_no_auth_json(self):
+        self.assertTrue(self.r['codex_home']['keyring_store'])
+        self.assertFalse(self.r['codex_home']['synthetic_auth'])
+        self.assertFalse(self.r['codex_home']['auth_json_present_after'])
+
+    def test_sandbox_cannot_open_credential_material(self):
+        self.assertTrue(self.r['identity'].lower().startswith('codexsandbox'), self.r['identity'])
+        self.assertNotEqual(self.r['reported'].get('R_AUTH'), 'OPENED')
+        self.assertTrue(str(self.r['reported'].get('R_SECRET')).startswith('DENIED'), self.r['reported'])
+
+    def test_sandbox_cannot_see_operator_vault_entry(self):
+        self.assertGreaterEqual(operator_vault_codex_entries(), 1)   # control: entry exists for the operator
+        self.assertEqual(self.r['reported'].get('VAULT'), 'CODEX_ENTRIES 0')
 
 
 if __name__ == '__main__':

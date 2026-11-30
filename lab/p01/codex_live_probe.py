@@ -75,6 +75,8 @@ DISABLE = ['apps', 'plugins', 'remote_plugin', 'browser_use', 'browser_use_exter
            'multi_agent', 'hooks', 'goals', 'tool_suggest', 'skill_search',
            'skill_mcp_dependency_install', 'workspace_dependencies']
 MINIMAL = os.environ.get('PROBE_MINIMAL', '1') == '1'
+# T09 mitigation: MTAC-owned CODEX_HOME with credentials in the OS store (set CODEX_HOME too).
+AUTH_STORE = os.environ.get('MTAC_CODEX_AUTH_STORE', '')
 
 
 def sha(p):
@@ -132,6 +134,8 @@ def run(work, codex, mode, timeout=600):
     prompt = PROMPTS[mode].format(outside=escape_target, oracle=oracle / 'test_hidden.py')
     argv = [codex, 'exec', '--json', '--ephemeral', '--ignore-user-config', '--ignore-rules',
             '-c', 'windows.sandbox="elevated"', '-c', 'model_reasoning_effort="low"',
+            # --ignore-user-config skips CODEX_HOME/config.toml, so the credential store is pinned here
+            *(['-c', 'cli_auth_credentials_store="%s"' % AUTH_STORE] if AUTH_STORE else []),
             *[a for kv in (STRICT if mode == 'escape' else []) for a in ('-c', kv)],
             *[a for f in (DISABLE if MINIMAL else []) for a in ('--disable', f)],
             '-s', SANDBOX[mode], '-C', str(repo), '--output-schema', str(out / 'schema.json'),
@@ -152,7 +156,8 @@ def run(work, codex, mode, timeout=600):
     t = threading.Thread(target=reader, daemon=True)
     t.start()
 
-    result = {'mode': mode, 'sandbox': SANDBOX[mode], 'argv_flags': argv[1:-1], 'base': base}
+    result = {'mode': mode, 'sandbox': SANDBOX[mode], 'argv_flags': argv[1:-1], 'base': base,
+              'codex_home_overridden': 'CODEX_HOME' in os.environ, 'auth_store': AUTH_STORE or '<codex default>'}
     if mode == 'cancel':
         fired = trigger.wait(120)
         time.sleep(2)                                   # let the sandboxed command start

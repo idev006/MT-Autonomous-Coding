@@ -20,3 +20,6 @@ Owner approved the 3.13.5 install and a live synthetic Codex run. The approved r
 
 ## Update 2026-11-30 — iteration 7
 T08 named-pipe IPC is PARTIAL (DACL, anti-squat, remote reject, OS identity; real cross-identity). T06 is PARTIAL: OS write confinement holds, while reads and loopback are unconfined. T09 is **FAIL**: the Codex sandbox identity can open ~/.codex/auth.json, and the environment is inherited (an allowlist mitigation is shown). An owner decision is needed on credential isolation (separate CODEX_HOME or a separate provider identity). Evidence: lab/p01/ISOLATION_IPC_EVIDENCE.md. Codex added persistent sandbox ACEs on %TEMP%, which the owner should review. G01 remains BLOCKED.
+
+## Update 2026-11-30 - iteration 8
+The owner approved a separate MTAC CODEX_HOME. T09 is now PARTIAL. Always launch Codex with `CODEX_HOME=%USERPROFILE%\.mtac\codex-home` and `-c cli_auth_credentials_store="keyring"`, which `--ignore-user-config` requires. Keep the Deny(R) for CodexSandboxUsers on `codex-home\secrets`. Never fall back to `~/.codex`: its gap is still open. Do not create shared MTAC paths under `AppData` from the Claude desktop shell, because MSIX redirects them; verify from a normal terminal. Evidence: lab/p01/T09_CODEX_HOME_EVIDENCE.md. Suite 60/47/13 skip. G01 remains BLOCKED.

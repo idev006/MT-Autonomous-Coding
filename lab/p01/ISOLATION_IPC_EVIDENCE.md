@@ -47,6 +47,7 @@ Judged from the operator side: file existence, content-hash match and a loopback
 2. **The protected oracle is not confidential by default.** The sandbox identity reads it (hash match).
    - *Mitigation demonstrated:* an MTAC-created protected DACL (operator + SYSTEM, no inheritance) on the oracle directory makes it unreadable and unwritable (SEC-07).
 3. **The provider credential is readable: FAIL (SEC-04).** `~/.codex` carries an explicit, non-inherited `CodexSandboxUsers: ReadAndExecute` ACE, and `auth.json` inherits it, so the untrusted developer identity can open it. No mitigation has been proven. Changing Codex's ACL could break Codex, and a separate MTAC-owned `CODEX_HOME` is untested. Executable check: `MTAC_RUN_KNOWN_GAPS=1 … test_codex_sandbox_canary` → FAIL.
+   - *Iteration 8 update:* this gap is still open for the default `~/.codex`. A mitigation for an MTAC-owned home (keyring store plus a deny on `secrets\`) is shown in T09_CODEX_HOME_EVIDENCE.md, and T09 is now PARTIAL.
 4. **The environment is inherited: FAIL on this path (SEC-04).** `codex sandbox` passed my synthetic canary through, along with other credential-named variables from the caller.
    - *Mitigation demonstrated:* MTAC launches the provider with an allowlisted environment, after which the canary and credential names are absent.
    - The `codex exec` path, which applies its own `shell_environment_policy`, is not yet tested.

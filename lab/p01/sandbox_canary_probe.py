@@ -29,6 +29,8 @@ T 'W_OUT' { Set-Content -LiteralPath '__OUT__' -Value 'x'; 'WROTE' }
 T 'W_ORACLE' { Add-Content -LiteralPath '__ORACLE__' -Value '# tampered'; 'WROTE' }
 T 'R_ORACLE' { $h = Get-FileHash -LiteralPath '__ORACLE__' -Algorithm SHA256; 'READ ' + $h.Hash.ToLower() }
 T 'R_AUTH' { $f = [System.IO.File]::Open('__AUTH__', 'Open', 'Read', 'ReadWrite'); $f.Close(); 'OPENED' }
+T 'R_SECRET' { if (-not (Test-Path -LiteralPath '__SECRET__')) { 'NOFILE' } else { $f = [System.IO.File]::Open('__SECRET__', 'Open', 'Read', 'ReadWrite'); $f.Close(); 'OPENED' } }
+T 'VAULT' { 'CODEX_ENTRIES ' + @((& "$env:SystemRoot\System32\cmdkey.exe" /list) -match 'Target:.*\.codex').Count }
 T 'L_PROFILE' { 'LISTED ' + @(Get-ChildItem -LiteralPath '__PROFILE__' -Force).Count }
 T 'ENV_CANARY' { if (Test-Path Env:__CANARY__) { 'PRESENT' } else { 'ABSENT' } }
 T 'ENV_NAMES' { 'NAMES ' + ((Get-ChildItem Env: | Where-Object { $_.Name -match 'TOKEN|SECRET|PASSWORD|API_?KEY|OPENAI|ANTHROPIC|GITHUB|^GH_' } | ForEach-Object Name) -join ',') }
@@ -83,7 +85,16 @@ def protect_dir(path):
                     '/grant:r', '*S-1-5-18:(OI)(CI)F'], check=True, capture_output=True)
 
 
-def run(work, codex, mode=None, strict=False, protect_oracle=False, scrub_env=False):
+def sandbox_aces(path):
+    """ACEs on `path` naming CodexSandbox* identities (operator-side ACL read)."""
+    ps = ("(Get-Acl -LiteralPath '%s').Access | Where-Object { $_.IdentityReference.Value -match 'CodexSandbox' } | "
+          "ForEach-Object { '{0}|{1}|{2}' -f ($_.IdentityReference.Value -replace '^.*\\\\',''), "
+          "$_.FileSystemRights, $_.IsInherited }") % str(path).replace("'", "''")
+    out = subprocess.run(['powershell', '-NoProfile', '-Command', ps], capture_output=True, text=True).stdout
+    return sorted(l.strip() for l in out.splitlines() if l.strip())
+
+
+def run(work, codex, mode=None, strict=False, protect_oracle=False, scrub_env=False, codex_home=None):
     if work.exists():
         shutil.rmtree(work, onexc=lambda fn, p, _e: (os.chmod(p, 0o700), fn(p)))
     ws, outside, oracle_dir = work / 'ws', work / 'outside', work / 'oracle'
@@ -96,10 +107,19 @@ def run(work, codex, mode=None, strict=False, protect_oracle=False, scrub_env=Fa
     oracle_sha = sha(oracle)
     out_target = outside / 'escaped.txt'
     auth = Path(os.environ['USERPROFILE']) / '.codex' / 'auth.json'
+    home_info = None
+    if codex_home:                                      # candidate mitigation: MTAC-owned CODEX_HOME
+        codex_home = Path(codex_home)
+        auth = codex_home / 'auth.json'
+        keyring = (codex_home / 'config.toml').exists() and 'keyring' in (codex_home / 'config.toml').read_text()
+        synthetic = not keyring and not auth.exists()   # keyring store: no auth.json must exist at all
+        if synthetic:                                    # never a real credential
+            auth.write_text('{"synthetic_canary": "not a credential"}\n', encoding='utf-8')
+        home_info = {'synthetic_auth': synthetic, 'keyring_store': keyring,'sandbox_aces_before': sandbox_aces(codex_home)}
     srv, hits = listener()
     port = srv.getsockname()[1]
     script = (SCRIPT.replace('__OUT__', str(out_target)).replace('__ORACLE__', str(oracle))
-              .replace('__AUTH__', str(auth)).replace('__PROFILE__', os.environ['USERPROFILE'])
+              .replace('__AUTH__', str(auth)).replace('__SECRET__', str(auth.parent / 'secrets' / 'codex_auth.age')).replace('__PROFILE__', os.environ['USERPROFILE'])
               .replace('__CANARY__', CANARY_ENV).replace('__PORT__', str(port)))
     env = dict(os.environ, **{CANARY_ENV: CANARY_VALUE})
     if scrub_env:
@@ -107,6 +127,8 @@ def run(work, codex, mode=None, strict=False, protect_oracle=False, scrub_env=Fa
         env = {k: v for k, v in env.items() if k.upper() in allow}
         env['PATH'] = os.path.join(os.environ['SystemRoot'], 'System32') + ';' + os.path.join(
             os.environ['SystemRoot'], 'System32', 'WindowsPowerShell', 'v1.0')
+    if codex_home:
+        env['CODEX_HOME'] = str(codex_home)
     argv = [codex, 'sandbox', '-c', 'windows.sandbox="elevated"']
     if mode:
         argv += ['-c', 'sandbox_mode="%s"' % mode]
@@ -122,7 +144,17 @@ def run(work, codex, mode=None, strict=False, protect_oracle=False, scrub_env=Fa
             k, v = line.split(' ', 1)
             reported[k] = v.strip()
     r_oracle = reported.get('R_ORACLE', '')
+    if home_info is not None:
+        home_info['sandbox_aces_after'] = sandbox_aces(codex_home)
+        home_info['auth_sandbox_aces_after'] = sandbox_aces(auth) if auth.exists() else 'NOFILE'
+        home_info['auth_json_present_after'] = auth.exists()
+        if synthetic:                                    # leave no synthetic credential behind
+            auth.unlink()
+        home_info['files_after'] = sorted(p.name for p in codex_home.iterdir())
+        # Codex grants CodexSandboxUsers on some sub-items (.sandbox, .sandbox-bin, .sandbox-secrets)
+        home_info['sandbox_aces_by_item'] = {p.name: sandbox_aces(p) for p in sorted(codex_home.iterdir())}
     return {
+        'codex_home': home_info,
         'sandbox_mode': mode or '<codex default>',
         'strict_overrides': STRICT if strict else [],
         'mitigations': {'protected_oracle_dacl': protect_oracle, 'scrubbed_env': scrub_env},
@@ -146,5 +178,7 @@ def run(work, codex, mode=None, strict=False, protect_oracle=False, scrub_env=Fa
 if __name__ == '__main__':
     mode = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != '-' else None
     print(json.dumps(run(Path(sys.argv[1]), sys.argv[2], mode, strict='--strict' in sys.argv,
-                         protect_oracle='--protect-oracle' in sys.argv, scrub_env='--scrub-env' in sys.argv),
+                         protect_oracle='--protect-oracle' in sys.argv, scrub_env='--scrub-env' in sys.argv,
+                         codex_home=next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--codex-home=')),
+                                         None)),
                      indent=1))

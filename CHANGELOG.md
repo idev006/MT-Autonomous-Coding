@@ -37,3 +37,10 @@ First run on a real Windows 11 x64 host. Reproduced the lab suite on Python 3.13
 - **Gaps with mitigations demonstrated:** oracle readable (an MTAC protected DACL fixes it); environment inherited (an allowlist fixes it).
 - **Probe defects found and fixed:** server PID order, flush before disconnect, a silently failed edit, Windows env key casing.
 - Suite: 57 run, 44 pass, 13 skip. G01 remains BLOCKED.
+
+## P01 Windows iteration 8 - 2026-11-30
+- **T09 mitigation (owner-approved option 1).** MTAC-owned `CODEX_HOME` at `%USERPROFILE%\.mtac\codex-home`, using `cli_auth_credentials_store="keyring"` so no `auth.json` exists, plus an MTAC inheritable deny on `secrets\`. Result 3/3 for each configuration: the sandbox cannot open any credential material and lists 0 vault entries. A live `exec` works, and the owner performed the login. T09 moves from FAIL to PARTIAL. The default `~/.codex` gap stays recorded and its test still FAILs.
+- **Finding.** Codex grants the sandbox RX on the parent of any CODEX_HOME, so a separate home alone does not protect a file store.
+- **Invalidated result.** The first home run was a false positive caused by MSIX filesystem virtualization of the agent's shell. It is recorded, and the home was moved and verified from a non-packaged terminal.
+- **Probes.** Added `R_SECRET` and `VAULT` canaries to the canary probe, a credential-store pin to the live probe, and 3 `MitigatedCodexHomeTests`.
+- Suite: 60 run, 47 pass, 13 skip, 0 fail; specs 24/24. G01 remains BLOCKED.
