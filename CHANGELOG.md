@@ -170,3 +170,6 @@ Evidence: lab/p01/STARTUP_EVIDENCE.md.
   - T02/T05 live auth failure: `Not logged in`, exec 401 then `turn.failed`, exit 1 in 71 s.
 - **FULL:** 102 run / 89 pass / 13 skip / 0 fail.
 - **Packet (docs/handover/G01_DECISION_PACKET.md):** 10 of 11 rows proposed PASS. T02 is PARTIAL pending the owner's terms confirmation, so G01 remains BLOCKED.
+
+## MAC-APP-007 - ChatGPT terms accepted with conditions - 2026-11-30
+T02 PASS (conditional). G01 packet updated: all 11 rows proposed PASS with carried-forward constraints; owner gate decision pending.

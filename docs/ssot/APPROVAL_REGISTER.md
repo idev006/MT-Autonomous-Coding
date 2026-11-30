@@ -35,3 +35,14 @@ The owner replied to the G01 review packet (`docs/handover/G01_REVIEW_PACKET_TH.
 **Change control:** the **clean-machine / clean-profile verification** (T01 clean-host run, T10-02 clean-profile packaging run) moves from G01 to **P12/G12**, where the clean installer is verified. It is not dropped. The requirement and the AES-007 PKG checks stay mandatory at G12.
 
 **Not granted:** no purchase, deployment, gate bypass, or production/unattended use.
+
+## MAC-APP-007 — 2026-11-30
+After reading `docs/handover/T02_TERMS_SUMMARY_TH.md` (facts from official OpenAI pages; not legal advice), the owner answered review A with "ยอมรับมีเงื่อนไข" ("accept with conditions"). This accepts Codex automation through the owner's personal ChatGPT plan **with conditions**:
+1. **Personal use only:** on the owner's own machine, under the owner's own account, never shared, with supervised runs (ADR-007).
+2. **Allowed work:** synthetic, test or personal projects only.
+3. **Before any real or confidential code is used:** the owner disables model training in ChatGPT Data Controls, and these terms are **re-reviewed**.
+4. **Limits:** no circumvention of rate limits or protections. MTAC stops when the quota is exhausted, with no paid fallback.
+5. **If MTAC is ever distributed:** every user uses their own account, and the terms are re-reviewed before G12.
+6. **If OpenAI's terms or Codex documentation change materially:** a new review is needed.
+
+T02's open item (terms) is satisfied **for the scope above only**. No production or unattended use is granted, and no purchase, deployment or gate bypass.

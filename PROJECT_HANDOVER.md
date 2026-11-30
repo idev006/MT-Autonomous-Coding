@@ -126,3 +126,6 @@ docs/handover/G01_DECISION_PACKET.md: 10/11 rows proposed PASS; T02 PARTIAL only
 
 ## Update 2026-11-30 - terms summary for review A
 docs/handover/T02_TERMS_SUMMARY_TH.md: facts from official OpenAI pages (Terms of Use incl. rest-of-world version, Service Terms, Usage Policies, Codex help/docs; some Codex docs read via summary only). No clause explicitly addresses scripted codex exec on a personal ChatGPT plan; general clauses on credential sharing, programmatic extraction (ambiguous), rate-limit circumvention, oversight. Not legal advice. Awaiting owner decision on review A (T02).
+
+## Update 2026-11-30 - MAC-APP-007 (terms accepted with conditions)
+Review A accepted with conditions: personal, own machine/account, supervised, synthetic or personal projects; Data Controls training opt-out and terms re-review before any real/confidential code; no limit circumvention; per-user accounts and re-review if distributed; re-review on material terms changes. T02 = PASS (conditional). G01 packet: all 11 rows proposed PASS with carried-forward constraints; owner gate decision pending.

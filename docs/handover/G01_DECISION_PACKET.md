@@ -20,7 +20,7 @@
 | Row | Runbook requirement (abridged) | Evidence | Proposed | Open limitations |
 |---|---|---|---|---|
 | T01 runtime | 3.13.5 x64, deps, venv, suite, skips distinguished | NuGet SHA-512; venv; FULL suite; owner bundle run on the target (TARGET_W1) | **PASS** | clean machine moved to G12 (MAC-APP-006) |
-| T02 provider auth | official login/status, no token disclosure, real response; **subscription terms verified** (blueprint §4.4) | ChatGPT login via `codex login`; status; token never read; keyring store; live responses; unauthenticated path: `Not logged in`, exec **401**, `turn.failed`, exit 1 in 71 s (t02_noauth_live) | **PARTIAL** | **terms review not confirmed by the owner** (MAC-APP-006 review A) |
+| T02 provider auth | official login/status, no token disclosure, real response; **subscription terms verified** (blueprint §4.4) | ChatGPT login via `codex login`; status; token never read; keyring store; live responses; unauthenticated path: `Not logged in`, exec **401**, `turn.failed`, exit 1 in 71 s (t02_noauth_live) | **PASS (conditional)** | terms accepted **with conditions** (MAC-APP-007): personal, supervised, synthetic or personal projects; Data Controls off and re-review before real code; re-review if distributed or if the terms change |
 | T03 noninteractive | synthetic task, predetermined change, hidden test, restricted tools, timeout | 3 tasks × 3 trials: hidden oracle **9/9**; read-only 0 changes 3/3; 20 s timeout stop, 0 survivors (LIVE_L1) | **PASS** | small sample; AI-written tests accepted for P01 only (review D) |
 | T04 structured events | real stream; parsing; error/terminal events; truncation; unknown fields/version; cancel/session capability | 23 real streams: 0 invalid, 0 unknown; completed/failed/truncated verdicts; version pin; rejected patch derived from stderr; resume capability documented, not used (ADR-003) | **PASS** | resume not live-verified (excluded by ADR-003); App Server deferred |
 | T05 quota/errors | usage VERIFIED/ESTIMATED/UNKNOWN/EXHAUSTED and safe stop; no fake live exhaustion | per-turn usage VERIFIED; remaining quota **UNKNOWN, accepted** (ADR-003); network loss live: typed, exit 1 at 123 s; auth failure live: 401, exit 1 at 71 s; exhaustion simulated offline (no fallback) | **PASS** | Codex retries even on 401; MTAC should stop on the first 401 (P03 input) |
@@ -31,14 +31,19 @@
 | T10 Qt/packaging | PySide6; queued bridge; close/reconnect; theme/digits; standalone build; clean profile | bridge on GUI thread; digits; Thai font; DPI; live theme switch; PyInstaller build runs without Python | **PASS** (clean profile moved to G12) | clean-profile run at G12 |
 | T11 resources | idle/active RSS/CPU, reserve, startup, dispatch/cancel latency, against targets | target-host proxies: core RSS 20 MB; UI 56–58 MB; idle CPU 0.02%; dispatch p95 ≤ 25 ms; Codex tree max 313 MB; reserve 2.6–3.1 GB free; UI time-to-window with pinned font 29/30 under 3 s (TARGET_W1, STARTUP) | **PASS** (raw measurements vs targets; proxies) | real core and UI do not exist yet (final at P10/P11); about 1 GB reserve headroom; 1 of 30 slow starts |
 
-## Recommendation
-- **10 of 11 rows are proposed PASS.** **T02 is PARTIAL**, solely because the owner has not yet confirmed the ChatGPT terms review for automated use (MAC-APP-006 review A).
-- **Therefore G01 cannot pass today.** It can pass once the owner confirms review A, or decides to rely on another provider path (which would require new evidence).
+## Recommendation (updated after MAC-APP-007)
+- **All 11 rows are now proposed PASS.** T02 is conditional on MAC-APP-007, T06 holds within the ADR-007 scope, and T10/T11 have the documented limitations above.
+- **The AI recommends that the owner decide G01 = PASS**, with every condition and residual risk in this packet carried forward as explicit constraints on P02+.
+- **The decision is the owner's.** This packet does not pass the gate.
 
-**Before deciding, the owner should know these residual risks** (all are recorded and restricted by accepted ADRs):
-- Use is limited to supervised synthetic work (ADR-007).
-- There is no unattended or night-shift run until option B or E2 passes.
-- Production use stays unauthorized until the terms are confirmed.
+**Carried-forward constraints:**
+- supervised synthetic work only (ADR-007);
+- no unattended or night-shift run until option B or E2 passes;
+- no real or confidential code until Data Controls are off and the terms are re-reviewed (MAC-APP-007);
+- human-reviewed acceptance tests from P03 (MAC-APP-006 D);
+- clean-machine verification at G12;
+- UI font pinned and time-to-window measured at P10;
+- MTAC stops on the first provider 401.
 
 ## If G01 passes: what P02 may and may not do
 - **May:** start the P02 discovery skeleton (PathManager, ConfigManager, DI, domain, brief to approved requirements) with synthetic data under these ADRs.
