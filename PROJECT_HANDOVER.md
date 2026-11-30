@@ -77,3 +77,10 @@ The sandbox identity cannot CredRead the operator's vault (6/6). Read confinemen
 - **Live `exec` invocations:** 35.
 
 Owner inputs still needed for G01 (decisions, resources, reviews, suggested order): docs/handover/G01_OWNER_INPUTS.md.
+
+## Update 2026-11-30 - iteration 15
+- **Done with the owner's permissions:** packaging build, DPI and live theme (lab/p01/PACKAGING_UI_EVIDENCE.md). PyInstaller is now in `.env` via `lab/p01/requirements-packaging.txt`.
+- **ADR-007 option B is prepared:** follow `lab/p01/adr007b/README.md`.
+  - The owner creates `mtac-agent` (elevated `net user ... *`), opens a shell as it via `runas`, and runs `codex login` there.
+  - The AI never handles that password.
+  - Live option-B runs (3) need a quota OK.

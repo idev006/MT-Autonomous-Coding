@@ -1,18 +1,25 @@
-P01 iteration 14 - Windows full suite (after live batch L4)
-Started UTC 2026-11-30T11:07:40Z; base commit f8379442eb918afaf5b8ff02fc333674f1a844a6 + working-tree changes listed by hash below
+P01 iteration 15 - Windows full suite (packaging deps installed)
+Started UTC 2026-11-30T11:40:42Z; base commit bc05209089497a0029db9453fd9f62b370e44fc0 + working-tree changes listed by hash below
 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
 Windows-11-10.0.26300-SP0 64bit
 SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
 Interpreter: venv .env
 Codex: codex-cli 0.147.0
 MTAC_CODEX_HOME: set (%USERPROFILE%\.mtac\codex-home expected)
+altgraph==0.17.5
 attrs==26.1.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
+packaging==26.4
+pefile==2024.8.26
 pip==25.1.1
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.10
 PySide6_Essentials==6.12.0
+pywin32-ctypes==0.2.3
 referencing==0.37.0
 rpds-py==2026.9.1
+setuptools==84.2.1
 shiboken6==6.12.0
 
 === Command: python -m unittest discover -s lab/p01 -v  [exit 0]
@@ -116,7 +123,7 @@ test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.t
 test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
 test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
 test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
-Ran 100 tests in 111.399s
+Ran 100 tests in 218.645s
 OK (skipped=13)
 === Command: python specs/v060/validate.py  [exit 0]
 test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
@@ -128,7 +135,7 @@ test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
 test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
 test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
 test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
-Ran 9 tests in 0.045s
+Ran 9 tests in 1.483s
 OK
 === Command: python specs/v060/test_persistence.py -v  [exit 0]
 test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
@@ -137,7 +144,7 @@ test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk)
 test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok
 test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
 test_schema (__main__.PersistenceChecks.test_schema) ... ok
-Ran 6 tests in 0.012s
+Ran 6 tests in 0.023s
 OK
 === Command: python specs/v060/test_studio_policy.py -v  [exit 0]
 test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok
@@ -145,14 +152,14 @@ test_fail_closed (__main__.StudioPolicyChecks.test_fail_closed) ... ok
 test_gate_and_release (__main__.StudioPolicyChecks.test_gate_and_release) ... ok
 test_ports_distinct (__main__.StudioPolicyChecks.test_ports_distinct) ... ok
 test_primary_preserved (__main__.StudioPolicyChecks.test_primary_preserved) ... ok
-Ran 5 tests in 0.000s
+Ran 5 tests in 0.001s
 OK
 === Command: python specs/v060/test_engine_boundaries.py -v  [exit 0]
 test_authority (__main__.BoundaryChecks.test_authority) ... ok
 test_engine (__main__.BoundaryChecks.test_engine) ... ok
 test_shell (__main__.BoundaryChecks.test_shell) ... ok
 test_tiers (__main__.BoundaryChecks.test_tiers) ... ok
-Ran 4 tests in 0.000s
+Ran 4 tests in 0.001s
 OK
 === Command: MTAC_RUN_KNOWN_GAPS=1 python -m unittest test_codex_sandbox_canary.SandboxCanaryTests (default ~/.codex known gap, expected FAIL)  [exit 1]
 test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox) ... FAIL
@@ -163,12 +170,12 @@ test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.S
 test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
 FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
 AssertionError: 'OPENED' == 'OPENED'
-Ran 6 tests in 2.780s
+Ran 6 tests in 7.633s
 FAILED (failures=1)
-Finished UTC 2026-11-30T11:09:40Z
+Finished UTC 2026-11-30T11:44:45Z
 
 Source SHA-256:
-c5c326de6c50623c31d77244ff15a028ab511c0a5a62fdf59e972ea1a4aa22a9 *lab/p01/codex_live_probe.py
+116a3dde8b43360a5b99d45cd63293813213137c64b13f8b415509345491b556 *lab/p01/codex_live_probe.py
 8f6f02e7225b6168d112df7d1766d8a2632946eb56fcbcf3da1d83a9485c1b38 *lab/p01/engine_spike.py
 0aeabe039fb0e85229d4d536cd246be76e1c70234f79b998e2deadeaf347d227 *lab/p01/event_normalizer.py
 781463d6248065e98b0d932554cd9a7c411c2897b38820424d75693fbcdb6ad6 *lab/p01/ipc_spike.py
@@ -177,6 +184,7 @@ c6f230ac293a1ad5644eebd848cefb698f4143d17de648c69cec1e1224313af0 *lab/p01/launch
 1011036c7eb3a4b1b7d3fbfcaabde5153155535f17e0a9d8217651621549312d *lab/p01/live/t03_write_candidate_slug.py
 67e57cae3ac3375da5dbc57aab1f7b8b40017e8731c5c92733d7dfa8e3d628c1 *lab/p01/live_tasks.py
 bbe3a38a1e2c892edda00813fb1dfc30b1104e83cbf7f09993213450ea6ec6d4 *lab/p01/mtcp_pipe_spike.py
+49cb8e1fa86fee3278ecfd9f60285ad22012c330d795d82d234fda42bff384e6 *lab/p01/packaging/qt_smoke_app.py
 076d5f161d36e63736cb17c62c67eb79e35bd1cb0c813fe94825a1daf14ad5f3 *lab/p01/poc.py
 56aa2833f8df6de52a5080da711d60f612e306faa0793c8cf9f7fc784021c01c *lab/p01/provider_policy_spike.py
 17fd94b0eb98ec65b25f1dfcea371c1c6139f660c3fcce9d0eb4d0f72d97be87 *lab/p01/qt_spike.py
@@ -203,6 +211,7 @@ d970b4d67b4fb23e05ccbed922c2aad06be10ed2117e69cca8859f1fa6969129 *lab/p01/test_w
 8a24462bbe88f61f1445745117d639814c5e7dd97558e732c15664fa48f0dd1a *lab/p01/tools/bench_cancel.py
 29a6d6c2fbc415e69422fb50a63e69d48f8e98433871d92845aa4c12f6939e52 *lab/p01/tools/resource_probe.py
 d651a2094a0edf6b546b601c148597bd7dccd58a9f24adfd018f532eae44cd06 *lab/p01/tools/run_suite.py
+fd7e3c2076cc716771de5b4cd8500256e48d5aecf8ec1e8f940b4c4b9520d3ac *lab/p01/tools/theme_switch_probe.py
 826324c5aa025c308ec5c0f9dfb199528ee59c0d24adb988babccaa49eb50802 *lab/p01/win_job_spike.py
 2505376dc25fce13e1ecde88329dca6972df3d73f7c34f323647bfd7fe79af03 *lab/p01/win_pipe_spike.py
 4f0726f2da8b606a81af39b7d6beaa1537d295ddd580efe7d42b0629815ea38e *lab/p01/win_tree_fixture.py

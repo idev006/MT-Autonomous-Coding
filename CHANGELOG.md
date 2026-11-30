@@ -124,3 +124,13 @@ Evidence: lab/p01/LIVE_L3_EVIDENCE.md. G01 remains BLOCKED.
 - The planned live batches L1–L4 are complete; 35 live `exec` invocations in total.
 
 Evidence: lab/p01/LIVE_L4_EVIDENCE.md. G01 remains BLOCKED.
+
+## P01 iteration 15 - packaging, DPI, live theme; ADR-007 B prepared - 2026-11-30
+The owner granted 3 permissions.
+- **TP-T10-01:** hash-pinned PyInstaller 6.22.3 build of a Qt smoke app (193 files, 91.6 MB). Frozen runs pass all checks 5/5 without Python on PATH. Startup is 3.0–8.7 s, over the 3 s target (to measure on W2/W3).
+- **TP-T10-03:** checks pass at native 125% DPI and at Qt scale ×1.5 and ×2.
+- **TP-T10-04:** the Qt app follows a live Windows theme switch both ways, and the theme was restored.
+- **ADR-007 option B:** runbook and scripts prepared in `lab/p01/adr007b/`. Account creation and the password are left to the owner; live runs need a quota OK.
+- **Probe:** an escape target can now be given via `MTAC_ESCAPE_TARGET`.
+
+Evidence: lab/p01/PACKAGING_UI_EVIDENCE.md. G01 remains BLOCKED.
