@@ -114,3 +114,6 @@ The owner has an 8 GB host and chose the offline bundle method.
   - human reviews (terms, LGPL/hooks-contrib, `.sandbox-secrets`, `%TEMP%` ACEs, hidden tests);
   - ADR decisions: 003, 007 (proposed), 013, 020, and the cancellation deadline;
   - the G01 decision packet.
+
+## Update 2026-11-30 - step A done (decision proposals)
+ADR proposals 003/013/020/027 drafted in docs/architecture/ADR_PROPOSALS_G01.md (PROPOSED; register unchanged). Owner-facing Thai decision and review packet: docs/handover/G01_REVIEW_PACKET_TH.md (5 design decisions, 4 human reviews, clean-machine choice). Awaiting owner answers (step B).
