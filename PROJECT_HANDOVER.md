@@ -108,6 +108,7 @@ The owner has an 8 GB host and chose the offline bundle method.
   - **Decided:** the owner chose (b), recorded as MAC-APP-005 / ADR-026, so the target is W1 (18 GB).
   - The AES-009 budgets are unchanged. Assessment: lab/p01/TARGET_W1_EVIDENCE.md.
   - **UI cold start is at risk.** Investigate before P10: antivirus scanning, the frozen bootstrap, and measuring the real time-to-window.
+  - **Investigated (iteration 17, STARTUP_EVIDENCE.md):** the cause is Thai text in the default font, adding about 1.3 s. Pinning the `Leelawadee UI` font brings time-to-window to p95 1.4 s, so it is now within the budget (proxy). P10 must pin the UI font and measure time-to-window.
 - **Remaining for G01:**
   - W3 clean-profile run;
   - human reviews (terms, LGPL/hooks-contrib, `.sandbox-secrets`, `%TEMP%` ACEs, hidden tests);

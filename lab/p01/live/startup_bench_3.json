@@ -1,0 +1,188 @@
+{
+ "C_thai": {
+  "runs": 10,
+  "ok": 10,
+  "first_run": {
+   "script_start": 838.7,
+   "imports_done": 1035.1,
+   "qapp_done": 1154.5,
+   "label": 1.0,
+   "window_exposed": 3398.2,
+   "frozen": true,
+   "run": 1,
+   "exit": 0,
+   "wall_ms": 3775.3
+  },
+  "script_start": {
+   "p50": 313.5,
+   "p95": 838.7,
+   "max": 838.7,
+   "min": 301.6
+  },
+  "imports_done": {
+   "p50": 345.7,
+   "p95": 1035.1,
+   "max": 1035.1,
+   "min": 334.2
+  },
+  "qapp_done": {
+   "p50": 414.4,
+   "p95": 1154.5,
+   "max": 1154.5,
+   "min": 400.5
+  },
+  "window_exposed": {
+   "p50": 1978.4,
+   "p95": 3398.2,
+   "max": 3398.2,
+   "min": 1885.1
+  },
+  "wall_ms": {
+   "p50": 2180.5,
+   "p95": 3775.3,
+   "max": 3775.3,
+   "min": 2077.8
+  },
+  "under_3s_window": 9
+ },
+ "C_thai+leelawadee": {
+  "runs": 10,
+  "ok": 10,
+  "first_run": {
+   "script_start": 335.6,
+   "imports_done": 370.1,
+   "font_set": 1.0,
+   "qapp_done": 441.8,
+   "label": 1.0,
+   "window_exposed": 1260.7,
+   "frozen": true,
+   "run": 1,
+   "exit": 0,
+   "wall_ms": 1372.3
+  },
+  "script_start": {
+   "p50": 298.1,
+   "p95": 336.8,
+   "max": 336.8,
+   "min": 287.8
+  },
+  "imports_done": {
+   "p50": 331.0,
+   "p95": 370.1,
+   "max": 370.1,
+   "min": 319.1
+  },
+  "qapp_done": {
+   "p50": 401.9,
+   "p95": 441.8,
+   "max": 441.8,
+   "min": 395.5
+  },
+  "window_exposed": {
+   "p50": 1148.6,
+   "p95": 1368.0,
+   "max": 1368.0,
+   "min": 1090.4
+  },
+  "wall_ms": {
+   "p50": 1261.7,
+   "p95": 1479.9,
+   "max": 1479.9,
+   "min": 1209.5
+  },
+  "under_3s_window": 10
+ },
+ "C_ascii+ascii": {
+  "runs": 10,
+  "ok": 10,
+  "first_run": {
+   "script_start": 308.9,
+   "imports_done": 337.8,
+   "qapp_done": 408.4,
+   "label": 0.0,
+   "window_exposed": 692.4,
+   "frozen": true,
+   "run": 1,
+   "exit": 0,
+   "wall_ms": 809.5
+  },
+  "script_start": {
+   "p50": 306.6,
+   "p95": 347.4,
+   "max": 347.4,
+   "min": 301.8
+  },
+  "imports_done": {
+   "p50": 337.8,
+   "p95": 377.2,
+   "max": 377.2,
+   "min": 331.9
+  },
+  "qapp_done": {
+   "p50": 407.4,
+   "p95": 458.6,
+   "max": 458.6,
+   "min": 397.5
+  },
+  "window_exposed": {
+   "p50": 746.9,
+   "p95": 1194.0,
+   "max": 1194.0,
+   "min": 665.8
+  },
+  "wall_ms": {
+   "p50": 889.2,
+   "p95": 1309.7,
+   "max": 1309.7,
+   "min": 772.3
+  },
+  "under_3s_window": 10
+ },
+ "C_ascii+ascii+leelawadee": {
+  "runs": 10,
+  "ok": 10,
+  "first_run": {
+   "script_start": 343.1,
+   "imports_done": 377.3,
+   "font_set": 1.0,
+   "qapp_done": 444.2,
+   "label": 0.0,
+   "window_exposed": 714.1,
+   "frozen": true,
+   "run": 1,
+   "exit": 0,
+   "wall_ms": 839.5
+  },
+  "script_start": {
+   "p50": 312.4,
+   "p95": 437.8,
+   "max": 437.8,
+   "min": 297.2
+  },
+  "imports_done": {
+   "p50": 344.8,
+   "p95": 474.9,
+   "max": 474.9,
+   "min": 327.8
+  },
+  "qapp_done": {
+   "p50": 416.5,
+   "p95": 557.8,
+   "max": 557.8,
+   "min": 397.7
+  },
+  "window_exposed": {
+   "p50": 660.2,
+   "p95": 830.0,
+   "max": 830.0,
+   "min": 636.2
+  },
+  "wall_ms": {
+   "p50": 786.8,
+   "p95": 950.4,
+   "max": 950.4,
+   "min": 743.0
+  },
+  "under_3s_window": 10
+ }
+}

@@ -23,7 +23,7 @@ ADR-026 / MAC-APP-005 made the owner's development host (W1) the v1.0 target, an
 | UI ≤ 250 MB | not measured for a UI process | NOT_RUN |
 | idle core CPU ≤ 2% of host | 0.02% mean, 0.39% max | within (proxy) |
 | core cold start ≤ 2 s | lab module import 294–731 ms (two runs, warm OS cache) | within (proxy, warm only) |
-| UI cold start ≤ 3 s | unfrozen QApplication p50 498–639 ms. **Frozen app process wall time over 15 runs: 2.3–11.0 s**, only 4/15 under 3 s. That wall time includes the in-app checks, so it is an upper bound. | **AT RISK**: investigate antivirus scanning and frozen bootstrap; pure time-to-window not measured |
+| UI cold start ≤ 3 s | unfrozen QApplication p50 498–639 ms. **Frozen app process wall time over 15 runs: 2.3–11.0 s**, only 4/15 under 3 s. That wall time includes the in-app checks, so it is an upper bound. | **Superseded by STARTUP_EVIDENCE.md:** those times were process wall time, not time-to-window. Measured time-to-window: Thai in the default font p50 about 2.0–2.5 s, p95 up to 3.4–4.5 s (at risk); **Thai with the `Leelawadee UI` font p50 about 1.1 s, p95 1.4 s, 10/10 under 3 s**. Within, with mitigation (proxy); cold-cache first run unmeasured |
 | local command p95 ≤ 100 ms | authenticated pipe round trip p95 0.95 ms / 6.6 ms / 24.5 ms (3 runs) | within (proxy) |
 | available memory reserve ≥ 1536 MB | 2.6–3.1 GB available under normal desktop load | within, but **only about 1 GB of headroom** above the reserve while a user's other apps run |
 | provider tree (measured separately) | `codex exec` tree working set max 278–313 MB; peak committed 268 MB | recorded; fits within the current free memory |

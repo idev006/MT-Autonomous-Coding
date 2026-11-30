@@ -1,0 +1,278 @@
+{
+ "frozenF_hdd": {
+  "runs": 10,
+  "ok": 10,
+  "first_run": {
+   "script_start": 1567.1,
+   "imports_done": 2172.6,
+   "qapp_done": 2517.5,
+   "label": 1.0,
+   "window_exposed": 4504.2,
+   "frozen": true,
+   "run": 1,
+   "exit": 0,
+   "wall_ms": 4942.5
+  },
+  "script_start": {
+   "p50": 338.0,
+   "p95": 1567.1,
+   "max": 1567.1,
+   "min": 319.5
+  },
+  "imports_done": {
+   "p50": 372.1,
+   "p95": 2172.6,
+   "max": 2172.6,
+   "min": 352.1
+  },
+  "qapp_done": {
+   "p50": 440.6,
+   "p95": 2517.5,
+   "max": 2517.5,
+   "min": 417.9
+  },
+  "window_exposed": {
+   "p50": 2426.0,
+   "p95": 4504.2,
+   "max": 4504.2,
+   "min": 2018.3
+  },
+  "wall_ms": {
+   "p50": 2624.7,
+   "p95": 4942.5,
+   "max": 4942.5,
+   "min": 2220.5
+  },
+  "under_3s_window": 7
+ },
+ "frozenF_hdd+ascii": {
+  "runs": 10,
+  "ok": 10,
+  "first_run": {
+   "script_start": 336.4,
+   "imports_done": 370.7,
+   "qapp_done": 437.6,
+   "label": 0.0,
+   "window_exposed": 1167.9,
+   "frozen": true,
+   "run": 1,
+   "exit": 0,
+   "wall_ms": 1284.0
+  },
+  "script_start": {
+   "p50": 331.2,
+   "p95": 680.9,
+   "max": 680.9,
+   "min": 306.3
+  },
+  "imports_done": {
+   "p50": 366.6,
+   "p95": 783.9,
+   "max": 783.9,
+   "min": 336.0
+  },
+  "qapp_done": {
+   "p50": 435.0,
+   "p95": 877.3,
+   "max": 877.3,
+   "min": 399.2
+  },
+  "window_exposed": {
+   "p50": 1163.4,
+   "p95": 2043.7,
+   "max": 2043.7,
+   "min": 1132.7
+  },
+  "wall_ms": {
+   "p50": 1275.5,
+   "p95": 2146.9,
+   "max": 2146.9,
+   "min": 1251.8
+  },
+  "under_3s_window": 10
+ },
+ "frozenC_ssd": {
+  "runs": 10,
+  "ok": 10,
+  "first_run": {
+   "script_start": 867.1,
+   "imports_done": 982.7,
+   "qapp_done": 1104.2,
+   "label": 1.0,
+   "window_exposed": 2951.7,
+   "frozen": true,
+   "run": 1,
+   "exit": 0,
+   "wall_ms": 3353.8
+  },
+  "script_start": {
+   "p50": 323.1,
+   "p95": 867.1,
+   "max": 867.1,
+   "min": 312.6
+  },
+  "imports_done": {
+   "p50": 352.7,
+   "p95": 982.7,
+   "max": 982.7,
+   "min": 343.1
+  },
+  "qapp_done": {
+   "p50": 422.8,
+   "p95": 1104.2,
+   "max": 1104.2,
+   "min": 410.4
+  },
+  "window_exposed": {
+   "p50": 2520.3,
+   "p95": 3299.1,
+   "max": 3299.1,
+   "min": 2002.6
+  },
+  "wall_ms": {
+   "p50": 2712.7,
+   "p95": 3501.2,
+   "max": 3501.2,
+   "min": 2201.6
+  },
+  "under_3s_window": 8
+ },
+ "frozenC_ssd+ascii": {
+  "runs": 10,
+  "ok": 10,
+  "first_run": {
+   "script_start": 316.2,
+   "imports_done": 346.0,
+   "qapp_done": 418.1,
+   "label": 0.0,
+   "window_exposed": 1113.9,
+   "frozen": true,
+   "run": 1,
+   "exit": 0,
+   "wall_ms": 1258.6
+  },
+  "script_start": {
+   "p50": 305.1,
+   "p95": 361.9,
+   "max": 361.9,
+   "min": 286.3
+  },
+  "imports_done": {
+   "p50": 339.2,
+   "p95": 393.1,
+   "max": 393.1,
+   "min": 315.9
+  },
+  "qapp_done": {
+   "p50": 412.5,
+   "p95": 457.9,
+   "max": 457.9,
+   "min": 380.2
+  },
+  "window_exposed": {
+   "p50": 1150.2,
+   "p95": 1284.6,
+   "max": 1284.6,
+   "min": 1092.0
+  },
+  "wall_ms": {
+   "p50": 1264.2,
+   "p95": 1423.7,
+   "max": 1423.7,
+   "min": 1191.1
+  },
+  "under_3s_window": 10
+ },
+ "venvF": {
+  "runs": 10,
+  "ok": 10,
+  "first_run": {
+   "script_start": 131.4,
+   "imports_done": 613.0,
+   "qapp_done": 678.7,
+   "label": 1.0,
+   "window_exposed": 2687.7,
+   "frozen": false,
+   "run": 1,
+   "exit": 0,
+   "wall_ms": 2927.4
+  },
+  "script_start": {
+   "p50": 133.1,
+   "p95": 156.2,
+   "max": 156.2,
+   "min": 129.0
+  },
+  "imports_done": {
+   "p50": 607.0,
+   "p95": 1345.7,
+   "max": 1345.7,
+   "min": 588.4
+  },
+  "qapp_done": {
+   "p50": 678.7,
+   "p95": 1430.7,
+   "max": 1430.7,
+   "min": 654.3
+  },
+  "window_exposed": {
+   "p50": 2649.5,
+   "p95": 3532.7,
+   "max": 3532.7,
+   "min": 2255.5
+  },
+  "wall_ms": {
+   "p50": 2845.3,
+   "p95": 3726.0,
+   "max": 3726.0,
+   "min": 2471.6
+  },
+  "under_3s_window": 8
+ },
+ "venvF+ascii": {
+  "runs": 10,
+  "ok": 10,
+  "first_run": {
+   "script_start": 130.1,
+   "imports_done": 596.0,
+   "qapp_done": 654.8,
+   "label": 0.0,
+   "window_exposed": 1397.5,
+   "frozen": false,
+   "run": 1,
+   "exit": 0,
+   "wall_ms": 1531.9
+  },
+  "script_start": {
+   "p50": 127.8,
+   "p95": 155.3,
+   "max": 155.3,
+   "min": 117.0
+  },
+  "imports_done": {
+   "p50": 587.3,
+   "p95": 798.2,
+   "max": 798.2,
+   "min": 569.5
+  },
+  "qapp_done": {
+   "p50": 652.6,
+   "p95": 983.7,
+   "max": 983.7,
+   "min": 635.2
+  },
+  "window_exposed": {
+   "p50": 1397.5,
+   "p95": 2839.6,
+   "max": 2839.6,
+   "min": 1334.9
+  },
+  "wall_ms": {
+   "p50": 1524.0,
+   "p95": 2946.6,
+   "max": 2946.6,
+   "min": 1458.6
+  },
+  "under_3s_window": 10
+ }
+}

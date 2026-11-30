@@ -1,0 +1,95 @@
+{
+ "F_thai": {
+  "runs": 10,
+  "ok": 10,
+  "first_run": {
+   "script_start": 1095.2,
+   "imports_done": 1414.6,
+   "qapp_done": 1678.1,
+   "label": 1.0,
+   "window_exposed": 3170.4,
+   "frozen": true,
+   "run": 1,
+   "exit": 0,
+   "wall_ms": 3600.2
+  },
+  "script_start": {
+   "p50": 322.7,
+   "p95": 1095.2,
+   "max": 1095.2,
+   "min": 313.1
+  },
+  "imports_done": {
+   "p50": 353.5,
+   "p95": 1414.6,
+   "max": 1414.6,
+   "min": 342.5
+  },
+  "qapp_done": {
+   "p50": 414.5,
+   "p95": 1678.1,
+   "max": 1678.1,
+   "min": 403.2
+  },
+  "window_exposed": {
+   "p50": 2083.3,
+   "p95": 3170.4,
+   "max": 3170.4,
+   "min": 1996.7
+  },
+  "wall_ms": {
+   "p50": 2278.6,
+   "p95": 3600.2,
+   "max": 3600.2,
+   "min": 2191.3
+  },
+  "under_3s_window": 9
+ },
+ "F_thai+leelawadee": {
+  "runs": 10,
+  "ok": 10,
+  "first_run": {
+   "script_start": 311.1,
+   "imports_done": 345.1,
+   "font_set": 1.0,
+   "qapp_done": 411.8,
+   "label": 1.0,
+   "window_exposed": 1158.3,
+   "frozen": true,
+   "run": 1,
+   "exit": 0,
+   "wall_ms": 1272.1
+  },
+  "script_start": {
+   "p50": 314.0,
+   "p95": 321.7,
+   "max": 321.7,
+   "min": 306.9
+  },
+  "imports_done": {
+   "p50": 345.1,
+   "p95": 354.4,
+   "max": 354.4,
+   "min": 337.2
+  },
+  "qapp_done": {
+   "p50": 411.8,
+   "p95": 419.1,
+   "max": 419.1,
+   "min": 404.4
+  },
+  "window_exposed": {
+   "p50": 1126.3,
+   "p95": 1410.9,
+   "max": 1410.9,
+   "min": 1107.8
+  },
+  "wall_ms": {
+   "p50": 1241.8,
+   "p95": 1581.2,
+   "max": 1581.2,
+   "min": 1224.0
+  },
+  "under_3s_window": 10
+ }
+}

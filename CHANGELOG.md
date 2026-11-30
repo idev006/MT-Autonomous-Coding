@@ -144,3 +144,11 @@ Evidence: lab/p01/PACKAGING_UI_EVIDENCE.md. G01 remains BLOCKED.
   - Memory headroom: about 1 GB above the reserve under normal load.
 
 G01 remains BLOCKED.
+
+## P01 iteration 17 - UI cold-start investigation - 2026-11-30
+- **The new probe measures time from process creation to window exposed.** The earlier 2.3–11 s figures were whole-process wall time, not startup.
+- **HDD versus SSD barely matters when files are cached.** The frozen bootstrap takes about 0.3 s.
+- **Thai text in the default font adds about 1.3 s** (p95 3.4 s). Pinning the `Leelawadee UI` font gives p50 about 1.1 s and p95 1.4 s, 10/10 under 3 s, from HDD and SSD alike.
+- **Result:** UI cold start moves from AT RISK to within, with mitigation (proxy). This is a P10 design input.
+
+Evidence: lab/p01/STARTUP_EVIDENCE.md.
