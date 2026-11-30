@@ -56,3 +56,9 @@ The sandbox identity cannot CredRead the operator's vault (6/6). Read confinemen
 - **The env mitigation layer 2 works live.**
 - **Live `exec` invocations so far:** 31.
 - **Next, pending owner approval:** L3 (T05-02 network loss via a dead local proxy, T04-04 resume check), L4 (T11-02 active resources), then the owner-resource cases in plan §7.
+
+## Update 2026-11-30 - iteration 13 (L3 done, 1 run)
+- **Network loss** is typed and bounded.
+- **Resume** needs ADR-003 decisions (persistence and pinning the sandbox/workspace).
+- **Live `exec` invocations so far:** 32.
+- **Next, pending owner approval:** L4 (3 runs, T11-02 active exec resources), then the owner-resource cases (plan §7).

@@ -64,6 +64,18 @@ class NormalizerTests(unittest.TestCase):
         self.assertIn('outside of the project', d[0]['reason'])
         self.assertEqual([e for e in normalize(GOOD, 'warning: other')['events'] if e['kind'] == 'derived'], [])
 
+    def test_provider_failure_is_failed_not_complete_or_truncated(self):   # shape seen in L3 netloss
+        failed = '\n'.join([line(type='thread.started', thread_id='t'), line(type='turn.started'),
+                            line(type='error', message='Reconnecting... 1/5'),
+                            line(type='error', message='Reconnecting... 2/5'),
+                            line(type='item.completed', item={'id': 'e', 'type': 'error', 'message': 'x'}),
+                            line(type='turn.failed', error={'message': 'stream disconnected'})])
+        r = normalize(failed)
+        self.assertEqual((r['complete'], r['terminal'], r['unknown_events']), (False, 'failed', 0))
+        self.assertEqual((r['usage_status'], r['error_events']), ('UNKNOWN', 3))
+        self.assertEqual(normalize(GOOD)['terminal'], 'completed')                       # control
+        self.assertEqual(normalize(GOOD.rsplit('\n', 1)[0])['terminal'], 'truncated')   # cancelled
+
     def test_cli_version_pinned(self):                                     # TP-T04-05
         self.assertEqual(check_cli_version('codex-cli 0.147.0'), '0.147.0')
         for bad in ('codex-cli 0.148.0', 'codex-cli 1.0.0', '', 'something else'):

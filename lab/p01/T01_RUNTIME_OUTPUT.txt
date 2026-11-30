@@ -1,5 +1,5 @@
-P01 iteration 12b - Windows full suite (after live batch L2b)
-Started UTC 2026-11-30T10:27:36Z; base commit a6ff04253cf828c81962c4a3d51845888c3256ba + working-tree changes listed by hash below
+P01 iteration 13 - Windows full suite (after live batch L3)
+Started UTC 2026-11-30T10:51:06Z; base commit 786b0b8f54a9d70c9d9f17a0a7d75f4ae8ebda8a + working-tree changes listed by hash below
 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
 Windows-11-10.0.26300-SP0 64bit
 SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
@@ -47,6 +47,7 @@ test_exit_code (test_engine_spike.ProcessTests.test_exit_code) ... skipped 'POSI
 test_timeout (test_engine_spike.ProcessTests.test_timeout) ... skipped 'POSIX probe'
 test_cli_version_pinned (test_event_normalizer.NormalizerTests.test_cli_version_pinned) ... ok
 test_known_stream_complete_with_verified_usage (test_event_normalizer.NormalizerTests.test_known_stream_complete_with_verified_usage) ... ok
+test_provider_failure_is_failed_not_complete_or_truncated (test_event_normalizer.NormalizerTests.test_provider_failure_is_failed_not_complete_or_truncated) ... ok
 test_rejected_patch_derived_from_stderr (test_event_normalizer.NormalizerTests.test_rejected_patch_derived_from_stderr) ... ok
 test_truncated_or_invalid_stream_is_incomplete (test_event_normalizer.NormalizerTests.test_truncated_or_invalid_stream_is_incomplete) ... ok
 test_unknown_types_and_fields_preserved_not_dropped (test_event_normalizer.NormalizerTests.test_unknown_types_and_fields_preserved_not_dropped) ... ok
@@ -113,7 +114,7 @@ test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.t
 test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
 test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
 test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
-Ran 97 tests in 212.298s
+Ran 98 tests in 119.380s
 OK (skipped=13)
 === Command: python specs/v060/validate.py  [exit 0]
 test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
@@ -125,7 +126,7 @@ test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
 test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
 test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
 test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
-Ran 9 tests in 0.069s
+Ran 9 tests in 0.045s
 OK
 === Command: python specs/v060/test_persistence.py -v  [exit 0]
 test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
@@ -134,7 +135,7 @@ test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk)
 test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok
 test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
 test_schema (__main__.PersistenceChecks.test_schema) ... ok
-Ran 6 tests in 0.032s
+Ran 6 tests in 0.017s
 OK
 === Command: python specs/v060/test_studio_policy.py -v  [exit 0]
 test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok
@@ -149,7 +150,7 @@ test_authority (__main__.BoundaryChecks.test_authority) ... ok
 test_engine (__main__.BoundaryChecks.test_engine) ... ok
 test_shell (__main__.BoundaryChecks.test_shell) ... ok
 test_tiers (__main__.BoundaryChecks.test_tiers) ... ok
-Ran 4 tests in 0.001s
+Ran 4 tests in 0.000s
 OK
 === Command: MTAC_RUN_KNOWN_GAPS=1 python -m unittest test_codex_sandbox_canary.SandboxCanaryTests (default ~/.codex known gap, expected FAIL)  [exit 1]
 test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox) ... FAIL
@@ -160,14 +161,14 @@ test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.S
 test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
 FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
 AssertionError: 'OPENED' == 'OPENED'
-Ran 6 tests in 5.096s
+Ran 6 tests in 3.098s
 FAILED (failures=1)
-Finished UTC 2026-11-30T10:31:29Z
+Finished UTC 2026-11-30T10:53:15Z
 
 Source SHA-256:
-828f1f84fb515939be2646d7b2eb9eaaa6f021dd6231ca8d8da21e460959b938 *lab/p01/codex_live_probe.py
+e76a84615778bc40faf9718c1e654720781b38e6c2b9882384f9b70ee6c4c8ed *lab/p01/codex_live_probe.py
 8f6f02e7225b6168d112df7d1766d8a2632946eb56fcbcf3da1d83a9485c1b38 *lab/p01/engine_spike.py
-5b332988a6e822a95062a80cae1798dc33a35d0c743745b97281645a94d089bf *lab/p01/event_normalizer.py
+0aeabe039fb0e85229d4d536cd246be76e1c70234f79b998e2deadeaf347d227 *lab/p01/event_normalizer.py
 781463d6248065e98b0d932554cd9a7c411c2897b38820424d75693fbcdb6ad6 *lab/p01/ipc_spike.py
 c6f230ac293a1ad5644eebd848cefb698f4143d17de648c69cec1e1224313af0 *lab/p01/launch_policy.py
 1011036c7eb3a4b1b7d3fbfcaabde5153155535f17e0a9d8217651621549312d *lab/p01/live/t03_write_candidate_slug.py
@@ -183,7 +184,7 @@ dcaa0b62b8ccfbc29e1e8e0189453937fcaf2627e01cad64b28c1a13db9e8e93 *lab/p01/test_c
 b459c66e7cace5c3c4ee5deb8a79ac40162a05b270540e697ca05cfbc97e8db6 *lab/p01/test_codex_sandbox_pipe.py
 d88f1cc97076a34208eda1fee2d6f0007ac4d179a53265d48021f282302b28f6 *lab/p01/test_crash_spike.py
 5aacf1f65fa116172bdcf2975b0d015af7fee61b6ba8196939e53270f51da9a9 *lab/p01/test_engine_spike.py
-f5f561bcd9e75b60a7965bf76a879a3f1e83ca940b27da20ee5df17a238298b5 *lab/p01/test_event_normalizer.py
+953cb48ded0ccc1785d0618de06648ff5496ff5c7a013eaa164799ee8eb3d1c4 *lab/p01/test_event_normalizer.py
 f72e743417dbb6be049237ef4abac8da0cc5b8c676ab4de7f7f0c549f0784151 *lab/p01/test_ipc_spike.py
 9fd1563fc7e29d4778e2f64064fc73fbff4bfe01eb4bf326228b1fcf719491e2 *lab/p01/test_launch_policy.py
 73a7d04d225f7042d2d241fca41837d38392425d8363aa43600058bc13ab09bd *lab/p01/test_live_tasks.py

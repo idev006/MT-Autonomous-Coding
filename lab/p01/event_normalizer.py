@@ -14,7 +14,9 @@ import json
 import re
 
 SUPPORTED_CLI = {'0.147'}
-KNOWN_EVENTS = {'thread.started', 'turn.started', 'item.started', 'item.completed', 'turn.completed'}
+# 'error' and 'turn.failed' were first observed in real 0.147.0 output in the L3 network-loss run.
+KNOWN_EVENTS = {'thread.started', 'turn.started', 'item.started', 'item.completed', 'turn.completed',
+                'error', 'turn.failed'}
 KNOWN_ITEMS = {'agent_message', 'command_execution', 'file_change', 'error'}
 USAGE_FIELDS = ('input_tokens', 'cached_input_tokens', 'output_tokens')
 PATCH_REJECTED = re.compile(r'patch rejected: ([^\r\n]+)')
@@ -58,7 +60,11 @@ def normalize(jsonl_text, stderr_text=''):
     usage = last_valid.get('usage') if last_valid and last_valid.get('type') == 'turn.completed' else None
     verified = isinstance(usage, dict) and all(isinstance(usage.get(f), int) for f in USAGE_FIELDS)
     complete = invalid == 0 and last_valid is not None and last_valid.get('type') == 'turn.completed'
-    return {'events': events, 'complete': complete, 'invalid_lines': invalid,
+    last_type = last_valid.get('type') if last_valid else None
+    terminal = ('completed' if complete else
+                'failed' if invalid == 0 and last_type == 'turn.failed' else 'truncated')
+    return {'events': events, 'complete': complete, 'terminal': terminal, 'invalid_lines': invalid,
+            'error_events': sum(1 for e in events if e.get('type') in ('error', 'turn.failed')),
             'unknown_events': sum(e['kind'] == 'unknown' for e in events),
             'usage_status': 'VERIFIED' if verified else 'UNKNOWN',
             'usage': {f: usage[f] for f in USAGE_FIELDS} if verified else None}

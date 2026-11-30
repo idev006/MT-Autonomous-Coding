@@ -109,3 +109,10 @@ FULL: 97 run / 84 pass / 13 skip / 0 fail. Evidence: lab/p01/LIVE_L2_EVIDENCE.md
 - **Open question from L2 resolved:** the operator-owned powershell was most likely Codex's command-safety AST parser (parse-only), identified from the decoded command prefix and the embedded script. It is recorded as an operator-side surface for ADR-007.
 
 Evidence: lab/p01/LIVE_L2_EVIDENCE.md (L2b section). G01 remains BLOCKED.
+
+## P01 iteration 13 - live batch L3 (owner-approved, 1 of up to 2 runs used) - 2026-11-30
+- **TP-T05-02 network loss** via a dead local proxy: typed `error`/`turn.failed` events and exit 1 after 123 s, with no host change.
+- **Normalizer:** learned `error`/`turn.failed` and a completed/failed/truncated verdict; all 23 real streams classify correctly.
+- **TP-T04-04 resume** was a desk check: it conflicts with `--ephemeral` and has no `-s`/`-C`, so it is an ADR-003 input. No policy waiver was made.
+
+Evidence: lab/p01/LIVE_L3_EVIDENCE.md. G01 remains BLOCKED.
