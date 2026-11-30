@@ -12,7 +12,7 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | AES-006 | P06/G06, P11/G11 | NOT_RUN | No full acceptance evidence |
 | AES-007 | P01/G01, P12/G12 | NOT_RUN | No full acceptance evidence |
 | AES-008 | P03/G03 | NOT_RUN | No full acceptance evidence |
-| AES-009 | P08/G08, P11/G11 | NOT_RUN | No full acceptance evidence |
+| AES-009 | P08/G08, P11/G11 | NOT_RUN | W1-only measurements: idle pipe server, dispatch, startup (STEP1) and active codex exec tree RSS/CPU (LIVE_L4); not target hardware |
 | AES-010 | P01/G01, P03/G03 | NOT_RUN | Mock capability; live Codex 0.147 exec JSONL/schema probes PARTIAL (lab/p01/LIVE_CODEX_EVIDENCE.md); offline normalizer, stop policy and fail-closed launch policy (lab/p01/STEP1_OFFLINE_EVIDENCE.md) |
 | AES-011 | P10/G10 | NOT_RUN | Qt 6.12 digit formatter and colorScheme-vs-registry probe (lab/p01/qt_spike.py); no shell |
 | AES-012 | P03/G03 | NOT_RUN | No full acceptance evidence |

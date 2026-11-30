@@ -62,3 +62,16 @@ The sandbox identity cannot CredRead the operator's vault (6/6). Read confinemen
 - **Resume** needs ADR-003 decisions (persistence and pinning the sandbox/workspace).
 - **Live `exec` invocations so far:** 32.
 - **Next, pending owner approval:** L4 (3 runs, T11-02 active exec resources), then the owner-resource cases (plan §7).
+
+## Update 2026-11-30 - iteration 14 (L4 done; live batches L1–L4 complete)
+- **Active exec tree resources** are measured on W1.
+- **New ADR-007/P03 input:** the sandbox identity can run host toolchains readable by Authenticated Users (it ran MSYS2 Python on F:).
+- **Remaining P01 work needs the owner** (TEST_PLAN_ALL_DIMENSIONS.md §7):
+  - W2: an 8 GB target host;
+  - W3: a clean profile or VM;
+  - ADR-007 option B: a separate account;
+  - DPI and theme changes;
+  - TP-T10-01: a packaging-tool download;
+  - human reviews: terms, LGPL, `.sandbox-secrets`, `%TEMP%` ACEs;
+  - ADR decisions: 003, 007, 013, 020, plus the cancellation deadline.
+- **Live `exec` invocations:** 35.

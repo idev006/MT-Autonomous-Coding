@@ -116,3 +116,11 @@ Evidence: lab/p01/LIVE_L2_EVIDENCE.md (L2b section). G01 remains BLOCKED.
 - **TP-T04-04 resume** was a desk check: it conflicts with `--ephemeral` and has no `-s`/`-C`, so it is an ADR-003 input. No policy waiver was made.
 
 Evidence: lab/p01/LIVE_L3_EVIDENCE.md. G01 remains BLOCKED.
+
+## P01 iteration 14 - live batch L4 (owner-approved, 3 runs) - 2026-11-30
+- **TP-T11-02 active resources:** a whole-tree job sampler (with controls) measured the `codex exec` tree. Working set max 278–313 MB, peak committed 268 MB, CPU mean 2.6–4.6% of host, 78–86 processes started per run. These are W1 numbers, not target hardware.
+- **Finding:** the sandbox identity executed the host's MSYS2 Python on F:, and the resulting `__pycache__` tripped the strict allowed-files oracle in 2/3 runs. This is an ADR-007/P03 input; the oracle was not weakened.
+- **Probe fix:** the trusted oracle now runs with `-B`.
+- The planned live batches L1–L4 are complete; 35 live `exec` invocations in total.
+
+Evidence: lab/p01/LIVE_L4_EVIDENCE.md. G01 remains BLOCKED.
