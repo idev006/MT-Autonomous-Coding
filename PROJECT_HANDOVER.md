@@ -88,3 +88,16 @@ Owner inputs still needed for G01 (decisions, resources, reviews, suggested orde
   - ADR-007 stays **PROPOSED** (`docs/architecture/ADR-007_ISOLATION_PROPOSAL.md`): option A for supervised synthetic work only.
   - **No unattended or night-shift run and no real project data** until option B or E2 passes.
   - Next blocker: W2, an 8 GB target host, and W3, a clean profile.
+
+## Update 2026-11-30 - W2 offline bundle prepared
+The owner has an 8 GB host and chose the offline bundle method.
+- **Bundle:** `F:\mtac-w2-bundle\mtac_w2_bundle.zip`, 129.8 MB, SHA-256 `6138fe1a…9fa2`; outside the repo.
+- **Contents:**
+  - the Python 3.13.5 nupkg, re-downloaded from nuget.org with its SHA-512 matching the iteration 6 record;
+  - a hash-pinned lab wheelhouse;
+  - the `lab/p01`, `specs/v060` and `docs` source;
+  - the frozen Qt smoke app;
+  - `run_w2.ps1`, the runner `lab/p01/tools/w2_runner.py`, and a SHA-256 manifest.
+- **The owner runs** `powershell -ExecutionPolicy Bypass -File .\run_w2.ps1` on W2 and brings back `mtac_w2_results.zip`.
+- **Dry run on W1:** end-to-end exit 0. A defect was found and fixed: `docs/` was missing for `validate.py`; the bundle was rebuilt and the spec suites re-checked 4/4.
+- **The results** must be imported and sanitized before they count as evidence.
