@@ -85,3 +85,12 @@ The FULL runner moved to `lab/p01/tools/run_suite.py`. Test-design defects caugh
 - FULL: 93 run / 80 pass / 13 skip / 0 fail.
 
 Evidence: lab/p01/STEP2_SANDBOX_EVIDENCE.md. G01 remains BLOCKED.
+
+## P01 iteration 11 - live batch L1 (owner-approved, 13 runs) - 2026-11-30
+- **Task set:** a frozen 3-task set (`live_tasks.py`) whose oracles were dry-checked to fail on the stub and pass on the reference.
+- **Probe changes:** `codex_live_probe.py` now supports multiple tasks and has a supervisor timeout mode with a survivor scan.
+- **Results:** hidden oracle passed 9/9 (3 tasks × 3 trials); read-only runs made 0 changes 3/3; the timeout run stopped with 0 survivors.
+- **Real streams:** 13/13 normalize cleanly.
+- **Usage:** 1,035,965 input / 16,627 output tokens. No stop condition triggered.
+
+Evidence: lab/p01/LIVE_L1_EVIDENCE.md. G01 remains BLOCKED.

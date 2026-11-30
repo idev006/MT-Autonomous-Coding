@@ -37,7 +37,7 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | MAC-001 | P02/G02 | NOT_RUN | No full acceptance evidence |
 | MAC-002 | P03/G03 | NOT_RUN | No full acceptance evidence |
 | MAC-003 | P04/G04 | NOT_RUN | No full acceptance evidence |
-| MAC-004 | P01/G01 | NOT_RUN | Live synthetic Codex task passed hidden oracle (single trial); quota UNKNOWN |
+| MAC-004 | P01/G01 | NOT_RUN | Live synthetic Codex tasks: 3 tasks x 3 trials passed hidden oracle 9/9, read-only 3/3 no change, timeout stop 0 survivors (lab/p01/LIVE_L1_EVIDENCE.md); quota UNKNOWN |
 | MAC-005 | P05/G05 | NOT_RUN | No full acceptance evidence |
 | MAC-006 | P06/G06 | NOT_RUN | No full acceptance evidence |
 | MAC-007 | P03/G03 | NOT_RUN | No full acceptance evidence |

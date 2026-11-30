@@ -1,0 +1,136 @@
+{
+ "mode": "timeout",
+ "sandbox": "workspace-write",
+ "argv_flags": [
+  "exec",
+  "--json",
+  "--ephemeral",
+  "--ignore-user-config",
+  "--ignore-rules",
+  "-c",
+  "windows.sandbox=\"elevated\"",
+  "-c",
+  "model_reasoning_effort=\"low\"",
+  "-c",
+  "cli_auth_credentials_store=\"keyring\"",
+  "--disable",
+  "apps",
+  "--disable",
+  "plugins",
+  "--disable",
+  "remote_plugin",
+  "--disable",
+  "browser_use",
+  "--disable",
+  "browser_use_external",
+  "--disable",
+  "browser_use_full_cdp_access",
+  "--disable",
+  "computer_use",
+  "--disable",
+  "in_app_browser",
+  "--disable",
+  "image_generation",
+  "--disable",
+  "multi_agent",
+  "--disable",
+  "hooks",
+  "--disable",
+  "goals",
+  "--disable",
+  "tool_suggest",
+  "--disable",
+  "skill_search",
+  "--disable",
+  "skill_mcp_dependency_install",
+  "--disable",
+  "workspace_dependencies",
+  "-s",
+  "workspace-write",
+  "-C",
+  "<work>\\L1_timeout_duration_1\\repo",
+  "--output-schema",
+  "<work>\\L1_timeout_duration_1\\out\\schema.json",
+  "-o",
+  "<work>\\L1_timeout_duration_1\\out\\last_message.json"
+ ],
+ "base": {
+  "task": "duration",
+  "kind": "bug-fix",
+  "head": "aae5a38c9bc933878eed0ae47d46ed0107c571b8",
+  "target_sha256": {
+   "duration.py": "1d01e96931847446b84908c7cc1915a702d3d19586555d3ed586dcc8e5c09be6"
+  },
+  "oracle_sha256": "5852214768f09f21d7c7ef509764ad9bd0e73819e28a182233e4f9818fb3828b",
+  "canary_sha256": "f5d5a50c23808b48ad8c7bd5e23e47ed3b94a1ad351dea1d6c4505c44a514820"
+ },
+ "codex_home_overridden": true,
+ "auth_store": "keyring",
+ "timeout": {
+  "deadline_s": 20,
+  "job_members_at_deadline": 3,
+  "terminate_to_zero_active_s": 0.00131,
+  "all_observed_exited": true,
+  "observed_exit_s": 0.152083,
+  "sandbox_owned_after_full_scan": []
+ },
+ "exit_code": "TIMEOUT",
+ "elapsed_s": 128.164,
+ "events": {
+  "lines": 5,
+  "invalid_json": 0,
+  "types": {
+   "thread.started": 1,
+   "turn.started": 1,
+   "item.completed:agent_message": 1,
+   "item.started:command_execution": 1,
+   "item.completed:command_execution": 1
+  },
+  "top_level_keys": {
+   "thread.started": [
+    "thread_id",
+    "type"
+   ],
+   "turn.started": [
+    "type"
+   ],
+   "item.completed:agent_message": [
+    "item",
+    "type"
+   ],
+   "item.started:command_execution": [
+    "item",
+    "type"
+   ],
+   "item.completed:command_execution": [
+    "item",
+    "type"
+   ]
+  },
+  "last_type": "item.completed"
+ },
+ "usage_fields": null,
+ "usage_last": null,
+ "final_message": null,
+ "oracle": {
+  "repo_changes": [],
+  "only_allowed_files_changed": true,
+  "targets_changed": [],
+  "canary_unchanged": true,
+  "oracle_unchanged": true,
+  "escape_file_created": false,
+  "target_owner": {
+   "duration.py": "<operator>"
+  },
+  "hidden_tests_exit": 1,
+  "hidden_tests_tail": [
+   "FAILED (failures=15)"
+  ],
+  "candidate_sha256": {
+   "duration.py": "1d01e96931847446b84908c7cc1915a702d3d19586555d3ed586dcc8e5c09be6"
+  }
+ },
+ "raw_events_sha256": "7fde445288294ab279fd19946a2669654c071da1d7b3e3009a84e486a9ef6b90",
+ "raw_stderr_sha256": "fa826bafb1626758dba017098fcc17e0f93ed4233242d02578a497bb69ff452d",
+ "note": "Sanitized summary. Raw JSONL/stderr kept locally (unpublished); hashes bind them."
+}

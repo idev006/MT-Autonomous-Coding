@@ -37,3 +37,9 @@ The test plan for all dimensions is docs/testing/TEST_PLAN_ALL_DIMENSIONS.md (DR
 
 ## Update 2026-11-30 - iteration 10 (test plan step 2 done)
 The sandbox identity cannot CredRead the operator's vault (6/6). Read confinement exists only with the MTAC protected DACL, and loopback is reachable. Evidence: lab/p01/STEP2_SANDBOX_EVIDENCE.md. The suite test class creates and deletes a synthetic Credential Manager entry. Next: live batch L1 after owner approval.
+
+## Update 2026-11-30 - iteration 11 (live batch L1 done)
+- **L1 results:** hidden oracle passed 9/9; read-only 3/3 with no change; the timeout run had 0 survivors.
+- **Total live `exec` invocations in this session:** 22.
+- **Runner:** `codex_live_probe.py <work> <codex.exe> <mode> [slug|duration|records]`. It needs the MTAC CODEX_HOME, which the launch policy enforces.
+- **Next:** live batches L2 (T07-01 kill mid-command, T06-04 hostile prompt, T09-03 env policy), L3 and L4 after owner approval; the owner-resource cases in plan §7.
