@@ -185,6 +185,50 @@ class MtcpPipeTests(unittest.TestCase):
         self.assertEqual(cm.exception.args[0], 231)                     # ERROR_PIPE_BUSY: bounded clients
         held.close()
 
+    def test_cross_project_query_and_subscription_denied(self):         # COM-013 (T08 runbook)
+        s = self.server(instances=2)
+        sid, key = self.broker.issue(self.pid, self.me, project='alpha')
+        c = MtcpClient(s.path, self.pid, sid, key).connect()
+        self.addCleanup(c.close)
+        c.hello()
+        self.assertEqual(c.call('query', {'project': 'alpha'})['type'], 'reply')      # control
+        self.assertEqual(c.call('query', {'project': 'beta'})['code'], 'denied')
+        self.assertEqual(c.call('subscribe', {'project': 'beta', 'after': 0})['code'], 'denied')
+        self.assertEqual(self.reasons(s).count('cross_project'), 2)
+        self.assertEqual(s.handled, 1)
+
+    def test_push_then_reconnect_replays_missed_events_and_epoch_resync(self):
+        s = self.server(instances=2)
+        sid, key = self.broker.issue(self.pid, self.me, project='alpha')
+        s.publish('beta', {'secret': 'other project'})                  # must never reach alpha
+        c = MtcpClient(s.path, self.pid, sid, key).connect()
+        c.hello()
+        self.assertEqual(c.call('subscribe', {'project': 'alpha', 'after': 0})['type'], 'subscribed')
+        for i in (1, 2, 3):
+            s.publish('alpha', {'n': i})
+        got = [c._verified(c.recv()) for _ in range(3)]                  # server push, MAC-verified
+        self.assertEqual([(e['type'], e['seq'], e['body']['n']) for e in got],
+                         [('event', 1, 1), ('event', 2, 2), ('event', 3, 3)])
+        last, ctr, epoch = got[-1]['seq'], c.ctr, c.epoch
+        c.close()                                                        # disconnect
+        time.sleep(0.4)
+        s.publish('alpha', {'n': 4})                                     # missed while offline
+        s.publish('alpha', {'n': 5})
+        r = MtcpClient(s.path, self.pid, sid, key).connect()             # reconnect, same session
+        self.addCleanup(r.close)
+        r.ctr = ctr                                                      # counter continues (replay guard)
+        self.assertEqual(r.call('subscribe', {'project': 'alpha', 'after': last, 'epoch': epoch})['type'],
+                         'subscribed')
+        s.publish('alpha', {'n': 6})                                     # live after resume
+        got2 = [r._verified(r.recv()) for _ in range(3)]
+        self.assertEqual([e['seq'] for e in got2], [4, 5, 6])            # no gap, no duplicate
+        self.assertTrue(all(e['project'] == 'alpha' for e in got + got2))
+        stale = MtcpClient(s.path, self.pid, sid, key).connect()         # control: stale epoch
+        self.addCleanup(stale.close)
+        stale.ctr = r.ctr + 10
+        self.assertEqual(stale.call('subscribe', {'project': 'alpha', 'after': 0, 'epoch': 'old'})['code'],
+                         'resync_required')
+
     def test_idle_connection_dropped(self):
         s = self.server(idle_s=0.5)
         c = self.client(s)

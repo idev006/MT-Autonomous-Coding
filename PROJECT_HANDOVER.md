@@ -120,3 +120,6 @@ ADR proposals 003/013/020/027 drafted in docs/architecture/ADR_PROPOSALS_G01.md 
 
 ## Update 2026-11-30 - MAC-APP-006 owner decisions
 ADRs 003/007/013/020/027 ACCEPTED (register updated). ChatGPT terms review NOT confirmed by owner: Codex automation limited to lab/supervised synthetic use. Licenses accepted; Codex ACEs accepted for supervised lab use; AI-written hidden tests accepted for P01 only (P03 needs human-reviewed acceptance tests). Clean-machine verification moved to P12/G12. Next: step D, G01 decision packet.
+
+## Update 2026-11-30 - G01 decision packet
+docs/handover/G01_DECISION_PACKET.md: 10/11 rows proposed PASS; T02 PARTIAL only because the owner has not confirmed the ChatGPT terms review (MAC-APP-006 A). G01 remains BLOCKED until the owner confirms review A and makes the gate decision. FULL 102/89/13 skip/0 fail. If G01 passes: P02 discovery skeleton with synthetic data under ADR-003/007/013/020/026/027; no unattended runs, real data or production use.

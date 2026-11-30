@@ -1,5 +1,5 @@
-P01 iteration 15 - Windows full suite (packaging deps installed)
-Started UTC 2026-11-30T11:40:42Z; base commit bc05209089497a0029db9453fd9f62b370e44fc0 + working-tree changes listed by hash below
+P01 G01 candidate - Windows full suite on target host W1 (ADR-026)
+Started UTC 2026-11-30T14:07:17Z; base commit 7006e2f1308c78e61a1bd6c997adc8a976c64775 + working-tree changes listed by hash below
 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
 Windows-11-10.0.26300-SP0 64bit
 SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
@@ -83,11 +83,13 @@ test_task_text_names_only_allowed_files (test_live_tasks.LiveTaskOracleTests.tes
 test_tcp_accepts_unauthenticated_local_peer_without_identity (test_mtcp_pipe_spike.LoopbackTcpComparison.test_tcp_accepts_unauthenticated_local_peer_without_identity) ... ok
 test_authenticated_roundtrip_identity_from_os (test_mtcp_pipe_spike.MtcpPipeTests.test_authenticated_roundtrip_identity_from_os) ... ok
 test_concurrent_clients_no_cross_talk_and_epoch (test_mtcp_pipe_spike.MtcpPipeTests.test_concurrent_clients_no_cross_talk_and_epoch) ... ok
+test_cross_project_query_and_subscription_denied (test_mtcp_pipe_spike.MtcpPipeTests.test_cross_project_query_and_subscription_denied) ... ok
 test_flood_rate_limited_control_lane_responsive_instances_bounded (test_mtcp_pipe_spike.MtcpPipeTests.test_flood_rate_limited_control_lane_responsive_instances_bounded) ... ok
 test_forged_server_detected_before_and_after_send (test_mtcp_pipe_spike.MtcpPipeTests.test_forged_server_detected_before_and_after_send) ... ok
 test_idle_connection_dropped (test_mtcp_pipe_spike.MtcpPipeTests.test_idle_connection_dropped) ... ok
 test_mac_replay_expiry_session_version (test_mtcp_pipe_spike.MtcpPipeTests.test_mac_replay_expiry_session_version) ... ok
 test_malformed_frames_rejected_before_handler (test_mtcp_pipe_spike.MtcpPipeTests.test_malformed_frames_rejected_before_handler) ... ok
+test_push_then_reconnect_replays_missed_events_and_epoch_resync (test_mtcp_pipe_spike.MtcpPipeTests.test_push_then_reconnect_replays_missed_events_and_epoch_resync) ... ok
 test_session_bound_to_os_process (test_mtcp_pipe_spike.MtcpPipeTests.test_session_bound_to_os_process) ... ok
 test_byte_limit (test_poc.BufferTests.test_byte_limit) ... ok
 test_count_limit (test_poc.BufferTests.test_count_limit) ... ok
@@ -123,7 +125,7 @@ test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.t
 test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
 test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
 test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
-Ran 100 tests in 218.645s
+Ran 102 tests in 111.260s
 OK (skipped=13)
 === Command: python specs/v060/validate.py  [exit 0]
 test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
@@ -135,7 +137,7 @@ test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
 test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
 test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
 test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
-Ran 9 tests in 1.483s
+Ran 9 tests in 0.041s
 OK
 === Command: python specs/v060/test_persistence.py -v  [exit 0]
 test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
@@ -144,7 +146,7 @@ test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk)
 test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok
 test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
 test_schema (__main__.PersistenceChecks.test_schema) ... ok
-Ran 6 tests in 0.023s
+Ran 6 tests in 0.015s
 OK
 === Command: python specs/v060/test_studio_policy.py -v  [exit 0]
 test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok
@@ -170,9 +172,9 @@ test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.S
 test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
 FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
 AssertionError: 'OPENED' == 'OPENED'
-Ran 6 tests in 7.633s
+Ran 6 tests in 2.875s
 FAILED (failures=1)
-Finished UTC 2026-11-30T11:44:45Z
+Finished UTC 2026-11-30T14:09:17Z
 
 Source SHA-256:
 116a3dde8b43360a5b99d45cd63293813213137c64b13f8b415509345491b556 *lab/p01/codex_live_probe.py
@@ -183,8 +185,9 @@ Source SHA-256:
 c6f230ac293a1ad5644eebd848cefb698f4143d17de648c69cec1e1224313af0 *lab/p01/launch_policy.py
 1011036c7eb3a4b1b7d3fbfcaabde5153155535f17e0a9d8217651621549312d *lab/p01/live/t03_write_candidate_slug.py
 67e57cae3ac3375da5dbc57aab1f7b8b40017e8731c5c92733d7dfa8e3d628c1 *lab/p01/live_tasks.py
-bbe3a38a1e2c892edda00813fb1dfc30b1104e83cbf7f09993213450ea6ec6d4 *lab/p01/mtcp_pipe_spike.py
+efaa58d4313435d19e460d75e23dd81e7a202edae0f0fd523b7b7f0ababd0572 *lab/p01/mtcp_pipe_spike.py
 49cb8e1fa86fee3278ecfd9f60285ad22012c330d795d82d234fda42bff384e6 *lab/p01/packaging/qt_smoke_app.py
+36a4f2fb994574b81b2143cccdb20c205f329119b75e53212b729725c9a6b0b4 *lab/p01/packaging/qt_window_app.py
 076d5f161d36e63736cb17c62c67eb79e35bd1cb0c813fe94825a1daf14ad5f3 *lab/p01/poc.py
 56aa2833f8df6de52a5080da711d60f612e306faa0793c8cf9f7fc784021c01c *lab/p01/provider_policy_spike.py
 17fd94b0eb98ec65b25f1dfcea371c1c6139f660c3fcce9d0eb4d0f72d97be87 *lab/p01/qt_spike.py
@@ -200,7 +203,7 @@ f72e743417dbb6be049237ef4abac8da0cc5b8c676ab4de7f7f0c549f0784151 *lab/p01/test_i
 e8fad87224b46e7ec085f44e2ace83304b2c274afa0ac865058aa483f80bbdfb *lab/p01/test_job_sampler.py
 9fd1563fc7e29d4778e2f64064fc73fbff4bfe01eb4bf326228b1fcf719491e2 *lab/p01/test_launch_policy.py
 73a7d04d225f7042d2d241fca41837d38392425d8363aa43600058bc13ab09bd *lab/p01/test_live_tasks.py
-fb805605be2dc7203c07d771fb48f8018bd04a82b31447c4a7402fe081e7db3a *lab/p01/test_mtcp_pipe_spike.py
+b5892adc38a2e3887aa1107fe0a1dcf6518e1aef2cdf48b03fbce7f695ee2c46 *lab/p01/test_mtcp_pipe_spike.py
 0e51cc12933be20c0c7c7740d8549e7553e39f26c77e8bbfe61c966511910c0a *lab/p01/test_poc.py
 f851009fc5de4f92e3f97db2774b665f8389d4d102edeb1c79f7431a09f17504 *lab/p01/test_provider_policy_spike.py
 81dcc1ec41aab54c6a0e98065d1848a789528bd3e5bed82ffb548fc68181b2f2 *lab/p01/test_qt_spike.py
@@ -211,7 +214,9 @@ d970b4d67b4fb23e05ccbed922c2aad06be10ed2117e69cca8859f1fa6969129 *lab/p01/test_w
 8a24462bbe88f61f1445745117d639814c5e7dd97558e732c15664fa48f0dd1a *lab/p01/tools/bench_cancel.py
 29a6d6c2fbc415e69422fb50a63e69d48f8e98433871d92845aa4c12f6939e52 *lab/p01/tools/resource_probe.py
 d651a2094a0edf6b546b601c148597bd7dccd58a9f24adfd018f532eae44cd06 *lab/p01/tools/run_suite.py
+8bcc062042a1b24114046e91fdc11c9037b9810c2d13b2218e8cb5ffe76313ad *lab/p01/tools/startup_bench.py
 fd7e3c2076cc716771de5b4cd8500256e48d5aecf8ec1e8f940b4c4b9520d3ac *lab/p01/tools/theme_switch_probe.py
+7c8536859a099049044f97ef381e0eef1860c1fa99db5d9dbc8a89bd94ddfa7d *lab/p01/tools/w2_runner.py
 826324c5aa025c308ec5c0f9dfb199528ee59c0d24adb988babccaa49eb50802 *lab/p01/win_job_spike.py
 2505376dc25fce13e1ecde88329dca6972df3d73f7c34f323647bfd7fe79af03 *lab/p01/win_pipe_spike.py
 4f0726f2da8b606a81af39b7d6beaa1537d295ddd580efe7d42b0629815ea38e *lab/p01/win_tree_fixture.py

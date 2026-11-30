@@ -71,10 +71,10 @@ class Broker:
     def __init__(self):
         self.sessions, self.lock = {}, threading.Lock()
 
-    def issue(self, pid, os_sid, ttl_s=60.0):
+    def issue(self, pid, os_sid, ttl_s=60.0, project='p-default'):
         sid, key = uuid.uuid4().hex, secrets.token_bytes(32)
         with self.lock:
-            self.sessions[sid] = {'key': key, 'pid': pid, 'os_sid': os_sid,
+            self.sessions[sid] = {'key': key, 'pid': pid, 'os_sid': os_sid, 'project': project,
                                   'expires': time.monotonic() + ttl_s, 'last_ctr': 0}
         return sid, key
 
@@ -93,6 +93,7 @@ class MtcpServer:
         self.handler = handler or (lambda typ, body, sess_id: {'op': 'pong', 'sid': sess_id, 'echo': body})
         self.audit, self.handled, self.lock = [], 0, threading.Lock()
         self.stop_flag = threading.Event()
+        self.events, self.events_cv = {}, threading.Condition()   # project -> [(seq, payload)]
         self.instances = [PipeServer(sddl, name=self.name, first_instance=(i == 0), max_instances=instances)
                           for i in range(instances)]
         self.threads = [threading.Thread(target=self._serve, args=(ps,), daemon=True) for ps in self.instances]
@@ -112,6 +113,32 @@ class MtcpServer:
     def _log(self, **kw):
         with self.lock:
             self.audit.append(kw)
+
+    def publish(self, project, payload):
+        """Trusted side appends a durable-in-memory event and wakes subscribers of that project."""
+        with self.events_cv:
+            log = self.events.setdefault(project, [])
+            log.append((len(log) + 1, payload))
+            self.events_cv.notify_all()
+            return len(log)
+
+    def _push(self, ps, sess, sid, project, after):
+        """Push mode for a subscribed connection: replay events after the cursor, then live ones.
+        Every frame is MAC'd with the session key; ends when the client goes away or on stop."""
+        cursor = after
+        while not self.stop_flag.is_set():
+            with self.events_cv:
+                pending = [e for e in self.events.get(project, []) if e[0] > cursor]
+                if not pending:
+                    self.events_cv.wait(0.2)
+                    continue
+            for seq, payload in pending:
+                try:
+                    ps.send(frame(sign(sess['key'], {'v': VERSION, 'sid': sid, 'type': 'event', 'project': project,
+                                                     'seq': seq, 'body': payload})))
+                except OSError:
+                    return                               # subscriber disconnected
+                cursor = seq
 
     # --- server-side stream helpers over the overlapped PipeServer ---
     def _read_exact(self, ps, n, timeout):
@@ -172,7 +199,11 @@ class MtcpServer:
                     self._log(event='rate_limited', pid=ident['client_pid'])
                     return
                 continue
+            push = reply.pop('_push', None)
             self._send(ps, reply)
+            if push:                                     # connection switches to push mode
+                self._push(ps, *push)
+                return
 
     def _process(self, raw, ident):
         try:
@@ -208,6 +239,18 @@ class MtcpServer:
             if env.get('body', {}).get('epoch') != self.epoch:
                 raise Reject('stale_epoch', 'resync_required')
             return sign(sess['key'], dict(base, type='resumed', body={'epoch': self.epoch}))
+        body = env.get('body') if isinstance(env.get('body'), dict) else {}
+        if 'project' in body and body['project'] != sess['project']:     # COM-013: cross-project deny
+            raise Reject('cross_project')
+        if typ == 'subscribe':
+            if body.get('epoch') not in (None, self.epoch):
+                raise Reject('stale_epoch', 'resync_required')
+            after = body.get('after', 0)
+            if not isinstance(after, int) or isinstance(after, bool) or after < 0:
+                raise Reject('malformed_envelope')
+            reply = sign(sess['key'], dict(base, type='subscribed', body={'epoch': self.epoch, 'after': after}))
+            reply['_push'] = (sess, sid, sess['project'], after)              # internal, removed before send
+            return reply
         with self.lock:
             self.handled += 1
         return sign(sess['key'], dict(base, type='reply', body=self.handler(typ, env.get('body'), sid)))

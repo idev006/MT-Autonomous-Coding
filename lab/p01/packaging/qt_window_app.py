@@ -27,6 +27,22 @@ def _since_creation_ms():
     return (t(now) - t(c)) / 1e4
 
 
+class _PMC(ctypes.Structure):
+    _fields_ = [('cb', w.DWORD), ('PageFaultCount', w.DWORD)] + \
+        [(n, ctypes.c_size_t) for n in ('PeakWorkingSetSize', 'WorkingSetSize', 'QuotaPeakPagedPoolUsage',
+                                        'QuotaPagedPoolUsage', 'QuotaPeakNonPagedPoolUsage', 'QuotaNonPagedPoolUsage',
+                                        'PagefileUsage', 'PeakPagefileUsage')]
+
+
+def _working_set_mb():
+    psapi = ctypes.WinDLL('psapi')
+    psapi.GetProcessMemoryInfo.argtypes = [w.HANDLE, ctypes.POINTER(_PMC), w.DWORD]
+    pmc = _PMC()
+    pmc.cb = ctypes.sizeof(_PMC)
+    psapi.GetProcessMemoryInfo(_k.GetCurrentProcess(), ctypes.byref(pmc), pmc.cb)
+    return pmc.WorkingSetSize / 2**20
+
+
 T = {'script_start': _since_creation_ms()}
 import json  # noqa: E402
 import sys  # noqa: E402
@@ -61,9 +77,14 @@ def main():
         handle = win.windowHandle()
         if handle is not None and handle.isExposed():
             T['window_exposed'] = _since_creation_ms()
-            print(json.dumps({k: round(v, 1) for k, v in T.items()} |
-                             {'frozen': bool(getattr(sys, 'frozen', False))}), flush=True)
-            app.quit()
+            T['ws_mb_at_window'] = _working_set_mb()
+
+            def done():                                  # UI process memory after 2 s idle (AES-009 UI budget)
+                T['ws_mb_idle_2s'] = _working_set_mb()
+                print(json.dumps({k: round(v, 1) for k, v in T.items()} |
+                                 {'frozen': bool(getattr(sys, 'frozen', False))}), flush=True)
+                app.quit()
+            QTimer.singleShot(2000, done)
         else:
             QTimer.singleShot(5, check)
     QTimer.singleShot(0, check)

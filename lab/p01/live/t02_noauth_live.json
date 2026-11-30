@@ -1,0 +1,49 @@
+{
+ "login_status": {
+  "exit": 1,
+  "stdout": "",
+  "stderr_tail": "Not logged in"
+ },
+ "exec": {
+  "exit": 1,
+  "elapsed_s": 62.7,
+  "terminal": "failed",
+  "error_events": 11,
+  "usage_status": "UNKNOWN",
+  "event_types": [
+   "error",
+   "item.completed",
+   "thread.started",
+   "turn.failed",
+   "turn.started"
+  ],
+  "stderr_error_lines": [
+   "2026-11-30T14:05:59.671202Z ERROR codex_api::endpoint::responses_websocket: failed to connect to websocket: HTTP error: 401 Unauthorized, url: wss://api.openai.com/v1/responses",
+   "2026-11-30T14:05:59.860996Z ERROR codex_api::endpoint::responses_websocket: failed to connect to websocket: HTTP error: 401 Unauthorized, url: wss://api.openai.com/v1/responses",
+   "2026-11-30T14:06:00.295755Z ERROR codex_api::endpoint::responses_websocket: failed to connect to websocket: HTTP error: 401 Unauthorized, url: wss://api.openai.com/v1/responses",
+   "2026-11-30T14:06:00.839974Z ERROR codex_api::endpoint::responses_websocket: failed to connect to websocket: HTTP error: 401 Unauthorized, url: wss://api.openai.com/v1/responses",
+   "2026-11-30T14:06:01.797292Z ERROR codex_api::endpoint::responses_websocket: failed to connect to websocket: HTTP error: 401 Unauthorized, url: wss://api.openai.com/v1/responses"
+  ],
+  "files_created_in_home": [
+   ".tmp",
+   "goals_1.sqlite",
+   "goals_1.sqlite-shm",
+   "goals_1.sqlite-wal",
+   "installation_id",
+   "logs_2.sqlite",
+   "logs_2.sqlite-shm",
+   "logs_2.sqlite-wal",
+   "memories_1.sqlite",
+   "memories_1.sqlite-shm",
+   "memories_1.sqlite-wal",
+   "queue_1.sqlite",
+   "queue_1.sqlite-shm",
+   "queue_1.sqlite-wal",
+   "skills",
+   "state_5.sqlite",
+   "state_5.sqlite-shm",
+   "state_5.sqlite-wal",
+   "tmp"
+  ]
+ }
+}

@@ -161,3 +161,12 @@ Evidence: lab/p01/STARTUP_EVIDENCE.md.
   - Codex ACEs: accepted for supervised lab use.
   - AI-written hidden tests: accepted for P01; P03 needs human-reviewed acceptance tests.
 - **Change control:** the clean-machine verification is moved from G01 to P12/G12.
+
+## G01 decision packet - 2026-11-30
+- **Gaps closed (no quota):**
+  - T08 cross-project deny, plus push and reconnect replay with epoch resync (+2 tests).
+  - T11 UI working set 56–58 MB.
+  - T09 publisher credentials (6 git/gh vault entries) unreadable from the sandbox.
+  - T02/T05 live auth failure: `Not logged in`, exec 401 then `turn.failed`, exit 1 in 71 s.
+- **FULL:** 102 run / 89 pass / 13 skip / 0 fail.
+- **Packet (docs/handover/G01_DECISION_PACKET.md):** 10 of 11 rows proposed PASS. T02 is PARTIAL pending the owner's terms confirmation, so G01 remains BLOCKED.
