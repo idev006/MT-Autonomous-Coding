@@ -137,6 +137,12 @@ class PathManager:
         return value
 
     # --- validation ---
+    @staticmethod
+    def check_root_text(path, policy=PathPolicy()):
+        """Lexical validation of a candidate root (used by ConfigManager for paths.* settings)."""
+        _check_text(path, policy)
+        return Path(path)
+
     def validate_path(self, path, root):
         """Return an absolute Path confined to `root`, or raise PathError with a reason."""
         path, root = Path(path), Path(root)

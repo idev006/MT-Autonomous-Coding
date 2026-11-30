@@ -11,7 +11,8 @@ This is a derived plan, not new scope. Contracts come from the blueprint §4.1�
 ## Engineering rules for P02
 - **Layout:** `src/mtac/...` (src layout), with tests in `tests/` mirroring the blueprint test tree. A directory or module is created only when it is implemented.
 - **Layering:** shell → application → core → ports → engines/platform/infrastructure. The domain imports no Qt, SQLite or provider code. The architecture import test is added **before** any feature.
-- **Paths:** no current-working-directory dependence, no hard-coded drives or user names; only PathManager resolves roots.
+- **Paths (owner directive 2026-11-30):** every path goes through PathManager. No current-working-directory dependence, no hard-coded drives or user names, no `os.environ`/`tempfile`/`Path.home` outside `platform/paths.py` and `platform/winfolders.py`. Enforced by `tests/architecture/test_central_paths_and_config.py`.
+- **Configuration SSOT (owner directive 2026-11-30):** ConfigManager (`platform/config.py`) is the only definition of settings, defaults and ceilings, and the only reader of the one settings file in `PathManager.config_dir()`. No environment variables as overrides. Enforced by the same fitness test.
 - **Tests:** `unittest` from the standard library. pytest is listed in blueprint §4.6, but adding it is a separate dependency decision; for now the pinned runtime is used. Skips are reported, never counted as passes.
 - **Evidence per work package:** the command, exit code and counts; source SHA-256; limitations. AI self-review is labelled as such.
 
@@ -19,9 +20,9 @@ This is a derived plan, not new scope. Contracts come from the blueprint §4.1�
 | WP | Requirement IDs | Depends on | Scope | Oracle / tests | Status |
 |---|---|---|---|---|---|
 | WP-P02-01 package bootstrap | AES-004 (ARCH-01 early), AES-001 | G01 | `pyproject.toml` (Python ==3.13.*, MIT, no runtime deps); `src/mtac` package; AST architecture import test (no Qt/SQLite/provider/lab imports in non-shell layers); test runner | ARCH-01 subset | **DONE** (docs/evidence/P02/WP01_02_EVIDENCE.md) |
-| WP-P02-02 PathManager | AES-002 | WP-01 | `mtac.platform.paths` + Windows known-folder bootstrap; contract §4.2 | PATH-01, PATH-03, PATH-04 (traversal, ADS, device names, UNC, reparse/junction, handle-based race check), PATH-05; PATH-02/06 partial | **DONE** (PATH-02/06 partial; symlink variant skipped) |
-| WP-P02-03 ConfigManager | AES-003 | WP-02 | typed TOML schema §4.3, precedence/provenance, schema validation, atomic CAS write, migration/rollback, frozen run hash, credential/policy override denial | CFG-01–05 | READY |
-| WP-P02-04 composition root / DI | AES-001, AES-004 | WP-02, WP-03 | `mtac.bootstrap` wiring immutable managers; no service locator | ARCH-01/02 subset | READY |
+| WP-P02-02 PathManager | AES-002 | WP-01 | `mtac.platform.paths` + Windows known-folder bootstrap; contract §4.2 | PATH-01, PATH-03, PATH-04 (traversal, ADS, device names, UNC, reparse/junction, handle-based race check), PATH-05; PATH-02/06 partial | **DONE** (PATH-02 partial; PATH-06 completed in WP-03; symlink variant skipped) |
+| WP-P02-03 ConfigManager | AES-003 | WP-02 | typed TOML schema §4.3, precedence/provenance, schema validation, atomic CAS write, migration/rollback, frozen run hash, credential/policy override denial | CFG-01–05 | **DONE** (docs/evidence/P02/WP03_EVIDENCE.md) |
+| WP-P02-04 composition root / DI | AES-001, AES-004 | WP-02, WP-03 | `mtac.bootstrap` wiring immutable managers; no service locator | ARCH-01/02 subset | IN PROGRESS (`mtac.bootstrap.build_platform` order done) |
 | WP-P02-05 project and discovery domain | MAC-001, INT-01–04 | WP-04 | typed domain: project lifecycle, brief source record, intent (explicit/inferred/assumed), interview questions, conflicts, approval state | PROJ-01, INT-T01–04 (synthetic, seeded) | READY |
 | WP-P02-06 G02 evidence | all of the above | WP-01–05 | full suite, traceability rows, G02 packet | G02 | — |
 
