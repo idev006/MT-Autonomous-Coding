@@ -129,3 +129,6 @@ docs/handover/T02_TERMS_SUMMARY_TH.md: facts from official OpenAI pages (Terms o
 
 ## Update 2026-11-30 - MAC-APP-007 (terms accepted with conditions)
 Review A accepted with conditions: personal, own machine/account, supervised, synthetic or personal projects; Data Controls training opt-out and terms re-review before any real/confidential code; no limit circumvention; per-user accounts and re-review if distributed; re-review on material terms changes. T02 = PASS (conditional). G01 packet: all 11 rows proposed PASS with carried-forward constraints; owner gate decision pending.
+
+## Update 2026-11-30 - G01 PASS (MAC-APP-008)
+Owner decided G01 = PASS on candidate 5a0f05f (receipt docs/handover/G01_RECEIPT.md). Carried-forward constraints apply to P02+. P02 discovery skeleton starts on branch phase/P02-discovery (synthetic data only).

@@ -46,3 +46,24 @@ After reading `docs/handover/T02_TERMS_SUMMARY_TH.md` (facts from official OpenA
 6. **If OpenAI's terms or Codex documentation change materially:** a new review is needed.
 
 T02's open item (terms) is satisfied **for the scope above only**. No production or unattended use is granted, and no purchase, deployment or gate bypass.
+
+## MAC-APP-008 — 2026-11-30 — G01 gate decision
+The AI asked: "จะประกาศว่า G01 ผ่านภายใต้เงื่อนไขที่บันทึกไว้ หรือยังไม่ผ่านครับ?" ("Do you declare G01 passed under the recorded conditions, or not yet?"). The owner replied: "คุณดำเนินการได้เลย และ รายงาน" ("You may go ahead, and report").
+
+This is recorded as the owner's decision that **G01 = PASS**, on the evidence and conditions in `docs/handover/G01_DECISION_PACKET.md`:
+- candidate commit `5a0f05fdae61aaccedfad8c54ae383144c101888` on `lab/blueprint-v060-review`;
+- remote SHA read back and verified;
+- all 11 rows PASS, with T02 conditional on MAC-APP-007 and T06 within the ADR-007 scope.
+
+**Carried-forward constraints**, binding on P02 and later:
+- supervised synthetic work only (ADR-007);
+- no unattended or night-shift runs until option B or E2 passes;
+- no real or confidential code until Data Controls are off and the terms are re-reviewed (MAC-APP-007);
+- human-reviewed acceptance tests from P03 (MAC-APP-006 D);
+- clean-machine verification at G12;
+- the UI font is pinned and time-to-window is measured at P10;
+- MTAC stops on the first provider 401.
+
+**This authorizes:** P02 discovery skeleton work on synthetic data, under the accepted ADRs and the engineering constitution.
+
+**This does not authorize:** merge to main, release, deployment, purchases, or gate bypasses. Every later gate stays an AND of its own mandatory checks.

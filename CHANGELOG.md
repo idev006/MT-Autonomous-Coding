@@ -173,3 +173,6 @@ Evidence: lab/p01/STARTUP_EVIDENCE.md.
 
 ## MAC-APP-007 - ChatGPT terms accepted with conditions - 2026-11-30
 T02 PASS (conditional). G01 packet updated: all 11 rows proposed PASS with carried-forward constraints; owner gate decision pending.
+
+## G01 PASS - MAC-APP-008 - 2026-11-30
+Owner decision on candidate 5a0f05f; receipt docs/handover/G01_RECEIPT.md; constraints carried forward. P02 authorized for synthetic discovery-skeleton work; no merge/release/deploy.

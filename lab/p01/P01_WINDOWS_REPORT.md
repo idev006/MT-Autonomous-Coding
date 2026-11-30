@@ -1,6 +1,6 @@
 # P01 Windows feasibility report — working draft (updated 2026-11-30, iteration 17: target = W1 per ADR-026)
 
-**G01: BLOCKED.** The decision packet is at docs/handover/G01_DECISION_PACKET.md: All 11 rows are proposed PASS (T02 conditional per MAC-APP-007). The owner's gate decision is pending. This is a progress record against P01_TARGET_RUNBOOK.md, not the G01 decision packet. Each mandatory check is listed separately, and nothing is averaged. PARTIAL means progress only; it never passes a gate.
+**G01: PASS**, by owner decision MAC-APP-008 on 2026-11-30 (receipt: docs/handover/G01_RECEIPT.md). The constraints listed there carry forward to P02 and later. This is a progress record against P01_TARGET_RUNBOOK.md, not the G01 decision packet. Each mandatory check is listed separately, and nothing is averaged. PARTIAL means progress only; it never passes a gate.
 
 - Reviewer: AI self-review (Claude Code).
 - Host: Windows 11 Home Single Language 10.0.26300 x64, Ryzen 5 3500U, 18 GB RAM. Since ADR-026 (MAC-APP-005, 2026-11-30) this host is the v1.0 target profile; the earlier 8 GB target is superseded.
