@@ -34,10 +34,12 @@ class JobTreeTests(unittest.TestCase):
 
     def test_descendants_are_in_job_and_alive_before_stop(self):
         proc, reported = self.start_tree(depth=2)
-        # depth 2 => root, sleeper, subtree root, subtree sleeper
+        # depth 2 => root, sleeper, subtree root, subtree sleeper. Under a venv, proc.pid is
+        # the redirector and reported[0] its base-interpreter child, so check membership.
         self.assertEqual(len(reported), 4)
-        self.assertEqual(reported[0], proc.pid)
-        self.assertTrue(set(reported) <= set(self.job.pids()))
+        members = set(self.job.pids())
+        self.assertIn(proc.pid, members)
+        self.assertTrue(set(reported) <= members)
         self.assertEqual(sorted(self.watch.alive()), sorted(reported))
         self.job.terminate()
 
@@ -56,14 +58,28 @@ class JobTreeTests(unittest.TestCase):
         self.job.close()                       # supervisor drops its last handle
         self.assertTrue(self.watch.wait_all_exited(deadline=10.0), self.watch.alive())
 
-    def test_breakaway_is_denied(self):
+    def test_breakaway_cannot_leave_supervisor_job(self):
+        """Security property: no descendant leaves the supervisor's job.
+        Base interpreter: CreateProcess(BREAKAWAY) is denied (winerror 5).
+        venv redirector: it leaves only the redirector's nested job, so it must still be a
+        member of ours and must die on our TerminateJobObject."""
         proc = self.job.spawn(fixture('breakaway'), stdout=subprocess.PIPE, text=True)
         self.addCleanup(proc.stdout.close)
-        out = proc.stdout.read()
+        out = proc.stdout.read().split()
         proc.wait(10)
-        if out.startswith('ESCAPED'):
-            subprocess.run(['taskkill', '/F', '/PID', out.split()[1]], capture_output=True)
-        self.assertTrue(out.startswith('DENIED 5'), out)   # ERROR_ACCESS_DENIED
+        if out[0] == 'DENIED':
+            self.assertEqual(out[1], '5')                    # ERROR_ACCESS_DENIED
+            return
+        self.assertEqual(out[0], 'BREAKAWAY_CREATED', out)
+        pid = int(out[1])
+        self.watch = Watch([pid])
+        try:
+            self.assertIn(pid, self.job.pids(), 'child escaped the supervisor job')
+            self.job.terminate()
+            self.assertTrue(self.watch.wait_all_exited(deadline=5.0), 'child survived terminate')
+        finally:
+            if self.watch.alive():
+                subprocess.run(['taskkill', '/F', '/PID', str(pid)], capture_output=True)
 
     def test_abrupt_supervisor_exit_kills_tree(self):
         sup = subprocess.Popen(fixture('supervise'), stdin=subprocess.PIPE,

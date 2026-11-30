@@ -3,7 +3,8 @@
 Modes:
   tree N     spawn a sleeper plus a subtree of depth N-1, relay 'PID n' lines, print READY, sleep
   sleep      print own PID and READY, then sleep
-  breakaway  try to start a child with CREATE_BREAKAWAY_FROM_JOB; print DENIED or ESCAPED <pid>
+  breakaway  try to start a child with CREATE_BREAKAWAY_FROM_JOB; print DENIED <err> or
+             BREAKAWAY_CREATED <pid>
   supervise  own a JobTree, start 'tree 2', relay PIDs and READY, then hard-exit (os._exit)
 """
 import os
@@ -57,7 +58,9 @@ def main(argv):
         except OSError as exc:
             emit('DENIED %s' % getattr(exc, 'winerror', exc.errno))
         else:
-            emit('ESCAPED %d' % child.pid)
+            # Creation succeeded: the child left *some* job (e.g. a venv redirector's nested
+            # job that allows breakaway). The test decides whether it left the supervisor's job.
+            emit('BREAKAWAY_CREATED %d' % child.pid)
         emit('READY')
     elif mode == 'supervise':
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

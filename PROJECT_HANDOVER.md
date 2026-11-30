@@ -14,3 +14,6 @@ The lab proves only selected synthetic Linux framing, SQLite transaction/replay,
 
 ## Update 2026-11-30 — Windows P01 iteration 5 (lab/blueprint-v060-review)
 First real Windows 11 x64 run. Lab suite: 40 run, 28 pass, 12 Linux-only skips (skips are not passes) on Python 3.13.2 and 3.12.4. The approved 3.13.5 is not installed, so T01 is BLOCKED pending owner OK to install. T07 Job Object tree-cancellation probe is PARTIAL (5/5, same-user). Codex CLI 0.147.0 is present with ChatGPT login; T03/T04 live run is awaiting owner OK for quota use. `specs/v060/validate.py` has the undeclared dependency `jsonschema`. Status table: lab/p01/P01_WINDOWS_REPORT.md. G01 remains BLOCKED; v0.6 review documents remain DRAFT, not approved SSOT.
+
+## Update 2026-11-30 — iteration 6
+Owner approved the 3.13.5 install and a live synthetic Codex run. The approved runtime is now in the `.env` venv; always use `.env\Scripts\python.exe`, because the host default `py` is 3.14. T01 passes on this host (44/32/12 skip; specs 24/24). T02/T03/T04/T07/T10 are PARTIAL and T05 is UNKNOWN; T06 is PARTIAL with the key finding that Codex file edits run as the operator identity. T08, T09 and T11 are NOT_RUN. Status: lab/p01/P01_WINDOWS_REPORT.md. Live evidence: lab/p01/LIVE_CODEX_EVIDENCE.md. G01 remains BLOCKED.

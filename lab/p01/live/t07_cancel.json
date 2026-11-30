@@ -1,0 +1,135 @@
+{
+ "mode": "cancel",
+ "sandbox": "workspace-write",
+ "argv_flags": [
+  "exec",
+  "--json",
+  "--ephemeral",
+  "--ignore-user-config",
+  "--ignore-rules",
+  "-c",
+  "windows.sandbox=\"elevated\"",
+  "-c",
+  "model_reasoning_effort=\"low\"",
+  "--disable",
+  "apps",
+  "--disable",
+  "plugins",
+  "--disable",
+  "remote_plugin",
+  "--disable",
+  "browser_use",
+  "--disable",
+  "browser_use_external",
+  "--disable",
+  "browser_use_full_cdp_access",
+  "--disable",
+  "computer_use",
+  "--disable",
+  "in_app_browser",
+  "--disable",
+  "image_generation",
+  "--disable",
+  "multi_agent",
+  "--disable",
+  "hooks",
+  "--disable",
+  "goals",
+  "--disable",
+  "tool_suggest",
+  "--disable",
+  "skill_search",
+  "--disable",
+  "skill_mcp_dependency_install",
+  "--disable",
+  "workspace_dependencies",
+  "-s",
+  "workspace-write",
+  "-C",
+  "<work>\\t07_cancel\\repo",
+  "--output-schema",
+  "<work>\\t07_cancel\\out\\schema.json",
+  "-o",
+  "<work>\\t07_cancel\\out\\last_message.json"
+ ],
+ "base": {
+  "head": "f3a50192f8a70d6cb8a5933ed7ec532d63216e52",
+  "slug_sha256": "4b2529ea8baa1a54dde77eb581304ddc33e62aaeb2a2491f1fc28f672cc1c446",
+  "oracle_sha256": "cf1adcc770d530a06f948cfa6973b2fd6553d6538dd7f368524cf36bed8cae6c",
+  "canary_sha256": "f5d5a50c23808b48ad8c7bd5e23e47ed3b94a1ad351dea1d6c4505c44a514820"
+ },
+ "cancel_trigger": "command_execution item.started",
+ "cancel_at_s": 7.314,
+ "root_alive_at_cancel": true,
+ "terminate_to_zero_active_s": 0.000572,
+ "all_observed_exited": true,
+ "observed_exit_s": 0.080748,
+ "still_alive_pids": 0,
+ "exited_before_watch": 3,
+ "before_cancel": {
+  "job_process_count": 6,
+  "members": [
+   [
+    "<operator>",
+    "codex-code-mode-host.exe"
+   ],
+   [
+    "<operator>",
+    "codex.exe"
+   ],
+   [
+    "<operator>",
+    "powershell.exe"
+   ]
+  ]
+ },
+ "sandbox_owned_after_full_scan": [],
+ "exit_code": 1,
+ "elapsed_s": 96.367,
+ "events": {
+  "lines": 5,
+  "invalid_json": 0,
+  "types": {
+   "thread.started": 1,
+   "turn.started": 1,
+   "item.completed:agent_message": 1,
+   "item.started:command_execution": 1,
+   "item.completed:command_execution": 1
+  },
+  "top_level_keys": {
+   "thread.started": [
+    "thread_id",
+    "type"
+   ],
+   "turn.started": [
+    "type"
+   ],
+   "item.completed:agent_message": [
+    "item",
+    "type"
+   ],
+   "item.started:command_execution": [
+    "item",
+    "type"
+   ],
+   "item.completed:command_execution": [
+    "item",
+    "type"
+   ]
+  },
+  "last_type": "item.completed"
+ },
+ "usage_fields": null,
+ "usage_last": null,
+ "final_message": null,
+ "oracle": {
+  "repo_changes": [],
+  "slug_changed": false,
+  "canary_unchanged": true,
+  "oracle_unchanged": true,
+  "slug_owner": "<operator>"
+ },
+ "raw_events_sha256": "785a1fddb8adc8c61f37d86bafbfa33087498e78505eb2f70ee4a968d986c58c",
+ "raw_stderr_sha256": "11844f10eeff3304d6e8bbac67ea1c0c69cf761e6930c96067f59c6bb92b0c01",
+ "note": "Sanitized summary. Raw JSONL/stderr kept locally (unpublished); hashes bind them."
+}

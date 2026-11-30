@@ -1,0 +1,161 @@
+P01 iteration 6 — Windows suite on approved runtime
+Started UTC 2026-11-30T01:48:48Z; base commit 721aa7f27b3ced40d6a797752129c105a6b11600 + working-tree changes listed by hash below
+Python 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
+Windows-11-10.0.26300-SP0 64 bit
+SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
+Interpreter: official NuGet package 'python' 3.13.5 (PSF); SHA512 Uig2D9G9kCzLy5FHs+roPN8RGpFsPEcl0UjGww3XEVaJy1ixVbvoPzjcUS4hR82WKF++qG8HRSDMsGVfhug05g== equals nuget.org catalog packageHash; venv .env (base_prefix outside repo)
+Installed (pip install --require-hashes --no-deps -r lab/p01/requirements-lab.txt):
+attrs==26.1.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+pip==25.1.1
+PySide6_Essentials==6.12.0
+referencing==0.37.0
+rpds-py==2026.9.1
+shiboken6==6.12.0
+
+=== Command: python -m unittest discover -s lab/p01 -v
+test_sandbox_identity_tree_stays_in_job_and_dies (test_codex_sandbox_job.CodexSandboxJobTests.test_sandbox_identity_tree_stays_in_job_and_dies) ... ok
+test_abrupt_exit_after_commit_before_response (test_crash_spike.CrashRecoveryTests.test_abrupt_exit_after_commit_before_response) ... ok
+test_abrupt_exit_before_commit (test_crash_spike.CrashRecoveryTests.test_abrupt_exit_before_commit) ... ok
+test_stale_writer_separate_connection (test_crash_spike.CrashRecoveryTests.test_stale_writer_separate_connection) ... ok
+test_cancel (test_engine_spike.EngineTests.test_cancel) ... ok
+test_invalid_request (test_engine_spike.EngineTests.test_invalid_request) ... ok
+test_mock (test_engine_spike.EngineTests.test_mock) ... ok
+test_shutdown (test_engine_spike.EngineTests.test_shutdown) ... ok
+test_timeout (test_engine_spike.EngineTests.test_timeout) ... ok
+test_unknown (test_engine_spike.EngineTests.test_unknown) ... ok
+test_unsupported (test_engine_spike.EngineTests.test_unsupported) ... ok
+test_wrong_result (test_engine_spike.EngineTests.test_wrong_result) ... ok
+test_cancel_group (test_engine_spike.ProcessTests.test_cancel_group) ... skipped 'POSIX probe'
+test_exit_code (test_engine_spike.ProcessTests.test_exit_code) ... skipped 'POSIX probe'
+test_timeout (test_engine_spike.ProcessTests.test_timeout) ... skipped 'POSIX probe'
+test_burst_no_gaps (test_ipc_spike.IPCProbeTests.test_burst_no_gaps) ... skipped 'Linux only'
+test_cross_project_denied (test_ipc_spike.IPCProbeTests.test_cross_project_denied) ... skipped 'Linux only'
+test_forged_gate_denied (test_ipc_spike.IPCProbeTests.test_forged_gate_denied) ... skipped 'Linux only'
+test_idle_disconnect_releases_slot (test_ipc_spike.IPCProbeTests.test_idle_disconnect_releases_slot) ... skipped 'Linux only'
+test_oversize_rejected (test_ipc_spike.IPCProbeTests.test_oversize_rejected) ... skipped 'Linux only'
+test_push_without_query (test_ipc_spike.IPCProbeTests.test_push_without_query) ... skipped 'Linux only'
+test_snapshot_reconnect (test_ipc_spike.IPCProbeTests.test_snapshot_reconnect) ... skipped 'Linux only'
+test_socket_permissions (test_ipc_spike.IPCProbeTests.test_socket_permissions) ... skipped 'Linux only'
+test_two_subscribers (test_ipc_spike.IPCProbeTests.test_two_subscribers) ... skipped 'Linux only'
+test_byte_limit (test_poc.BufferTests.test_byte_limit) ... ok
+test_count_limit (test_poc.BufferTests.test_count_limit) ... ok
+test_invalid (test_poc.FrameTests.test_invalid) ... ok
+test_lengths (test_poc.FrameTests.test_lengths) ... ok
+test_valid (test_poc.FrameTests.test_valid) ... ok
+test_commit_replay (test_poc.JournalTests.test_commit_replay) ... ok
+test_duplicate_and_conflict (test_poc.JournalTests.test_duplicate_and_conflict) ... ok
+test_invalid_cursor (test_poc.JournalTests.test_invalid_cursor) ... ok
+test_paged_replay (test_poc.JournalTests.test_paged_replay) ... ok
+test_project_partition (test_poc.JournalTests.test_project_partition) ... ok
+test_restart (test_poc.JournalTests.test_restart) ... ok
+test_rollback (test_poc.JournalTests.test_rollback) ... ok
+test_arabic_digits_under_thai_and_arabic_locales (test_qt_spike.QtSpikeTests.test_arabic_digits_under_thai_and_arabic_locales) ... ok
+test_qt_color_scheme_matches_registry (test_qt_spike.QtSpikeTests.test_qt_color_scheme_matches_registry) ... ok
+test_queued_bridge_delivers_in_order_on_gui_thread (test_qt_spike.QtSpikeTests.test_queued_bridge_delivers_in_order_on_gui_thread) ... ok
+test_abrupt_supervisor_exit_kills_tree (test_win_job_spike.JobTreeTests.test_abrupt_supervisor_exit_kills_tree) ... ok
+test_breakaway_cannot_leave_supervisor_job (test_win_job_spike.JobTreeTests.test_breakaway_cannot_leave_supervisor_job)
+Security property: no descendant leaves the supervisor's job. ... ok
+test_closing_job_handle_kills_tree (test_win_job_spike.JobTreeTests.test_closing_job_handle_kills_tree) ... ok
+test_descendants_are_in_job_and_alive_before_stop (test_win_job_spike.JobTreeTests.test_descendants_are_in_job_and_alive_before_stop) ... ok
+test_terminate_kills_whole_tree (test_win_job_spike.JobTreeTests.test_terminate_kills_whole_tree) ... ok
+
+----------------------------------------------------------------------
+Ran 44 tests in 11.238s
+
+OK (skipped=12)
+Exit code: 0
+
+=== Command: python specs/v060/validate.py
+test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
+test_com_exact (__main__.ReviewChecks.test_com_exact) ... ok
+test_gate_order (__main__.ReviewChecks.test_gate_order) ... ok
+test_golden_command (__main__.ReviewChecks.test_golden_command) ... ok
+test_golden_event (__main__.ReviewChecks.test_golden_event) ... ok
+test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
+test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
+test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
+test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.063s
+
+OK
+Exit code: 0
+
+=== Command: python specs/v060/test_persistence.py -v
+test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
+test_cross_project (__main__.PersistenceChecks.test_cross_project) ... ok
+test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk) ... ok
+test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok
+test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
+test_schema (__main__.PersistenceChecks.test_schema) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.096s
+
+OK
+Exit code: 0
+
+=== Command: python specs/v060/test_studio_policy.py -v
+test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok
+test_fail_closed (__main__.StudioPolicyChecks.test_fail_closed) ... ok
+test_gate_and_release (__main__.StudioPolicyChecks.test_gate_and_release) ... ok
+test_ports_distinct (__main__.StudioPolicyChecks.test_ports_distinct) ... ok
+test_primary_preserved (__main__.StudioPolicyChecks.test_primary_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+Exit code: 0
+
+=== Command: python specs/v060/test_engine_boundaries.py -v
+test_authority (__main__.BoundaryChecks.test_authority) ... ok
+test_engine (__main__.BoundaryChecks.test_engine) ... ok
+test_shell (__main__.BoundaryChecks.test_shell) ... ok
+test_tiers (__main__.BoundaryChecks.test_tiers) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+Exit code: 0
+
+=== Command: python lab/p01/win_job_spike.py 30
+{
+  "trials": 30,
+  "depth": 2,
+  "all_exited": true,
+  "processes_per_tree": [
+    4
+  ],
+  "min_s": 0.000186,
+  "p50_s": 0.000329,
+  "p95_s": 0.00035,
+  "max_s": 0.000365
+}
+Exit code: 0
+Finished UTC 2026-11-30T01:49:31Z
+
+Source SHA-256:
+876414bff95656d08b1a164443284ac8745a7c276396c306a29d2affac0355b4 *lab/p01/codex_live_probe.py
+8f6f02e7225b6168d112df7d1766d8a2632946eb56fcbcf3da1d83a9485c1b38 *lab/p01/engine_spike.py
+781463d6248065e98b0d932554cd9a7c411c2897b38820424d75693fbcdb6ad6 *lab/p01/ipc_spike.py
+076d5f161d36e63736cb17c62c67eb79e35bd1cb0c813fe94825a1daf14ad5f3 *lab/p01/poc.py
+17fd94b0eb98ec65b25f1dfcea371c1c6139f660c3fcce9d0eb4d0f72d97be87 *lab/p01/qt_spike.py
+49106ffcec7b94a0f26fcfee2b895f5fe2743d04efc3c43e19df59b61d9258e0 *lab/p01/test_codex_sandbox_job.py
+d88f1cc97076a34208eda1fee2d6f0007ac4d179a53265d48021f282302b28f6 *lab/p01/test_crash_spike.py
+5aacf1f65fa116172bdcf2975b0d015af7fee61b6ba8196939e53270f51da9a9 *lab/p01/test_engine_spike.py
+f72e743417dbb6be049237ef4abac8da0cc5b8c676ab4de7f7f0c549f0784151 *lab/p01/test_ipc_spike.py
+0e51cc12933be20c0c7c7740d8549e7553e39f26c77e8bbfe61c966511910c0a *lab/p01/test_poc.py
+9fdabd1adceb2ef852c45098761247c06b1a04f46048415cd5f70648002ce684 *lab/p01/test_qt_spike.py
+5302a5c6d87cd3842289da6ca8b9a5e0f6f8566a52dc062c8dd3a1f856a9e984 *lab/p01/test_win_job_spike.py
+826324c5aa025c308ec5c0f9dfb199528ee59c0d24adb988babccaa49eb50802 *lab/p01/win_job_spike.py
+c841e19dc9ffa4523eba1c90b1f8a3a72c9835c91100347a3489c678c6e4728e *lab/p01/win_tree_fixture.py
+46a0ca27ec13d879b4c67d8f514e46f11bd9f7d580bfb6cf6b26b65260ee515d *lab/p01/requirements-lab.txt
+cc65ce7de3a9752899bc6769a0c96a9e602aa46e58d53e67bd960856643a3f1a *specs/v060/test_engine_boundaries.py
+f59ee9de1e2738db822238bd2b773d43f9f2d6377fecb863a0a641f77e2394e6 *specs/v060/test_persistence.py
+23d2dc30e5148489fd9255ae074e144d5f2bccadf2ff9068811f74227cc8d97b *specs/v060/test_studio_policy.py
+37d274e9ec0de708f29c81be1e2f1ced821a0730b6ca8d99168c6e751f0d07b4 *specs/v060/validate.py

@@ -20,3 +20,11 @@ Added Coding Agent start guide, Windows P01 runbook, implementation guide, phase
 
 ## P01 Windows iteration 5 — 2026-11-30
 First run on a real Windows 11 x64 host. Reproduced the lab suite on Python 3.13.2 and 3.12.4. The approved 3.13.5 is not installed, so T01 is BLOCKED. Added a Windows Job Object process-tree cancellation probe: 5/5 tests pass (tree terminate, kill-on-close, breakaway denied, supervisor crash). Total 40 run, 28 pass, 12 Linux-only skips. Inventoried Codex CLI 0.147.0 (ChatGPT login present; no live run). Found that `specs/v060/validate.py` depends on the undeclared `jsonschema`. Added P01_WINDOWS_REPORT.md. G01 remains BLOCKED. No production code.
+
+## P01 Windows iteration 6 — 2026-11-30
+- **Runtime.** Approved CPython 3.13.5 installed from the official PSF NuGet package (SHA-512 verified) into the `.env` venv. Lab dependencies are hash-pinned. T01 passes on this host: 44 run, 32 pass, 12 Linux-only skips; spec suites 24/24.
+- **Live Codex 0.147.0 synthetic runs.** The read-only run wrote nothing. The workspace-write candidate passed the hidden oracle. The cancelled run left 0 survivors. Real JSONL event shape recorded.
+- **New probes.** Sandbox-identity containment in the Job Object; Qt 6.12 queued bridge, digit formatter and OS theme.
+- **Findings.** `--ignore-user-config` does not isolate skills or connectors. File edits are written by the operator identity. The agent reported success while its own tests failed.
+- **Probe defects fixed and recorded.** Venv redirector oracle; cancel ordering; OpenProcess race.
+- G01 remains BLOCKED (T05/T08/T09/T11 and isolation decisions). No production code.

@@ -30,3 +30,12 @@ Survivor check after the runs: CIM query for `python.exe` processes whose comman
 - Fixtures are cooperative Python sleepers. Not tested: hung or unkillable I/O, processes started through a broker outside the job (COM/WMI/services, scheduled tasks), or a Codex CLI tree (node → shell → tool).
 - Nested-job behaviour under the host terminal's own job was observed but not characterised.
 - Not covered: Linux POSIX parity, the ADV-20/21/30 formal cases, or the emergency-stop UI path.
+
+## Iteration 6 addendum (Python 3.13.5 venv)
+The first run under the `.env` venv **failed 2 of 5** job tests. That failure is kept on record here.
+- **Breakaway "ESCAPED".** The venv `python.exe` is a redirector. It runs the base interpreter inside its own nested job, and that job allows breakaway. A traced diagnostic showed the breakaway child leaves only that inner job. It stays a member of the supervisor's job and dies on our TerminateJobObject (active 2 → 0; observer confirmed).
+- **Root PID.** `proc.pid` is the redirector, not the fixture root.
+
+The oracle was corrected to the actual security property: no descendant leaves the *supervisor's* job. The test is now `test_breakaway_cannot_leave_supervisor_job`. Under the base interpreter it still expects winerror 5; under the redirector the child must be a job member and must die on terminate. The root check became a membership check. This tests the property that matters at the right level and does not weaken it. Rerun results: 3/3 on the venv and 1/1 on the base interpreter. Latency under the venv (30 trials): p50 0.33 ms, p95 0.35 ms.
+
+A second finding: the job's `ActiveProcesses` can reach 0 slightly before process handles are signalled. Tests therefore always confirm exit through the Watch handles, not through accounting alone.

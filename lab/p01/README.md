@@ -4,3 +4,9 @@ Synthetic/disposable probes only. From repository root: `python -m unittest disc
 Iteration 4 adds abrupt process exit before/after commit and stale writer checks; see CRASH_SPIKE_EVIDENCE.md. Not power-loss or external-effect recovery certification.
 
 Iteration 5 (Windows, 2026-11-30): `win_job_spike.py` with `win_tree_fixture.py` probes T07 Job Object process-tree cancellation; `test_win_job_spike.py` is skipped on non-Windows hosts. On Windows the suite runs 40 tests: 28 pass, 12 skip, 0 fail. See WIN_JOB_SPIKE_EVIDENCE.md, WIN_TEST_OUTPUT.txt and P01_WINDOWS_REPORT.md. `specs/v060/validate.py` needs the undeclared `jsonschema`.
+
+Iteration 6 (Windows, Python 3.13.5, 2026-11-30). Install the lab dependencies into the venv with `.env\Scripts\python.exe -m pip install --require-hashes --no-deps --only-binary=:all: -r lab/p01/requirements-lab.txt`.
+- New probes: `test_codex_sandbox_job.py` (local `codex sandbox`, no quota) and `qt_spike.py` / `test_qt_spike.py`.
+- `codex_live_probe.py` drives live `codex exec` runs and uses quota. It is never run by discovery and only runs when invoked explicitly.
+- Suite results: 44 run, 32 pass, 12 skip, 0 fail.
+- See LIVE_CODEX_EVIDENCE.md, T01_RUNTIME_OUTPUT.txt and live/*.json.

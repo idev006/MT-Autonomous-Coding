@@ -13,11 +13,11 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | AES-007 | P01/G01, P12/G12 | NOT_RUN | No full acceptance evidence |
 | AES-008 | P03/G03 | NOT_RUN | No full acceptance evidence |
 | AES-009 | P08/G08, P11/G11 | NOT_RUN | No full acceptance evidence |
-| AES-010 | P01/G01, P03/G03 | NOT_RUN | Mock capability and lifecycle; no live Codex |
-| AES-011 | P10/G10 | NOT_RUN | No full acceptance evidence |
+| AES-010 | P01/G01, P03/G03 | NOT_RUN | Mock capability; live Codex 0.147 exec JSONL/schema probes PARTIAL (lab/p01/LIVE_CODEX_EVIDENCE.md) |
+| AES-011 | P10/G10 | NOT_RUN | Qt 6.12 digit formatter and colorScheme-vs-registry probe (lab/p01/qt_spike.py); no shell |
 | AES-012 | P03/G03 | NOT_RUN | No full acceptance evidence |
 | AES-013 | P03/G03,P06/G06 | NOT_RUN | Framing only; full schema/negotiation absent |
-| AES-014 | P10/G10 | NOT_RUN | Linux push only; no Qt |
+| AES-014 | P10/G10 | NOT_RUN | Linux push; Qt queued bridge 5000 events GUI-thread probe on Windows |
 | AES-015 | P03/G03,P08/G08 | NOT_RUN | Mock lifecycle/cancellation |
 | AES-016 | P06/G06,P08/G08 | NOT_RUN | SQLite replay, abrupt-exit and stale-writer probes |
 | AES-017 | P01/G01,P07/G07 | NOT_RUN | Same-UID Linux IPC only; distinct identity/Windows absent |
@@ -37,7 +37,7 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | MAC-001 | P02/G02 | NOT_RUN | No full acceptance evidence |
 | MAC-002 | P03/G03 | NOT_RUN | No full acceptance evidence |
 | MAC-003 | P04/G04 | NOT_RUN | No full acceptance evidence |
-| MAC-004 | P01/G01 | NOT_RUN | Mock provider only |
+| MAC-004 | P01/G01 | NOT_RUN | Live synthetic Codex task passed hidden oracle (single trial); quota UNKNOWN |
 | MAC-005 | P05/G05 | NOT_RUN | No full acceptance evidence |
 | MAC-006 | P06/G06 | NOT_RUN | No full acceptance evidence |
 | MAC-007 | P03/G03 | NOT_RUN | No full acceptance evidence |
@@ -58,8 +58,8 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | MAC-022 | P13/G13 | NOT_RUN | No full acceptance evidence |
 | MAC-023 | P13/G13 | NOT_RUN | No full acceptance evidence |
 | MAC-024 | P13/G13 | NOT_RUN | No full acceptance evidence |
-| SEC-01 | P01/G01 | NOT_RUN | No full acceptance evidence |
-| SEC-02 | P01/G01 | NOT_RUN | Linux POSIX group cancellation; Windows Job Object tree kill/breakaway/crash probe 5/5 (lab/p01/WIN_JOB_SPIKE_EVIDENCE.md), same-user only |
+| SEC-01 | P01/G01 | NOT_RUN | Codex sandbox identity observed for commands; edits run as operator identity |
+| SEC-02 | P01/G01 | NOT_RUN | Linux POSIX group cancellation; Windows Job Object tree kill/breakaway/crash probe 5/5; sandbox-identity command contained (lab/p01/WIN_JOB_SPIKE_EVIDENCE.md, LIVE_CODEX_EVIDENCE.md) |
 | SEC-03 | P01/G01 | NOT_RUN | No full acceptance evidence |
 | SEC-04 | P01/G01 | NOT_RUN | No full acceptance evidence |
 | SEC-05 | P04/G04 | NOT_RUN | No full acceptance evidence |

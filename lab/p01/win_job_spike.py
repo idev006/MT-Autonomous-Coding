@@ -194,12 +194,18 @@ class Watch:
     """Independent observer: holds process handles opened while the PIDs are alive,
     so PID reuse after exit cannot produce a false 'still running' or 'exited'."""
 
-    def __init__(self, pids):
-        self.handles = {}
+    def __init__(self, pids, tolerate_gone=False):
+        """tolerate_gone: a PID that already exited between listing and OpenProcess
+        (ERROR_INVALID_PARAMETER) is recorded in .gone instead of raising."""
+        self.handles, self.gone = {}, []
         for pid in pids:
             h = k32.OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
             if not h:
-                raise ctypes.WinError(ctypes.get_last_error(), 'OpenProcess %d' % pid)
+                err = ctypes.get_last_error()
+                if tolerate_gone and err == 87:
+                    self.gone.append(pid)
+                    continue
+                raise ctypes.WinError(err, 'OpenProcess %d' % pid)
             self.handles[pid] = h
 
     def alive(self):
