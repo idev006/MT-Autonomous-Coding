@@ -62,3 +62,16 @@ Added `docs/testing/TEST_PLAN_ALL_DIMENSIONS.md`, a DRAFT companion to DOC-015 a
 - a live quota budget (no more than 24 runs) and the owner decisions needed.
 
 A script check confirmed that all 100 RTM verification IDs and COM-001–030 are referenced. No test was executed for this plan.
+
+## P01 iteration 9 - test plan step 1 (offline, no quota) - 2026-11-30
+New lab probes:
+- **T08** `mtcp_pipe_spike` (9 tests): MT-CP framing, an HMAC session bound to the OS PID/SID, replay/expiry/version rejection, a two-layer forged-server check, concurrency with epoch, rate limit with a responsive control lane, bounded instances and idle time, and a loopback TCP comparison.
+- **T07** extended (3 tests): hung parent, emergency stop under flood, no handle inheritance; plus a 90-trial latency distribution.
+- **T04** `event_normalizer` (6).
+- **T05/T02** `provider_policy_spike` (4).
+- **T06/T09** `launch_policy` (6), now enforced in `codex_live_probe` before spawn.
+- **T09** `secret_scan`: 148 files, 0 unexpected hits.
+- **T10** additional locale and Thai-font checks.
+- **T11** resource probe.
+
+The FULL runner moved to `lab/p01/tools/run_suite.py`. Test-design defects caught by the hooks were fixed and recorded. G01 remains BLOCKED; evidence is in lab/p01/STEP1_OFFLINE_EVIDENCE.md.

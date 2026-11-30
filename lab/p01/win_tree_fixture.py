@@ -6,6 +6,9 @@ Modes:
   breakaway  try to start a child with CREATE_BREAKAWAY_FROM_JOB; print DENIED <err> or
              BREAKAWAY_CREATED <pid>
   supervise  own a JobTree, start 'tree 2', relay PIDs and READY, then hard-exit (os._exit)
+  hang       start a sleeper, print READY, then block forever reading stdin (hung parent, ADV-20)
+  flood      start a sleeper, print READY, then write telemetry lines to stdout without pause
+  writehandle H  write b'X' to inherited handle value H if it is a pipe; print WROTE/NOT_PIPE/INVALID <err>
 """
 import os
 import subprocess
@@ -73,6 +76,33 @@ def main(argv):
         emit('READY')
         sys.stdin.readline()          # wait for the test to open its watch handles
         os._exit(9)                   # abrupt supervisor death; no cleanup code runs
+    elif mode in ('hang', 'flood'):
+        emit('PID %d' % os.getpid())
+        child = spawn('sleep')
+        relay(child)
+        emit('READY')
+        if mode == 'hang':
+            sys.stdin.read()                  # never returns: nobody writes or closes our stdin
+        n = 0
+        while True:
+            n += 1
+            sys.stdout.write('{"seq":%d,"type":"telemetry","pad":"%s"}\n' % (n, 'x' * 200))
+    elif mode == 'writehandle':
+        import ctypes
+        import ctypes.wintypes as w
+        k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        k32.GetFileType.argtypes, k32.GetFileType.restype = [w.HANDLE], w.DWORD
+        k32.GetHandleInformation.argtypes = [w.HANDLE, ctypes.POINTER(w.DWORD)]
+        k32.WriteFile.argtypes = [w.HANDLE, w.LPCVOID, w.DWORD, ctypes.POINTER(w.DWORD), w.LPVOID]
+        h, flags = w.HANDLE(int(argv[1])), w.DWORD()
+        if not k32.GetHandleInformation(h, ctypes.byref(flags)):
+            emit('INVALID %d' % ctypes.get_last_error())
+        elif k32.GetFileType(h) != 3:         # FILE_TYPE_PIPE
+            emit('NOT_PIPE')
+        else:
+            n = w.DWORD()
+            ok = k32.WriteFile(h, b'X', 1, ctypes.byref(n), None)
+            emit('WROTE' if ok else 'WRITE_FAILED %d' % ctypes.get_last_error())
     else:
         raise SystemExit('unknown mode')
 

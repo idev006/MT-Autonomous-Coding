@@ -27,3 +27,10 @@ The owner approved a separate MTAC CODEX_HOME. T09 is now PARTIAL. Always launch
 Claude Code hooks (`.claude/settings.json`) run the offline P01 lab and spec suites automatically: after each edit of a watched `.py` file, and before finishing when such files are uncommitted. They need the `.env` venv. Hook output is a feedback loop, not evidence (see lab/p01/README.md).
 
 The test plan for all dimensions is docs/testing/TEST_PLAN_ALL_DIMENSIONS.md (DRAFT). Its §8 sets the next work order: offline and no-quota cases first, then local sandbox cases, then live batches L1–L4 after owner approval, then cases that need owner resources. §7 lists the owner decisions.
+
+## Update 2026-11-30 - iteration 9 (test plan step 1 done)
+- **Offline and no-quota cases** for T04/T05/T06/T07/T08/T09/T10/T11 have been run. Evidence: lab/p01/STEP1_OFFLINE_EVIDENCE.md.
+- **FULL runner:** `.env\Scripts\python.exe lab/p01/tools/run_suite.py`, with `MTAC_CODEX_HOME` set.
+- **`codex_live_probe.py` now fails closed** unless CODEX_HOME is the MTAC home; it pins the keyring store itself.
+- **Next:** step 2 (local `codex sandbox`: TP-T06-01–03, TP-T09-01/02), then live batches after owner approval.
+- **Held for owner OK:** TP-T10-01, because it needs a packaging-tool download.

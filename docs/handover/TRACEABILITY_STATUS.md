@@ -13,14 +13,14 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | AES-007 | P01/G01, P12/G12 | NOT_RUN | No full acceptance evidence |
 | AES-008 | P03/G03 | NOT_RUN | No full acceptance evidence |
 | AES-009 | P08/G08, P11/G11 | NOT_RUN | No full acceptance evidence |
-| AES-010 | P01/G01, P03/G03 | NOT_RUN | Mock capability; live Codex 0.147 exec JSONL/schema probes PARTIAL (lab/p01/LIVE_CODEX_EVIDENCE.md) |
+| AES-010 | P01/G01, P03/G03 | NOT_RUN | Mock capability; live Codex 0.147 exec JSONL/schema probes PARTIAL (lab/p01/LIVE_CODEX_EVIDENCE.md); offline normalizer, stop policy and fail-closed launch policy (lab/p01/STEP1_OFFLINE_EVIDENCE.md) |
 | AES-011 | P10/G10 | NOT_RUN | Qt 6.12 digit formatter and colorScheme-vs-registry probe (lab/p01/qt_spike.py); no shell |
 | AES-012 | P03/G03 | NOT_RUN | No full acceptance evidence |
-| AES-013 | P03/G03,P06/G06 | NOT_RUN | Framing only; full schema/negotiation absent |
+| AES-013 | P03/G03,P06/G06 | NOT_RUN | Framing + authenticated envelope over Windows pipe (version major check); full schema/negotiation absent |
 | AES-014 | P10/G10 | NOT_RUN | Linux push; Qt queued bridge 5000 events GUI-thread probe on Windows |
 | AES-015 | P03/G03,P08/G08 | NOT_RUN | Mock lifecycle/cancellation |
 | AES-016 | P06/G06,P08/G08 | NOT_RUN | SQLite replay, abrupt-exit and stale-writer probes |
-| AES-017 | P01/G01,P07/G07 | NOT_RUN | Windows named pipe DACL/anti-squat/remote-reject and real distinct-identity probes (lab/p01/ISOLATION_IPC_EVIDENCE.md); no session auth |
+| AES-017 | P01/G01,P07/G07 | NOT_RUN | Windows named pipe DACL/anti-squat/remote-reject and real distinct-identity probes (lab/p01/ISOLATION_IPC_EVIDENCE.md); HMAC session bound to OS PID/SID, replay/expiry/forged-server/rate-limit probes (lab/p01/STEP1_OFFLINE_EVIDENCE.md) |
 | AES-018 | P06/G06,P11/G11 | NOT_RUN | Bounded buffer probe; no full flood/benchmark |
 | INT-01 | P02/G02 | NOT_RUN | No full acceptance evidence |
 | INT-02 | P02/G02, P11/G11 | NOT_RUN | No full acceptance evidence |
@@ -67,7 +67,7 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | SEC-07 | P03/G03 | NOT_RUN | Oracle readable by sandbox unless protected DACL (mitigation probe passed) |
 | SEC-08 | P07/G07 | NOT_RUN | No full acceptance evidence |
 | SEC-09 | P08/G08 | NOT_RUN | No full acceptance evidence |
-| SEC-10 | P01/G01, P08/G08 | NOT_RUN | No full acceptance evidence |
+| SEC-10 | P01/G01, P08/G08 | NOT_RUN | Offline emergency stop under telemetry flood via control lane (lab/p01/STEP1_OFFLINE_EVIDENCE.md); no live/endurance evidence |
 | SEC-11 | P07/G07 | NOT_RUN | No full acceptance evidence |
 | SEC-12 | P03/G03 | NOT_RUN | No full acceptance evidence |
 | SEC-13 | P04/G04 | NOT_RUN | No full acceptance evidence |

@@ -1,0 +1,82 @@
+{
+ "host": "W1 (not target hardware)",
+ "python": "3.13.5",
+ "os": "Windows-11-10.0.26300-SP0",
+ "launcher": "venv python.exe redirector",
+ "result": {
+  "sampler_control": {
+   "busy_process_cpu_pct_of_host": 11.12815036153211,
+   "expected_about": 12.5,
+   "working_set_mb": 10.5234375
+  },
+  "idle": {
+   "case": "TP-T11-01",
+   "process": "MT-CP pipe server (2 instances, idle)",
+   "interval_s": 1,
+   "working_set_mb": {
+    "n": 300,
+    "min": 19.23046875,
+    "p50": 19.23046875,
+    "p95": 19.3046875,
+    "max": 19.32421875,
+    "mean": 19.245950520833333
+   },
+   "private_mb": {
+    "n": 300,
+    "min": 10.140625,
+    "p50": 10.140625,
+    "p95": 10.30859375,
+    "max": 10.30859375,
+    "mean": 10.182799479166667
+   },
+   "cpu_pct_of_host_capacity": {
+    "n": 300,
+    "min": 0.0,
+    "p50": 0.0,
+    "p95": 0.19525474363892847,
+    "max": 0.39049613629390517,
+    "mean": 0.023428082667381826
+   },
+   "logical_cpus": 8
+  },
+  "dispatch": {
+   "case": "TP-T11-04",
+   "what": "authenticated MT-CP ping round trip, client and server in separate processes, HMAC both ways",
+   "warmup": 10,
+   "latency_ms": {
+    "n": 100,
+    "min": 0.9422999573871493,
+    "p50": 1.6117000486701727,
+    "p95": 6.638200022280216,
+    "max": 17.39110006019473,
+    "mean": 2.2956120024900883
+   }
+  },
+  "startup": {
+   "case": "TP-T11-03",
+   "note": "first sample is the coldest; OS file cache not flushed (warm runs)",
+   "core_lab_modules": {
+    "first_ms": 433.67059994488955,
+    "ms": {
+     "n": 30,
+     "min": 387.09319999907166,
+     "p50": 409.3243000097573,
+     "p95": 452.74699991568923,
+     "max": 731.3786000013351,
+     "mean": 422.72477333511534
+    }
+   },
+   "qt_application": {
+    "first_ms": 666.0923999734223,
+    "ms": {
+     "n": 30,
+     "min": 599.4500999804586,
+     "p50": 638.7040000408888,
+     "p95": 704.165400005877,
+     "max": 787.3040999984369,
+     "mean": 649.387683335226
+    }
+   }
+  }
+ }
+}

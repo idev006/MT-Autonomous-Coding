@@ -47,6 +47,36 @@ class QtSpikeTests(unittest.TestCase):
         self.assertNotEqual(ar.toString(1234567), format_number(1234567, ar))  # Qt itself emits non-ASCII digits
         self.assertEqual(format_number(-42, th).replace('−', '-'), '-42')
 
+    def test_ascii_digits_more_locales_and_decimals(self):               # TP-T10-05
+        locs = [QLocale(QLocale.Language.Persian, QLocale.Country.Iran),
+                QLocale(QLocale.Language.Arabic, QLocale.Country.SaudiArabia),
+                QLocale(QLocale.Language.Bangla, QLocale.Country.Bangladesh),
+                QLocale(QLocale.Language.Marathi, QLocale.Country.India),
+                QLocale(QLocale.Language.Thai, QLocale.Country.Thailand)]
+        native = 0
+        for loc in locs:
+            for value in (0, 7, 1234567, 3.25, -1000.5):
+                s = format_number(value, loc)
+                self.assertTrue(all(not c.isdigit() or c in '0123456789' for c in s), (loc.name(), value, s))
+            native += loc.toString(1234567) != format_number(1234567, loc)
+        self.assertGreaterEqual(native, 3)          # control: Qt really emits native digits for several of them
+
+    @unittest.skipUnless(os.name == 'nt' and os.environ.get('QT_QPA_PLATFORM', '') in ('', 'windows'),
+                         'needs the native Windows platform plugin and OS fonts')
+    def test_thai_text_renderable_with_default_ui_font(self):           # TP-T10-05
+        from PySide6.QtGui import QFontMetrics, QGuiApplication
+        fm = QFontMetrics(QGuiApplication.font())
+        thai = 'ภาษาไทย กขค ๑๒๓ สวัสดี'
+        missing = [c for c in thai if not c.isspace() and not fm.inFontUcs4(ord(c))]
+        if missing:   # default UI font may lack Thai; Qt then falls back. Record which family covers it.
+            from PySide6.QtGui import QFont, QFontDatabase
+            fams = [f for f in QFontDatabase.families(QFontDatabase.WritingSystem.Thai)]
+            self.assertTrue(fams, 'no installed font supports the Thai writing system')
+            fm = QFontMetrics(QFont(fams[0]))
+            missing = [c for c in thai if not c.isspace() and not fm.inFontUcs4(ord(c))]
+        self.assertEqual(missing, [])
+        self.assertGreater(fm.horizontalAdvance(thai), 0)
+
     @unittest.skipUnless(os.name == 'nt' and os.environ.get('QT_QPA_PLATFORM', '') in ('', 'windows'),
                          'needs the native Windows platform plugin')
     def test_qt_color_scheme_matches_registry(self):
