@@ -16,3 +16,10 @@ Iteration 7 (2026-11-30) added two groups of probes:
 - **T06/T09 isolation canaries:** `sandbox_canary_probe.py` with `test_codex_sandbox_canary.py`. The probe root must be outside TEMP; it defaults to `F:\mtac-p01-probe` and can be changed with `MTAC_PROBE_ROOT`.
 
 `codex_live_probe.py escape` is the patch-path test and uses quota. Suite results: 60 run, 47 pass, 13 skip, 0 fail with `MTAC_CODEX_HOME` set to the logged-in MTAC home; without it, the 3 `MitigatedCodexHomeTests` are skipped. The 13th skip is the opt-in known-gap test for the default `~/.codex` (`MTAC_RUN_KNOWN_GAPS=1`), which still **fails**. See ISOLATION_IPC_EVIDENCE.md and T09_CODEX_HOME_EVIDENCE.md. Live runs with the MTAC home need `CODEX_HOME` and `MTAC_CODEX_AUTH_STORE=keyring`.
+
+**Claude Code automated tests** (`.claude/settings.json` + `.claude/hooks/lab_tests.py`):
+- **After an edit.** When Claude Code edits a `.py` file under `lab/p01`, `specs/v060` or `.claude/hooks`, a PostToolUse hook runs the offline lab suite and the 4 spec suites (about 10 s). A failure is returned to Claude (exit 2) so it is fixed straight away.
+- **Before finishing.** When such files differ from HEAD, a Stop hook runs the same suites and blocks finishing if they fail. It blocks only once per stop, so it cannot loop.
+- **"Offline" means Codex is hidden.** 25 Codex/sandbox tests are skipped, and they are reported as skips, not passes. Nothing uses quota or changes sandbox ACLs.
+- **Hook output is not evidence.** Hook runs are a feedback loop: they write no evidence files and are not G01 evidence. The full suite and the T01 output are still produced by a deliberate run.
+- **Checked with a negative control:** a temporary failing test produced exit 2 on edit and blocked the Stop.

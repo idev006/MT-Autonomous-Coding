@@ -44,3 +44,10 @@ First run on a real Windows 11 x64 host. Reproduced the lab suite on Python 3.13
 - **Invalidated result.** The first home run was a false positive caused by MSIX filesystem virtualization of the agent's shell. It is recorded, and the home was moved and verified from a non-packaged terminal.
 - **Probes.** Added `R_SECRET` and `VAULT` canaries to the canary probe, a credential-store pin to the live probe, and 3 `MitigatedCodexHomeTests`.
 - Suite: 60 run, 47 pass, 13 skip, 0 fail; specs 24/24. G01 remains BLOCKED.
+
+## Claude Code automated test hooks - 2026-11-30
+Added project hooks in `.claude/settings.json` that run `.claude/hooks/lab_tests.py`:
+- **PostToolUse on Write/Edit** of a watched `.py` file runs the offline lab suite and spec suites. A failure is fed back to Claude with exit 2.
+- **Stop** blocks once when watched files differ from HEAD and the suites fail.
+- **Offline only:** Codex is hidden, there are no quota or ACL changes, skips are reported, and no evidence files are written.
+- **Verified:** positive, no-op and re-entered-stop paths; a negative control (a temporary failing test) blocked both hooks; the hook fired live in-session.
