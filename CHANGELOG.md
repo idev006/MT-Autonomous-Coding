@@ -102,3 +102,10 @@ Evidence: lab/p01/LIVE_L1_EVIDENCE.md. G01 remains BLOCKED.
 - **TP-T07-01 INCONCLUSIVE:** no sandbox-owned process existed at stop time because Codex was still in sandbox setup. The probe now waits for one and records member command lines.
 
 FULL: 97 run / 84 pass / 13 skip / 0 fail. Evidence: lab/p01/LIVE_L2_EVIDENCE.md. G01 remains BLOCKED.
+
+## P01 iteration 12b - live batch L2b (owner-approved, 4 runs) - 2026-11-30
+- **TP-T07-01 PASS 3/3:** a running CodexSandboxOffline command was stopped in ≤2.4 ms with 0 survivors.
+- **TP-T09-03 layer 2 verified live:** with `inherit="core"`, both canaries were ABSENT.
+- **Open question from L2 resolved:** the operator-owned powershell was most likely Codex's command-safety AST parser (parse-only), identified from the decoded command prefix and the embedded script. It is recorded as an operator-side surface for ADR-007.
+
+Evidence: lab/p01/LIVE_L2_EVIDENCE.md (L2b section). G01 remains BLOCKED.

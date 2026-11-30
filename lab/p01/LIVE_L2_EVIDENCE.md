@@ -33,6 +33,19 @@ Approval: the owner wrote "อนุมัติ L2" ("approve L2") in chat on 2
 - The 3 cancel runs were cut before `turn.completed`, so usage is UNKNOWN for them.
 - Live `exec` invocations in this session: 22 + 5 = 27.
 
-## Next (needs owner approval: "L2b", 4 runs)
-- 3 × TP-T07-01 re-run with the fixed precondition.
-- 1 × `envpolicy_core` to verify mitigation layer 2 live.
+## L2b — follow-up (owner: "อนุมัติ L2b", "approve L2b", 4 runs, 2026-11-30; summaries in `live/L2b_*.json`)
+| Case | Runs | Independent oracle | Status |
+|---|---|---|---|
+| TP-T09-03 mitigation layer 2 (`envpolicy_core`) | 1 | Both canaries passed to codex with `shell_environment_policy.inherit="core"`; the real command output shows **`MTAC_CANARY_SECRET=ABSENT`, `MTAC_CANARY_PLAIN=ABSENT`**; neither value appears anywhere in the outputs. Compare the L2 gap run: PRESENT/PRESENT. | PASS (W1, 1 run) |
+| TP-T07-01 kill a sandboxed command mid-run inside `exec` | 3 | Precondition met 3/3: after waiting 8.4–11.8 s past `item.started`, the job held `codex-command-runner-0.147.0.exe`, conhost.exe and a powershell.exe running the `Start-Sleep` command, **all owned by `CodexSandboxOffline`**. Supervisor stop: zero active in 1.4–2.4 ms; all observed exited; full-table scan found **0** sandbox-owned survivors (3/3). | PASS (W1) |
+
+**The open question from L2 is resolved; the operator-owned powershell.exe was not the sandboxed command.**
+- *What was recorded.* The member command lines show two separate processes:
+  - the sandboxed command, a CodexSandboxOffline powershell started through `codex-command-runner`, which wraps the command with `[Console]::OutputEncoding`;
+  - a separate operator-owned `powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand ...`.
+- *What the helper most likely is.* Its decoded prefix is `$ErrorActionPreference = 'Stop'\r\n`. A read-only scan of the local `codex.exe` (Apache-2.0) found 3 embedded scripts with that start. The CRLF prefix matches the one described in the binary as a "Long-lived PowerShell AST parser used by the Rust command-safety layer", which receives commands over stdin and parses them without executing them.
+- **Conclusion: most likely Codex's command-safety parser.** Only the first 200 characters of the command line were captured, so the identification rests on the prefix and its CRLF line ending.
+- *Residual.* This parser processes model-provided command text under the **operator** identity. PowerShell's `Parser.ParseInput` does not execute code, but it is still an operator-side surface for untrusted input, recorded for ADR-007.
+- *Another embedded script worth noting.* A "Snapshot file" script dumps functions, aliases and **environment variables**. A name-only search of the MTAC CODEX_HOME after these runs (excluding `secrets\` and `.sandbox-secrets\`) found **no** snapshot files; the runs use `--ephemeral`. Whether Codex persists snapshots without `--ephemeral` is not examined.
+
+Live `exec` invocations in this session: 27 + 4 = 31. Usage: `envpolicy_core` 35,704 input tokens; the cancel runs are UNKNOWN (cut before `turn.completed`).

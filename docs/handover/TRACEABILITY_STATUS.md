@@ -59,9 +59,9 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | MAC-023 | P13/G13 | NOT_RUN | No full acceptance evidence |
 | MAC-024 | P13/G13 | NOT_RUN | No full acceptance evidence |
 | SEC-01 | P01/G01 | NOT_RUN | Sandbox write confinement holds on F:; patch path is Codex policy only; reads unconfined |
-| SEC-02 | P01/G01 | NOT_RUN | Linux POSIX group cancellation; Windows Job Object tree kill/breakaway/crash probe 5/5; sandbox-identity command contained (lab/p01/WIN_JOB_SPIKE_EVIDENCE.md, LIVE_CODEX_EVIDENCE.md) |
+| SEC-02 | P01/G01 | NOT_RUN | Linux POSIX group cancellation; Windows Job Object tree kill/breakaway/crash probe 5/5; sandbox-identity command contained (lab/p01/WIN_JOB_SPIKE_EVIDENCE.md, LIVE_CODEX_EVIDENCE.md); live exec stop of a running CodexSandboxOffline command 3/3, 0 survivors (LIVE_L2_EVIDENCE.md L2b) |
 | SEC-03 | P01/G01 | NOT_RUN | Offline sandbox identity: external egress denied, loopback reachable |
-| SEC-04 | P01/G01 | NOT_RUN | Probe PARTIAL (was FAIL): default ~/.codex still openable by the sandbox; MTAC CODEX_HOME with keyring store and secrets deny closes it on this host (lab/p01/T09_CODEX_HOME_EVIDENCE.md); env allowlist mitigation shown; codex exec passes caller env to sandboxed commands by default (L2 FAIL), two-layer mitigation verified offline only (lab/p01/LIVE_L2_EVIDENCE.md) |
+| SEC-04 | P01/G01 | NOT_RUN | Probe PARTIAL (was FAIL): default ~/.codex still openable by the sandbox; MTAC CODEX_HOME with keyring store and secrets deny closes it on this host (lab/p01/T09_CODEX_HOME_EVIDENCE.md); env allowlist mitigation shown; codex exec passes caller env to sandboxed commands by default (L2 FAIL), two-layer mitigation: allowlisted env (offline) + inherit="core" verified live 1 run (lab/p01/LIVE_L2_EVIDENCE.md) |
 | SEC-05 | P04/G04 | NOT_RUN | No full acceptance evidence |
 | SEC-06 | P12/G12 | NOT_RUN | No full acceptance evidence |
 | SEC-07 | P03/G03 | NOT_RUN | Oracle readable by sandbox unless protected DACL (mitigation probe passed) |

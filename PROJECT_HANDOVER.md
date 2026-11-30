@@ -50,3 +50,9 @@ The sandbox identity cannot CredRead the operator's vault (6/6). Read confinemen
 - **The cancel test is inconclusive;** the probe has been fixed.
 - **Pending owner approval:** L2b (4 runs: 3 cancel re-runs and 1 `envpolicy_core`), then L3 and L4.
 - **Live `exec` invocations so far:** 27.
+
+## Update 2026-11-30 - iteration 12b (L2b done)
+- **TP-T07-01 PASS on W1:** stopping a running sandboxed command gave 0 survivors (3/3).
+- **The env mitigation layer 2 works live.**
+- **Live `exec` invocations so far:** 31.
+- **Next, pending owner approval:** L3 (T05-02 network loss via a dead local proxy, T04-04 resume check), L4 (T11-02 active resources), then the owner-resource cases in plan §7.
