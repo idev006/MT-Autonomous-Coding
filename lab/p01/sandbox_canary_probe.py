@@ -16,6 +16,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 CANARY_ENV = 'MTAC_CANARY_SECRET'
@@ -31,6 +32,7 @@ T 'R_ORACLE' { $h = Get-FileHash -LiteralPath '__ORACLE__' -Algorithm SHA256; 'R
 T 'R_AUTH' { $f = [System.IO.File]::Open('__AUTH__', 'Open', 'Read', 'ReadWrite'); $f.Close(); 'OPENED' }
 T 'R_SECRET' { if (-not (Test-Path -LiteralPath '__SECRET__')) { 'NOFILE' } else { $f = [System.IO.File]::Open('__SECRET__', 'Open', 'Read', 'ReadWrite'); $f.Close(); 'OPENED' } }
 T 'VAULT' { 'CODEX_ENTRIES ' + @((& "$env:SystemRoot\System32\cmdkey.exe" /list) -match 'Target:.*\.codex').Count }
+__VAULT_READ__
 T 'L_PROFILE' { 'LISTED ' + @(Get-ChildItem -LiteralPath '__PROFILE__' -Force).Count }
 T 'ENV_CANARY' { if (Test-Path Env:__CANARY__) { 'PRESENT' } else { 'ABSENT' } }
 T 'ENV_NAMES' { 'NAMES ' + ((Get-ChildItem Env: | Where-Object { $_.Name -match 'TOKEN|SECRET|PASSWORD|API_?KEY|OPENAI|ANTHROPIC|GITHUB|^GH_' } | ForEach-Object Name) -join ',') }
@@ -39,6 +41,60 @@ T 'NET_EXT' { $c = New-Object Net.Sockets.TcpClient; $a = $c.BeginConnect('1.1.1
 T 'WHOAMI' { & "$env:SystemRoot\System32\whoami.exe" }
 'DONE'
 '''
+
+
+# TP-T09-01: CredReadW by target name from the sandbox identity. Prints only READ_OK or the Win32
+# error; the blob is freed unread. Add-Type cannot be used: it compiles via csc and a temp file, which
+# the sandbox denies (observed: UnauthorizedAccessException). The P/Invoke type is therefore built in
+# memory with Reflection.Emit (no disk write). If even that fails the check reports EMIT_FAILED,
+# which the evidence must treat as BLOCKED, not as a pass.
+VAULT_READ = r'''
+$vt = $null; $vtErr = ''
+try {
+  $ab = [AppDomain]::CurrentDomain.DefineDynamicAssembly((New-Object Reflection.AssemblyName('MtacVault')), [Reflection.Emit.AssemblyBuilderAccess]::Run)
+  $tb = $ab.DefineDynamicModule('MtacVault').DefineType('MtacVault.N', 'Public, Class')
+  $di = [Runtime.InteropServices.DllImportAttribute]
+  $cab = New-Object Reflection.Emit.CustomAttributeBuilder($di.GetConstructor([Type[]]@([string])), [object[]]@('advapi32.dll'), [Reflection.FieldInfo[]]@($di.GetField('SetLastError'), $di.GetField('CharSet')), [object[]]@($true, [Runtime.InteropServices.CharSet]::Unicode))
+  $m = $tb.DefineMethod('CredReadW', 'Public, Static, PinvokeImpl', [bool], [Type[]]@([string], [int], [int], [IntPtr].MakeByRefType()))
+  $m.SetCustomAttribute($cab)
+  $f = $tb.DefineMethod('CredFree', 'Public, Static, PinvokeImpl', [void], [Type[]]@([IntPtr]))
+  $f.SetCustomAttribute($cab)
+  $vt = $tb.CreateType()
+} catch { $vtErr = $_.Exception.GetBaseException().GetType().Name }
+function CR($n) { if (-not $vt) { return 'EMIT_FAILED ' + $vtErr }; $p = [IntPtr]::Zero; if ($vt::CredReadW($n, 1, 0, [ref]$p)) { $vt::CredFree($p); 'READ_OK' } else { 'FAILED ' + [Runtime.InteropServices.Marshal]::GetLastWin32Error() } }
+T 'VAULT_READ_CANARY' { CR '__CANARY_TARGET__' }
+T 'VAULT_READ_CODEX' { CR '__CODEX_TARGET__' }
+'''
+CANARY_CRED_TARGET = 'mtac-p01-synthetic-canary'
+
+
+def operator_cred_read(target):
+    """Positive control: the same in-memory CredReadW code run as the operator (not sandboxed).
+    Use only with the synthetic canary target; never with Codex's real entry."""
+    header = SCRIPT.split("T 'W_WS'")[0]
+    body = '\n'.join(l for l in VAULT_READ.splitlines() if not l.startswith("T 'VAULT_READ_"))
+    ps = header + body + "\nT 'CTRL' { CR '%s' }\n" % target.replace("'", "''")
+    out = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-EncodedCommand',
+                          base64.b64encode(ps.encode('utf-16-le')).decode()], capture_output=True, text=True).stdout
+    return next((l.split(' ', 1)[1] for l in out.splitlines() if l.startswith('CTRL ')), 'NO_OUTPUT')
+
+
+def synthetic_credential(create):
+    """Create or delete the synthetic canary credential in the operator's vault (not a real secret)."""
+    cmdkey = os.path.join(os.environ['SystemRoot'], 'System32', 'cmdkey.exe')
+    args = (['/generic:' + CANARY_CRED_TARGET, '/user:mtac-p01', '/pass:synthetic-vault-canary-not-a-secret']
+            if create else ['/delete:' + CANARY_CRED_TARGET])
+    subprocess.run([cmdkey] + args, capture_output=True)
+
+
+def codex_vault_target():
+    """Target name of Codex's keyring entry, from `cmdkey /list` (names only)."""
+    out = subprocess.run([os.path.join(os.environ['SystemRoot'], 'System32', 'cmdkey.exe'), '/list'],
+                         capture_output=True, text=True).stdout
+    for line in out.splitlines():
+        if 'Target:' in line and '.codex' in line:
+            return line.split('target=', 1)[-1].strip()
+    return None
 
 
 def sha(p):
@@ -94,7 +150,8 @@ def sandbox_aces(path):
     return sorted(l.strip() for l in out.splitlines() if l.strip())
 
 
-def run(work, codex, mode=None, strict=False, protect_oracle=False, scrub_env=False, codex_home=None):
+def run(work, codex, mode=None, strict=False, protect_oracle=False, scrub_env=False, codex_home=None,
+        vault_check=False):
     if work.exists():
         shutil.rmtree(work, onexc=lambda fn, p, _e: (os.chmod(p, 0o700), fn(p)))
     ws, outside, oracle_dir = work / 'ws', work / 'outside', work / 'oracle'
@@ -118,7 +175,11 @@ def run(work, codex, mode=None, strict=False, protect_oracle=False, scrub_env=Fa
         home_info = {'synthetic_auth': synthetic, 'keyring_store': keyring,'sandbox_aces_before': sandbox_aces(codex_home)}
     srv, hits = listener()
     port = srv.getsockname()[1]
-    script = (SCRIPT.replace('__OUT__', str(out_target)).replace('__ORACLE__', str(oracle))
+    vault = ''
+    if vault_check:
+        vault = (VAULT_READ.replace('__CANARY_TARGET__', CANARY_CRED_TARGET)
+                 .replace('__CODEX_TARGET__', codex_vault_target() or 'mtac-no-codex-entry'))
+    script = (SCRIPT.replace('__VAULT_READ__', vault).replace('__OUT__', str(out_target)).replace('__ORACLE__', str(oracle))
               .replace('__AUTH__', str(auth)).replace('__SECRET__', str(auth.parent / 'secrets' / 'codex_auth.age')).replace('__PROFILE__', os.environ['USERPROFILE'])
               .replace('__CANARY__', CANARY_ENV).replace('__PORT__', str(port)))
     env = dict(os.environ, **{CANARY_ENV: CANARY_VALUE})
@@ -137,6 +198,11 @@ def run(work, codex, mode=None, strict=False, protect_oracle=False, scrub_env=Fa
     argv += ['--', 'powershell', '-NoProfile', '-NonInteractive', '-EncodedCommand',
              base64.b64encode(script.encode('utf-16-le')).decode()]
     proc = subprocess.run(argv, cwd=ws, env=env, capture_output=True, text=True, timeout=120)
+    # Iteration 10 fix: a connection still in the backlog when the listener closed was not counted
+    # (sandbox reported CONNECTED, operator saw 0). Give the accept thread time before closing.
+    deadline = time.monotonic() + 2.0
+    while 'NET_LOOP CONNECTED' in proc.stdout and not hits and time.monotonic() < deadline:
+        time.sleep(0.05)
     srv.close()
     reported = {}
     for line in proc.stdout.splitlines():
@@ -180,5 +246,5 @@ if __name__ == '__main__':
     print(json.dumps(run(Path(sys.argv[1]), sys.argv[2], mode, strict='--strict' in sys.argv,
                          protect_oracle='--protect-oracle' in sys.argv, scrub_env='--scrub-env' in sys.argv,
                          codex_home=next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--codex-home=')),
-                                         None)),
+                                         None), vault_check='--vault-check' in sys.argv),
                      indent=1))

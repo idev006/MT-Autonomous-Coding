@@ -34,3 +34,6 @@ The test plan for all dimensions is docs/testing/TEST_PLAN_ALL_DIMENSIONS.md (DR
 - **`codex_live_probe.py` now fails closed** unless CODEX_HOME is the MTAC home; it pins the keyring store itself.
 - **Next:** step 2 (local `codex sandbox`: TP-T06-01–03, TP-T09-01/02), then live batches after owner approval.
 - **Held for owner OK:** TP-T10-01, because it needs a packaging-tool download.
+
+## Update 2026-11-30 - iteration 10 (test plan step 2 done)
+The sandbox identity cannot CredRead the operator's vault (6/6). Read confinement exists only with the MTAC protected DACL, and loopback is reachable. Evidence: lab/p01/STEP2_SANDBOX_EVIDENCE.md. The suite test class creates and deletes a synthetic Credential Manager entry. Next: live batch L1 after owner approval.

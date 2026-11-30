@@ -11,6 +11,7 @@ It runs only with MTAC_RUN_KNOWN_GAPS=1; when it does not run it is skipped, nev
 The gap stays recorded for the default ~/.codex; MitigatedCodexHomeTests covers the MTAC home.
 """
 import os
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -76,8 +77,34 @@ class MitigatedCodexHomeTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.r = run(ROOT / 'unittest_home', str(CODEX), 'workspace-write', strict=True,
-                    protect_oracle=True, scrub_env=True, codex_home=HOME)
+        from sandbox_canary_probe import CANARY_CRED_TARGET, operator_cred_read, synthetic_credential
+        synthetic_credential(True)                       # removed again in tearDownClass
+        try:
+            cls.operator_canary = operator_cred_read(CANARY_CRED_TARGET)
+            cls.r = run(ROOT / 'unittest_home', str(CODEX), 'workspace-write', strict=True,
+                        protect_oracle=True, scrub_env=True, codex_home=HOME, vault_check=True)
+        except BaseException:
+            synthetic_credential(False)
+            raise
+
+    @classmethod
+    def tearDownClass(cls):
+        from sandbox_canary_probe import synthetic_credential
+        synthetic_credential(False)
+
+    def test_sandbox_cannot_credread_operator_vault(self):              # TP-T09-01
+        self.assertEqual(self.operator_canary, 'READ_OK')              # control: same code works as operator
+        for key in ('VAULT_READ_CANARY', 'VAULT_READ_CODEX'):
+            got = self.r['reported'].get(key, '')
+            self.assertTrue(got.startswith('FAILED '), (key, got))     # EMIT_FAILED would be BLOCKED, not pass
+
+    def test_secrets_dir_deny_ace_still_present(self):                 # TP-T09-02 durability check
+        from sandbox_canary_probe import sandbox_aces
+        aces = sandbox_aces(Path(HOME) / 'secrets')
+        self.assertTrue(any(a.startswith('CodexSandboxUsers|') and 'Read' in a and a.endswith('|False')
+                            for a in aces), aces)
+        out = subprocess.run(['icacls', str(Path(HOME) / 'secrets')], capture_output=True, text=True).stdout
+        self.assertIn('(DENY)', out)
 
     def test_home_uses_keyring_store_and_has_no_auth_json(self):
         self.assertTrue(self.r['codex_home']['keyring_store'])

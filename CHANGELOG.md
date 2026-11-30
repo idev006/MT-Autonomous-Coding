@@ -75,3 +75,13 @@ New lab probes:
 - **T11** resource probe.
 
 The FULL runner moved to `lab/p01/tools/run_suite.py`. Test-design defects caught by the hooks were fixed and recorded. G01 remains BLOCKED; evidence is in lab/p01/STEP1_OFFLINE_EVIDENCE.md.
+
+## P01 iteration 10 - test plan step 2 (local codex sandbox, no quota) - 2026-11-30
+- **TP-T09-01:** CredReadW from the sandbox identity, for both a synthetic canary and Codex's real entry, gives FAILED 1168 in 6/6 runs. The operator control with the same in-memory code gives READ_OK.
+- **TP-T06-01/02/03:** confirmed with the MTAC home (3 protected + 3 unprotected runs).
+- **TP-T09-02:** a Deny ACE durability check was added to the suite.
+- **Probe defects fixed and recorded:** `Add-Type` is blocked inside the sandbox, so the probe now uses Reflection.Emit; a missing output folder; a loopback listener race.
+- The synthetic credential was created and removed.
+- FULL: 93 run / 80 pass / 13 skip / 0 fail.
+
+Evidence: lab/p01/STEP2_SANDBOX_EVIDENCE.md. G01 remains BLOCKED.
