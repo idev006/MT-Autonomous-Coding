@@ -1,0 +1,76 @@
+Command: python -m unittest discover -s lab/p01 -v
+Redaction: user profile and checkout paths replaced with %USERPROFILE% and <repo>. One asyncio debug "slow callback 0.406 s" line from the existing test_cancel is informational, not a failure.
+Started UTC: 2026-11-30T01:14:53Z
+Base commit: 9587e0c692134f99574a5b6c2f8a9ee9079487cc (working tree adds win_job_spike.py, win_tree_fixture.py, test_win_job_spike.py)
+Python 3.13.2 64bit
+Windows-11-10.0.26300-SP0
+SQLite 3.45.3
+
+test_abrupt_exit_after_commit_before_response (test_crash_spike.CrashRecoveryTests.test_abrupt_exit_after_commit_before_response) ... ok
+test_abrupt_exit_before_commit (test_crash_spike.CrashRecoveryTests.test_abrupt_exit_before_commit) ... ok
+test_stale_writer_separate_connection (test_crash_spike.CrashRecoveryTests.test_stale_writer_separate_connection) ... ok
+test_cancel (test_engine_spike.EngineTests.test_cancel) ... Executing <Task pending name='Task-2' coro=<EngineTests.test_cancel() running at <repo>\lab\p01\test_engine_spike.py:55> wait_for=<Future pending cb=[Task.task_wakeup()] created at %USERPROFILE%\AppData\Local\Programs\Python\Python313\Lib\asyncio\base_events.py:459> cb=[_run_until_complete_cb() at %USERPROFILE%\AppData\Local\Programs\Python\Python313\Lib\asyncio\base_events.py:181] created at %USERPROFILE%\AppData\Local\Programs\Python\Python313\Lib\asyncio\runners.py:100> took 0.406 seconds
+ok
+test_invalid_request (test_engine_spike.EngineTests.test_invalid_request) ... ok
+test_mock (test_engine_spike.EngineTests.test_mock) ... ok
+test_shutdown (test_engine_spike.EngineTests.test_shutdown) ... ok
+test_timeout (test_engine_spike.EngineTests.test_timeout) ... ok
+test_unknown (test_engine_spike.EngineTests.test_unknown) ... ok
+test_unsupported (test_engine_spike.EngineTests.test_unsupported) ... ok
+test_wrong_result (test_engine_spike.EngineTests.test_wrong_result) ... ok
+test_cancel_group (test_engine_spike.ProcessTests.test_cancel_group) ... skipped 'POSIX probe'
+test_exit_code (test_engine_spike.ProcessTests.test_exit_code) ... skipped 'POSIX probe'
+test_timeout (test_engine_spike.ProcessTests.test_timeout) ... skipped 'POSIX probe'
+test_burst_no_gaps (test_ipc_spike.IPCProbeTests.test_burst_no_gaps) ... skipped 'Linux only'
+test_cross_project_denied (test_ipc_spike.IPCProbeTests.test_cross_project_denied) ... skipped 'Linux only'
+test_forged_gate_denied (test_ipc_spike.IPCProbeTests.test_forged_gate_denied) ... skipped 'Linux only'
+test_idle_disconnect_releases_slot (test_ipc_spike.IPCProbeTests.test_idle_disconnect_releases_slot) ... skipped 'Linux only'
+test_oversize_rejected (test_ipc_spike.IPCProbeTests.test_oversize_rejected) ... skipped 'Linux only'
+test_push_without_query (test_ipc_spike.IPCProbeTests.test_push_without_query) ... skipped 'Linux only'
+test_snapshot_reconnect (test_ipc_spike.IPCProbeTests.test_snapshot_reconnect) ... skipped 'Linux only'
+test_socket_permissions (test_ipc_spike.IPCProbeTests.test_socket_permissions) ... skipped 'Linux only'
+test_two_subscribers (test_ipc_spike.IPCProbeTests.test_two_subscribers) ... skipped 'Linux only'
+test_byte_limit (test_poc.BufferTests.test_byte_limit) ... ok
+test_count_limit (test_poc.BufferTests.test_count_limit) ... ok
+test_invalid (test_poc.FrameTests.test_invalid) ... ok
+test_lengths (test_poc.FrameTests.test_lengths) ... ok
+test_valid (test_poc.FrameTests.test_valid) ... ok
+test_commit_replay (test_poc.JournalTests.test_commit_replay) ... ok
+test_duplicate_and_conflict (test_poc.JournalTests.test_duplicate_and_conflict) ... ok
+test_invalid_cursor (test_poc.JournalTests.test_invalid_cursor) ... ok
+test_paged_replay (test_poc.JournalTests.test_paged_replay) ... ok
+test_project_partition (test_poc.JournalTests.test_project_partition) ... ok
+test_restart (test_poc.JournalTests.test_restart) ... ok
+test_rollback (test_poc.JournalTests.test_rollback) ... ok
+test_abrupt_supervisor_exit_kills_tree (test_win_job_spike.JobTreeTests.test_abrupt_supervisor_exit_kills_tree) ... ok
+test_breakaway_is_denied (test_win_job_spike.JobTreeTests.test_breakaway_is_denied) ... ok
+test_closing_job_handle_kills_tree (test_win_job_spike.JobTreeTests.test_closing_job_handle_kills_tree) ... ok
+test_descendants_are_in_job_and_alive_before_stop (test_win_job_spike.JobTreeTests.test_descendants_are_in_job_and_alive_before_stop) ... ok
+test_terminate_kills_whole_tree (test_win_job_spike.JobTreeTests.test_terminate_kills_whole_tree) ... ok
+
+----------------------------------------------------------------------
+Ran 40 tests in 6.517s
+
+OK (skipped=12)
+Exit code: 0
+Finished UTC: 2026-11-30T01:15:01Z
+
+Cancellation latency samples: python lab/p01/win_job_spike.py 30
+{
+  "trials": 30,
+  "depth": 2,
+  "all_exited": true,
+  "processes_per_tree": [
+    4
+  ],
+  "min_s": 0.000127,
+  "p50_s": 0.000162,
+  "p95_s": 0.000242,
+  "max_s": 0.00026
+}
+Exit code: 0
+
+Source SHA-256:
+b33cefecdfc2c72774e9f2263cbd70713da21cc9bb7cfc6beef41d1dd5180992 *lab/p01/win_job_spike.py
+4167fe5a8cbc45a6fdda42db40431e0b0bd9bf8f4039da7c1aae1601777e493a *lab/p01/win_tree_fixture.py
+3fec58b3f18f1b2b137dc3132357a2d5e68ced2bb799ab0bae8d11648936f750 *lab/p01/test_win_job_spike.py

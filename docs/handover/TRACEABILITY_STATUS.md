@@ -59,7 +59,7 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | MAC-023 | P13/G13 | NOT_RUN | No full acceptance evidence |
 | MAC-024 | P13/G13 | NOT_RUN | No full acceptance evidence |
 | SEC-01 | P01/G01 | NOT_RUN | No full acceptance evidence |
-| SEC-02 | P01/G01 | NOT_RUN | Linux POSIX group cancellation, not Windows |
+| SEC-02 | P01/G01 | NOT_RUN | Linux POSIX group cancellation; Windows Job Object tree kill/breakaway/crash probe 5/5 (lab/p01/WIN_JOB_SPIKE_EVIDENCE.md), same-user only |
 | SEC-03 | P01/G01 | NOT_RUN | No full acceptance evidence |
 | SEC-04 | P01/G01 | NOT_RUN | No full acceptance evidence |
 | SEC-05 | P04/G04 | NOT_RUN | No full acceptance evidence |

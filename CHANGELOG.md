@@ -17,3 +17,6 @@ Reproduced prior 32 offline tests; added three abrupt process-exit and stale-wri
 
 ## Final documentation handoff — 2026-11-28
 Added Coding Agent start guide, Windows P01 runbook, implementation guide, phase backlog, evidence template and 74-row traceability companion. Reproduced 35 Linux R4 tests; no source change, Windows/live acceptance or G01 closure. Reconciled stale 32-test counts in active handover and lab README. Immutable approved source artifacts retained.
+
+## P01 Windows iteration 5 — 2026-11-30
+First run on a real Windows 11 x64 host. Reproduced the lab suite on Python 3.13.2 and 3.12.4. The approved 3.13.5 is not installed, so T01 is BLOCKED. Added a Windows Job Object process-tree cancellation probe: 5/5 tests pass (tree terminate, kill-on-close, breakaway denied, supervisor crash). Total 40 run, 28 pass, 12 Linux-only skips. Inventoried Codex CLI 0.147.0 (ChatGPT login present; no live run). Found that `specs/v060/validate.py` depends on the undeclared `jsonschema`. Added P01_WINDOWS_REPORT.md. G01 remains BLOCKED. No production code.
