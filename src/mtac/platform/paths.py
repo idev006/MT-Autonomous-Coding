@@ -15,10 +15,10 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path, PureWindowsPath
 
+from mtac.domain.common import ID_PATTERN as _ID   # one definition of a logical ID (SSOT)
 from mtac.platform import winfolders
 
 APP_VENDOR, APP_NAME = 'MT', 'MT-Autonomous-Coding'
-_ID = re.compile(r'^[a-z0-9][a-z0-9-]{0,62}$')
 _DEVICE = re.compile(r'^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[0-9¹²³]|LPT[0-9¹²³])(\..*)?$', re.IGNORECASE)
 
 

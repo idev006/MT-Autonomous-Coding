@@ -23,7 +23,7 @@ This is a derived plan, not new scope. Contracts come from the blueprint §4.1�
 | WP-P02-02 PathManager | AES-002 | WP-01 | `mtac.platform.paths` + Windows known-folder bootstrap; contract §4.2 | PATH-01, PATH-03, PATH-04 (traversal, ADS, device names, UNC, reparse/junction, handle-based race check), PATH-05; PATH-02/06 partial | **DONE** (PATH-02 partial; PATH-06 completed in WP-03; symlink variant skipped) |
 | WP-P02-03 ConfigManager | AES-003 | WP-02 | typed TOML schema §4.3, precedence/provenance, schema validation, atomic CAS write, migration/rollback, frozen run hash, credential/policy override denial | CFG-01–05 | **DONE** (docs/evidence/P02/WP03_EVIDENCE.md) |
 | WP-P02-04 composition root / DI | AES-001, AES-004 | WP-02, WP-03 | `mtac.bootstrap` wiring immutable managers; no service locator | ARCH-01/02 subset | IN PROGRESS (`mtac.bootstrap.build_platform` order done) |
-| WP-P02-05 project and discovery domain | MAC-001, INT-01–04 | WP-04 | typed domain: project lifecycle, brief source record, intent (explicit/inferred/assumed), interview questions, conflicts, approval state | PROJ-01, INT-T01–04 (synthetic, seeded) | READY |
+| WP-P02-05 project and discovery domain | MAC-001, INT-01–04 | WP-04 | typed domain: project lifecycle, brief source record, intent (explicit/inferred/assumed), interview questions, conflicts, approval state | PROJ-01, INT-T01–04 (synthetic, seeded) | **DONE** (INT-T02 human rubric open; docs/evidence/P02/WP05_EVIDENCE.md) |
 | WP-P02-06 G02 evidence | all of the above | WP-01–05 | full suite, traceability rows, G02 packet | G02 | — |
 
 ## READY record: WP-P02-02 PathManager (example of the format)
