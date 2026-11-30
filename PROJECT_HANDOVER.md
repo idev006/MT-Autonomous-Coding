@@ -75,3 +75,5 @@ The sandbox identity cannot CredRead the operator's vault (6/6). Read confinemen
   - human reviews: terms, LGPL, `.sandbox-secrets`, `%TEMP%` ACEs;
   - ADR decisions: 003, 007, 013, 020, plus the cancellation deadline.
 - **Live `exec` invocations:** 35.
+
+Owner inputs still needed for G01 (decisions, resources, reviews, suggested order): docs/handover/G01_OWNER_INPUTS.md.
