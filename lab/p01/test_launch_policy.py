@@ -13,6 +13,7 @@ GOOD_ENV = {'CODEX_HOME': str(mtac_codex_home())}
 def base(mode='workspace-write'):
     return ['codex.exe', 'exec', '--json', '--ephemeral', '--ignore-user-config', '--ignore-rules',
             '-c', 'windows.sandbox="elevated"', '-c', 'cli_auth_credentials_store="keyring"',
+            '-c', 'shell_environment_policy.inherit="core"',
             '-s', mode, '-C', r'F:\work\repo', 'do the task']
 
 
@@ -32,7 +33,28 @@ class LaunchPolicyTests(unittest.TestCase):
         from codex_live_probe import PROMPTS, build_argv
         for mode in PROMPTS:
             argv = build_argv('codex.exe', mode, Path(r'F:\w\repo'), Path(r'F:\w\out'), PROMPTS[mode])
-            self.assertIsNone(check_exec(argv, GOOD_ENV), mode)
+            if mode == 'envpolicy':                      # deliberate gap measurement: waiver needed
+                with self.assertRaises(PolicyViolation):
+                    check_exec(argv, GOOD_ENV)
+                self.assertIsNone(check_exec(argv, GOOD_ENV, gap_measurement=True))
+            else:
+                self.assertIsNone(check_exec(argv, GOOD_ENV), mode)
+
+    def test_env_inherit_pin_required_and_only_core(self):
+        no_pin = [a for a in base() if a != 'shell_environment_policy.inherit="core"']
+        no_pin.remove('-c')                               # drop the orphaned -c flag of the removed pair
+        self.refused(no_pin, expect='shell_environment_policy.inherit')
+        self.refused(base()[:-1] + ['-c', 'shell_environment_policy.inherit="all"', 'x'])
+        # the waiver covers only the missing pin, never a bypass flag
+        self.refused(no_pin[:2] + ['--approve-for-me'] + no_pin[2:], expect='forbidden flag')
+        with self.assertRaises(PolicyViolation):
+            check_exec(no_pin[:2] + ['--approve-for-me'] + no_pin[2:], GOOD_ENV, gap_measurement=True)
+
+    def test_codex_env_allowlist_drops_secrets(self):
+        from launch_policy import codex_env
+        src = {'PATH': 'p', 'SystemRoot': 'r', 'CODEX_HOME': 'h', 'MTAC_CANARY_SECRET': 's', 'MTAC_CANARY_PLAIN': 'q',
+               'GITHUB_TOKEN': 't', 'OPENAI_API_KEY': 'k', 'AWS_SECRET_ACCESS_KEY': 'a', 'userprofile': 'u'}
+        self.assertEqual(sorted(codex_env(src)), ['CODEX_HOME', 'PATH', 'SystemRoot', 'userprofile'])
 
     def test_bypass_and_widening_flags_refused(self):
         for flag in ('--dangerously-bypass-approvals-and-sandbox', '--dangerously-bypass-hook-trust',

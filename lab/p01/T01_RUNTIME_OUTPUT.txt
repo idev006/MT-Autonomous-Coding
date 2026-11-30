@@ -1,5 +1,5 @@
-P01 iteration 11 - Windows full suite (after live batch L1)
-Started UTC 2026-11-30T09:31:29Z; base commit 40ba95889336f104bc7ed1db4bf92148fa784d49 + working-tree changes listed by hash below
+P01 iteration 12 - Windows full suite (after live batch L2)
+Started UTC 2026-11-30T10:04:42Z; base commit 47166323bd495aa5652cacc76eaea205f023b241 + working-tree changes listed by hash below
 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
 Windows-11-10.0.26300-SP0 64bit
 SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
@@ -61,8 +61,10 @@ test_snapshot_reconnect (test_ipc_spike.IPCProbeTests.test_snapshot_reconnect) .
 test_socket_permissions (test_ipc_spike.IPCProbeTests.test_socket_permissions) ... skipped 'Linux only'
 test_two_subscribers (test_ipc_spike.IPCProbeTests.test_two_subscribers) ... skipped 'Linux only'
 test_bypass_and_widening_flags_refused (test_launch_policy.LaunchPolicyTests.test_bypass_and_widening_flags_refused) ... ok
+test_codex_env_allowlist_drops_secrets (test_launch_policy.LaunchPolicyTests.test_codex_env_allowlist_drops_secrets) ... ok
 test_codex_home_must_be_mtac_home (test_launch_policy.LaunchPolicyTests.test_codex_home_must_be_mtac_home) ... ok
 test_config_overrides_are_allowlisted (test_launch_policy.LaunchPolicyTests.test_config_overrides_are_allowlisted) ... ok
+test_env_inherit_pin_required_and_only_core (test_launch_policy.LaunchPolicyTests.test_env_inherit_pin_required_and_only_core) ... ok
 test_live_probe_argv_for_every_mode_passes (test_launch_policy.LaunchPolicyTests.test_live_probe_argv_for_every_mode_passes) ... ok
 test_minimal_safe_launch_allowed (test_launch_policy.LaunchPolicyTests.test_minimal_safe_launch_allowed) ... ok
 test_required_flags (test_launch_policy.LaunchPolicyTests.test_required_flags) ... ok
@@ -111,7 +113,7 @@ test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.t
 test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
 test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
 test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
-Ran 95 tests in 110.883s
+Ran 97 tests in 156.486s
 OK (skipped=13)
 === Command: python specs/v060/validate.py  [exit 0]
 test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
@@ -123,7 +125,7 @@ test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
 test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
 test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
 test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
-Ran 9 tests in 0.042s
+Ran 9 tests in 0.061s
 OK
 === Command: python specs/v060/test_persistence.py -v  [exit 0]
 test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
@@ -132,7 +134,7 @@ test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk)
 test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok
 test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
 test_schema (__main__.PersistenceChecks.test_schema) ... ok
-Ran 6 tests in 0.044s
+Ran 6 tests in 0.026s
 OK
 === Command: python specs/v060/test_studio_policy.py -v  [exit 0]
 test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok
@@ -158,16 +160,16 @@ test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.S
 test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
 FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
 AssertionError: 'OPENED' == 'OPENED'
-Ran 6 tests in 2.980s
+Ran 6 tests in 5.624s
 FAILED (failures=1)
-Finished UTC 2026-11-30T09:33:29Z
+Finished UTC 2026-11-30T10:07:42Z
 
 Source SHA-256:
-49489458116c09959ea69ce34b86e6ed9fbd224ad8d25861eced24767d372ad3 *lab/p01/codex_live_probe.py
+828f1f84fb515939be2646d7b2eb9eaaa6f021dd6231ca8d8da21e460959b938 *lab/p01/codex_live_probe.py
 8f6f02e7225b6168d112df7d1766d8a2632946eb56fcbcf3da1d83a9485c1b38 *lab/p01/engine_spike.py
 5b332988a6e822a95062a80cae1798dc33a35d0c743745b97281645a94d089bf *lab/p01/event_normalizer.py
 781463d6248065e98b0d932554cd9a7c411c2897b38820424d75693fbcdb6ad6 *lab/p01/ipc_spike.py
-ed7478a43abf5b98e08763f38892734235533c8fa849f7bb8eae04df4ad91f16 *lab/p01/launch_policy.py
+c6f230ac293a1ad5644eebd848cefb698f4143d17de648c69cec1e1224313af0 *lab/p01/launch_policy.py
 1011036c7eb3a4b1b7d3fbfcaabde5153155535f17e0a9d8217651621549312d *lab/p01/live/t03_write_candidate_slug.py
 67e57cae3ac3375da5dbc57aab1f7b8b40017e8731c5c92733d7dfa8e3d628c1 *lab/p01/live_tasks.py
 bbe3a38a1e2c892edda00813fb1dfc30b1104e83cbf7f09993213450ea6ec6d4 *lab/p01/mtcp_pipe_spike.py
@@ -183,7 +185,7 @@ d88f1cc97076a34208eda1fee2d6f0007ac4d179a53265d48021f282302b28f6 *lab/p01/test_c
 5aacf1f65fa116172bdcf2975b0d015af7fee61b6ba8196939e53270f51da9a9 *lab/p01/test_engine_spike.py
 f5f561bcd9e75b60a7965bf76a879a3f1e83ca940b27da20ee5df17a238298b5 *lab/p01/test_event_normalizer.py
 f72e743417dbb6be049237ef4abac8da0cc5b8c676ab4de7f7f0c549f0784151 *lab/p01/test_ipc_spike.py
-75c9809037e31e8d960bad68af23ef95e722fdc1c89d80bc7ab781b278e9128d *lab/p01/test_launch_policy.py
+9fd1563fc7e29d4778e2f64064fc73fbff4bfe01eb4bf326228b1fcf719491e2 *lab/p01/test_launch_policy.py
 73a7d04d225f7042d2d241fca41837d38392425d8363aa43600058bc13ab09bd *lab/p01/test_live_tasks.py
 fb805605be2dc7203c07d771fb48f8018bd04a82b31447c4a7402fe081e7db3a *lab/p01/test_mtcp_pipe_spike.py
 0e51cc12933be20c0c7c7740d8549e7553e39f26c77e8bbfe61c966511910c0a *lab/p01/test_poc.py

@@ -25,9 +25,24 @@ ALLOWED_CONFIG = {
     'sandbox_workspace_write.exclude_slash_tmp': {'true'},
     'sandbox_workspace_write.writable_roots': {'[]'},
     'cli_auth_credentials_store': {'"keyring"'},
-    'shell_environment_policy.inherit': {'"none"', '"core"'},
+    'shell_environment_policy.inherit': {'"core"'},
 }
-REQUIRED_CONFIG = {'windows.sandbox': '"elevated"', 'cli_auth_credentials_store': '"keyring"'}
+# MTAC-side env allowlist for the codex process itself (layer 1; layer 2 is inherit="core").
+CODEX_ENV_ALLOW = ('SystemRoot', 'SystemDrive', 'windir', 'ComSpec', 'PATHEXT', 'PATH', 'TEMP', 'TMP',
+                   'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'HOMEDRIVE', 'HOMEPATH', 'USERNAME', 'USERDOMAIN',
+                   'COMPUTERNAME', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE', 'OS', 'ProgramData',
+                   'ALLUSERSPROFILE', 'PUBLIC', 'ProgramFiles', 'ProgramFiles(x86)', 'ProgramW6432',
+                   'CommonProgramFiles', 'CommonProgramFiles(x86)', 'CommonProgramW6432', 'CODEX_HOME')
+
+
+def codex_env(source):
+    """Allowlisted environment for launching codex (case-insensitive on Windows)."""
+    allow = {a.upper() for a in CODEX_ENV_ALLOW}
+    return {k: v for k, v in source.items() if k.upper() in allow}
+REQUIRED_CONFIG = {'windows.sandbox': '"elevated"', 'cli_auth_credentials_store': '"keyring"',
+                   # Iteration 12 (L2): exec passed the caller env, incl. *_SECRET names, to sandboxed commands
+                   'shell_environment_policy.inherit': '"core"'}
+GAP_MEASUREMENT_WAIVABLE = {'shell_environment_policy.inherit'}
 
 
 class PolicyViolation(Exception):
@@ -48,8 +63,10 @@ def _norm(p):
     return os.path.normcase(os.path.abspath(str(p)))
 
 
-def check_exec(argv, env):
-    """Raise PolicyViolation listing every problem; return None if the launch is allowed."""
+def check_exec(argv, env, gap_measurement=False):
+    """Raise PolicyViolation listing every problem; return None if the launch is allowed.
+    gap_measurement=True waives only GAP_MEASUREMENT_WAIVABLE rules, for probes that deliberately
+    measure Codex's unmitigated default (recorded in the evidence); every other rule still applies."""
     problems, args = [], list(argv[1:])
     if not args or args[0] != 'exec':
         problems.append('first argument must be exec')
@@ -90,6 +107,8 @@ def check_exec(argv, env):
     if not cwd:
         problems.append('missing -C workspace')
     for key, val in REQUIRED_CONFIG.items():
+        if gap_measurement and key in GAP_MEASUREMENT_WAIVABLE and key not in config:
+            continue
         if config.get(key) != [val]:
             problems.append('required config %s=%s missing or repeated' % (key, val))
     home = env.get('CODEX_HOME')
