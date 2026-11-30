@@ -1,0 +1,6 @@
+# Review R2 checkpoint — 2026-11-30
+Draft only; parent remote f538565b0bcb63494521a9d96897bed2e88a0db5. Read approved SSOT first, then MASTER_BLUEPRINT_ADDENDUM.md and PERSISTENCE_AND_AUTHORITY.md. Proposed persistence SQL and tests are in specs/v060. No approval, G01 pass or production implementation.
+
+Actual Linux Python 3.13.5 local commands (exit 0): python specs/v060/validate.py (9 tests, 0.014s); python specs/v060/test_persistence.py (6 tests, 0.007s); python -m unittest discover -s lab/p01 -v (35 tests, 6.497s). The SQL tests use in-memory SQLite; they do not prove WAL durability, real authorization, monotonic fencing, atomic application transactions, or Windows isolation. No full COM test closed.
+
+AR6-03/07/09/10: partial contracts expanded. AR6-06: authority matrix draft, Windows proof still blocked. Remaining: complete domain and physical schema including leases/candidates/evidence/publication; full machine-readable state and topic registries (still four original topics); independent executable acceptance suite; complete provider/engine contracts; UX and release specification. No finding formally closed. Preserve all 74 original requirements and 30 COM cases. R2 does not replace the original addendum. Before each phase approve and validate the complete applicable contracts; G01 still blocks P02+.
