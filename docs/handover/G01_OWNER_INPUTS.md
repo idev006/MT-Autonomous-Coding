@@ -44,6 +44,14 @@
 - B4 and B5 are done (PACKAGING_UI_EVIDENCE.md).
 - **The B3 option-B test is deferred by the owner.** The proposal is `docs/architecture/ADR-007_ISOLATION_PROPOSAL.md` (option A for supervised synthetic work; option B or E2 required before any unattended run).
 
+**W2 status (2026-11-30): BLOCKED, because there is no 8 GB host.**
+- The owner ran the offline bundle, but the results came from W1: 18,370 MB RAM, the same CPU and the same OS build. They are **not** recorded as W2 evidence.
+- The owner then confirmed there is no other machine.
+- G01 rows that need the target profile (T01 target run, T07 target deadline, T11 against AES-009) stay blocked until one of these happens:
+  - **(a)** an 8 GB Windows x64 host becomes available; the bundle is ready to run as-is;
+  - **(b)** the owner changes the target hardware profile through change control. The 8 GB target is part of the approved baseline (blueprint ADR-002 rationale, runbook, AES-009), so this needs an explicit owner decision recorded in APPROVAL_REGISTER.
+- **Incidental observation from that W1 run:** only about 2.6 GB of RAM was available at start under normal desktop load, against the 1536 MB reserve rule.
+
 ## B. Resources and permissions (needed to finish P01)
 1. **W2:** access to an 8 GB Windows x64 target host (T01, T07, T11).
 2. **W3:** a clean Windows profile or a separate machine. Windows Home has no Windows Sandbox or Hyper-V. Needed for T01 and the T10 packaging run.
