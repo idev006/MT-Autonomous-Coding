@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.env/Scripts/python.exe\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/lab_tests.py\" post-edit",
+            "command": "\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/lab_tests.py\" post-edit",
             "timeout": 180,
             "statusMessage": "Running offline P01 tests"
           }
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.env/Scripts/python.exe\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/lab_tests.py\" stop",
+            "command": "\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/lab_tests.py\" stop",
             "timeout": 180,
             "statusMessage": "Offline regression before finishing"
           }

@@ -2,7 +2,7 @@
 
 For each fixture mode, N trials: spawn under a JobTree, wait for READY, open an independent Watch,
 terminate, and record terminate->zero-active and terminate->all-observed-exited latencies.
-Usage: .env\\Scripts\\python.exe lab/p01/tools/bench_cancel.py [N] > out.json
+Usage: .venv\\Scripts\\python.exe lab/p01/tools/bench_cancel.py [N] > out.json
 """
 import json
 import os

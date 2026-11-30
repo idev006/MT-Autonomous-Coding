@@ -46,7 +46,7 @@
 | Tier | Trigger | Scope | Command (current) | Writes evidence? |
 |---|---|---|---|---|
 | HOOK | Claude Code PostToolUse/Stop (`.claude/settings.json`) | offline lab + 4 spec suites, Codex hidden | automatic | no (feedback only) |
-| QUICK | developer, any time | same as HOOK | `.env\Scripts\python.exe -m unittest discover -s lab/p01` with `MTAC_CODEX_EXE` unset to a missing path | no |
+| QUICK | developer, any time | same as HOOK | `.venv\Scripts\python.exe -m unittest discover -s lab/p01` with `MTAC_CODEX_EXE` unset to a missing path | no |
 | FULL | before each checkpoint commit | all lab + specs incl. local `codex sandbox` probes (no quota) + known-gap run | scratch `run_suite.py` → `lab/p01/T01_RUNTIME_OUTPUT.txt` | yes (candidate-bound) |
 | SANDBOX | security work packages | `sandbox_canary_probe.py`, pipe cross-identity, job containment, N≥3 | per-probe commands in lab README | yes (`live/*.json`) |
 | LIVE | owner-approved batch | `codex_live_probe.py` modes, MTAC CODEX_HOME + keyring | `CODEX_HOME=…; MTAC_CODEX_AUTH_STORE=keyring` | yes |

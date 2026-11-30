@@ -16,7 +16,7 @@ The lab proves only selected synthetic Linux framing, SQLite transaction/replay,
 First real Windows 11 x64 run. Lab suite: 40 run, 28 pass, 12 Linux-only skips (skips are not passes) on Python 3.13.2 and 3.12.4. The approved 3.13.5 is not installed, so T01 is BLOCKED pending owner OK to install. T07 Job Object tree-cancellation probe is PARTIAL (5/5, same-user). Codex CLI 0.147.0 is present with ChatGPT login; T03/T04 live run is awaiting owner OK for quota use. `specs/v060/validate.py` has the undeclared dependency `jsonschema`. Status table: lab/p01/P01_WINDOWS_REPORT.md. G01 remains BLOCKED; v0.6 review documents remain DRAFT, not approved SSOT.
 
 ## Update 2026-11-30 — iteration 6
-Owner approved the 3.13.5 install and a live synthetic Codex run. The approved runtime is now in the `.env` venv; always use `.env\Scripts\python.exe`, because the host default `py` is 3.14. T01 passes on this host (44/32/12 skip; specs 24/24). T02/T03/T04/T07/T10 are PARTIAL and T05 is UNKNOWN; T06 is PARTIAL with the key finding that Codex file edits run as the operator identity. T08, T09 and T11 are NOT_RUN. Status: lab/p01/P01_WINDOWS_REPORT.md. Live evidence: lab/p01/LIVE_CODEX_EVIDENCE.md. G01 remains BLOCKED.
+Owner approved the 3.13.5 install and a live synthetic Codex run. The approved runtime (3.13.5) is now in the repo-local `.venv`, created by `setup.bat --python <3.13.5 python.exe>`; always use `.venv\Scripts\python.exe` or the root `.bat` wrappers, because the host default `py` is 3.14 and `py -3.13` is 3.13.2. The older `.env` venv is kept only for the recorded ADR-007 B `agent_probe.ps1` runs. T01 passes on this host (44/32/12 skip; specs 24/24). T02/T03/T04/T07/T10 are PARTIAL and T05 is UNKNOWN; T06 is PARTIAL with the key finding that Codex file edits run as the operator identity. T08, T09 and T11 are NOT_RUN. Status: lab/p01/P01_WINDOWS_REPORT.md. Live evidence: lab/p01/LIVE_CODEX_EVIDENCE.md. G01 remains BLOCKED.
 
 ## Update 2026-11-30 — iteration 7
 T08 named-pipe IPC is PARTIAL (DACL, anti-squat, remote reject, OS identity; real cross-identity). T06 is PARTIAL: OS write confinement holds, while reads and loopback are unconfined. T09 is **FAIL**: the Codex sandbox identity can open ~/.codex/auth.json, and the environment is inherited (an allowlist mitigation is shown). An owner decision is needed on credential isolation (separate CODEX_HOME or a separate provider identity). Evidence: lab/p01/ISOLATION_IPC_EVIDENCE.md. Codex added persistent sandbox ACEs on %TEMP%, which the owner should review. G01 remains BLOCKED.
@@ -30,7 +30,7 @@ The test plan for all dimensions is docs/testing/TEST_PLAN_ALL_DIMENSIONS.md (DR
 
 ## Update 2026-11-30 - iteration 9 (test plan step 1 done)
 - **Offline and no-quota cases** for T04/T05/T06/T07/T08/T09/T10/T11 have been run. Evidence: lab/p01/STEP1_OFFLINE_EVIDENCE.md.
-- **FULL runner:** `.env\Scripts\python.exe lab/p01/tools/run_suite.py`, with `MTAC_CODEX_HOME` set.
+- **FULL runner:** `.venv\Scripts\python.exe lab/p01/tools/run_suite.py`, with `MTAC_CODEX_HOME` set.
 - **`codex_live_probe.py` now fails closed** unless CODEX_HOME is the MTAC home; it pins the keyring store itself.
 - **Next:** step 2 (local `codex sandbox`: TP-T06-01–03, TP-T09-01/02), then live batches after owner approval.
 - **Held for owner OK:** TP-T10-01, because it needs a packaging-tool download.

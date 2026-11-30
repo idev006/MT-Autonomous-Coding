@@ -5,7 +5,7 @@ the SHA-256 of every lab/spec source, into lab/p01/T01_RUNTIME_OUTPUT.txt (or --
 Runs: lab suite (incl. local `codex sandbox` probes when Codex is present; never `codex exec`),
 4 spec suites, and the default-home known-gap run (expected to FAIL while the gap exists).
 
-Usage: .env\\Scripts\\python.exe lab/p01/tools/run_suite.py [--title TEXT] [--out PATH]
+Usage: .venv\\Scripts\\python.exe lab/p01/tools/run_suite.py (or test-full.bat) [--title TEXT] [--out PATH]
 Set MTAC_CODEX_HOME to the logged-in MTAC home to include MitigatedCodexHomeTests.
 """
 import argparse
@@ -81,7 +81,8 @@ def main():
     out += ['', 'Source SHA-256:']
     files = sorted((REPO / 'lab' / 'p01').rglob('*.py')) + [REPO / 'lab' / 'p01' / 'requirements-lab.txt'] + \
         sorted((REPO / 'specs' / 'v060').glob('*.py')) + sorted((REPO / '.claude' / 'hooks').glob('*.py')) + \
-        sorted((REPO / 'src').rglob('*.py')) + sorted((REPO / 'tests').rglob('*.py')) + [REPO / 'pyproject.toml']
+        sorted((REPO / 'src').rglob('*.py')) + sorted((REPO / 'tests').rglob('*.py')) + [REPO / 'pyproject.toml'] + \
+        sorted((REPO / 'tools').glob('*.py')) + sorted(REPO.glob('*.bat'))
     for f in files:
         if '__pycache__' not in f.parts:
             out.append(hashlib.sha256(f.read_bytes()).hexdigest() + ' *' + f.relative_to(REPO).as_posix())
