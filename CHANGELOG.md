@@ -51,3 +51,14 @@ Added project hooks in `.claude/settings.json` that run `.claude/hooks/lab_tests
 - **Stop** blocks once when watched files differ from HEAD and the suites fail.
 - **Offline only:** Codex is hidden, there are no quota or ACL changes, skips are reported, and no evidence files are written.
 - **Verified:** positive, no-op and re-entered-stop paths; a negative control (a temporary failing test) blocked both hooks; the hook fired live in-session.
+
+## Test plan across all dimensions - 2026-11-30
+Added `docs/testing/TEST_PLAN_ALL_DIMENSIONS.md`, a DRAFT companion to DOC-015 and not SSOT. It contains:
+- a 21-dimension matrix with the current status of each dimension;
+- test tiers and their triggers;
+- atomic P01 cases TP-T01..T11, each with an oracle, positive control, repetitions, environment and quota cost;
+- the G01 ADV/COM subset and the ADRs to decide;
+- the mapping for later gates;
+- a live quota budget (no more than 24 runs) and the owner decisions needed.
+
+A script check confirmed that all 100 RTM verification IDs and COM-001–030 are referenced. No test was executed for this plan.
