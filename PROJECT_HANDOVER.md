@@ -17,3 +17,6 @@ First real Windows 11 x64 run. Lab suite: 40 run, 28 pass, 12 Linux-only skips (
 
 ## Update 2026-11-30 — iteration 6
 Owner approved the 3.13.5 install and a live synthetic Codex run. The approved runtime is now in the `.env` venv; always use `.env\Scripts\python.exe`, because the host default `py` is 3.14. T01 passes on this host (44/32/12 skip; specs 24/24). T02/T03/T04/T07/T10 are PARTIAL and T05 is UNKNOWN; T06 is PARTIAL with the key finding that Codex file edits run as the operator identity. T08, T09 and T11 are NOT_RUN. Status: lab/p01/P01_WINDOWS_REPORT.md. Live evidence: lab/p01/LIVE_CODEX_EVIDENCE.md. G01 remains BLOCKED.
+
+## Update 2026-11-30 — iteration 7
+T08 named-pipe IPC is PARTIAL (DACL, anti-squat, remote reject, OS identity; real cross-identity). T06 is PARTIAL: OS write confinement holds, while reads and loopback are unconfined. T09 is **FAIL**: the Codex sandbox identity can open ~/.codex/auth.json, and the environment is inherited (an allowlist mitigation is shown). An owner decision is needed on credential isolation (separate CODEX_HOME or a separate provider identity). Evidence: lab/p01/ISOLATION_IPC_EVIDENCE.md. Codex added persistent sandbox ACEs on %TEMP%, which the owner should review. G01 remains BLOCKED.

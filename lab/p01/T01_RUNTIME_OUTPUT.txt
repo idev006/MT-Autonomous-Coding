@@ -1,10 +1,10 @@
-P01 iteration 6 — Windows suite on approved runtime
-Started UTC 2026-11-30T01:48:48Z; base commit 721aa7f27b3ced40d6a797752129c105a6b11600 + working-tree changes listed by hash below
+P01 iteration 7 — Windows full suite on approved runtime
+Started UTC 2026-11-30T02:35:22Z; base commit a23749226d10a49a44d7690c5b511d6381ed9a0e + working-tree changes listed by hash below
 Python 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
 Windows-11-10.0.26300-SP0 64 bit
 SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
-Interpreter: official NuGet package 'python' 3.13.5 (PSF); SHA512 Uig2D9G9kCzLy5FHs+roPN8RGpFsPEcl0UjGww3XEVaJy1ixVbvoPzjcUS4hR82WKF++qG8HRSDMsGVfhug05g== equals nuget.org catalog packageHash; venv .env (base_prefix outside repo)
-Installed (pip install --require-hashes --no-deps -r lab/p01/requirements-lab.txt):
+Interpreter: official NuGet package 'python' 3.13.5 (PSF); SHA512 Uig2D9G9kCzLy5FHs+roPN8RGpFsPEcl0UjGww3XEVaJy1ixVbvoPzjcUS4hR82WKF++qG8HRSDMsGVfhug05g== equals nuget.org catalog packageHash; venv .env
+Codex: codex-cli 0.147.0
 attrs==26.1.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
@@ -15,7 +15,16 @@ rpds-py==2026.9.1
 shiboken6==6.12.0
 
 === Command: python -m unittest discover -s lab/p01 -v
+test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox) ... skipped 'known gap; set MTAC_RUN_KNOWN_GAPS=1'
+test_allowlisted_environment_has_no_canary_or_credential_names (test_codex_sandbox_canary.SandboxCanaryTests.test_allowlisted_environment_has_no_canary_or_credential_names) ... ok
+test_no_external_egress_in_offline_mode (test_codex_sandbox_canary.SandboxCanaryTests.test_no_external_egress_in_offline_mode) ... ok
+test_probe_executed_under_sandbox_identity (test_codex_sandbox_canary.SandboxCanaryTests.test_probe_executed_under_sandbox_identity) ... ok
+test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.SandboxCanaryTests.test_protected_oracle_neither_readable_nor_writable) ... ok
+test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
 test_sandbox_identity_tree_stays_in_job_and_dies (test_codex_sandbox_job.CodexSandboxJobTests.test_sandbox_identity_tree_stays_in_job_and_dies) ... ok
+test_admitted_sandbox_identity_is_identified_and_denied_by_policy (test_codex_sandbox_pipe.CrossIdentityPipeTests.test_admitted_sandbox_identity_is_identified_and_denied_by_policy) ... ok
+test_default_dacl_denies_sandbox_identity (test_codex_sandbox_pipe.CrossIdentityPipeTests.test_default_dacl_denies_sandbox_identity) ... ok
+test_group_only_dacl_still_denies_restricted_token (test_codex_sandbox_pipe.CrossIdentityPipeTests.test_group_only_dacl_still_denies_restricted_token) ... ok
 test_abrupt_exit_after_commit_before_response (test_crash_spike.CrashRecoveryTests.test_abrupt_exit_after_commit_before_response) ... ok
 test_abrupt_exit_before_commit (test_crash_spike.CrashRecoveryTests.test_abrupt_exit_before_commit) ... ok
 test_stale_writer_separate_connection (test_crash_spike.CrashRecoveryTests.test_stale_writer_separate_connection) ... ok
@@ -60,11 +69,15 @@ Security property: no descendant leaves the supervisor's job. ... ok
 test_closing_job_handle_kills_tree (test_win_job_spike.JobTreeTests.test_closing_job_handle_kills_tree) ... ok
 test_descendants_are_in_job_and_alive_before_stop (test_win_job_spike.JobTreeTests.test_descendants_are_in_job_and_alive_before_stop) ... ok
 test_terminate_kills_whole_tree (test_win_job_spike.JobTreeTests.test_terminate_kills_whole_tree) ... ok
+test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.test_dacl_without_operator_denies_operator) ... ok
+test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
+test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
+test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
 
 ----------------------------------------------------------------------
-Ran 44 tests in 11.238s
+Ran 57 tests in 75.893s
 
-OK (skipped=12)
+OK (skipped=13)
 Exit code: 0
 
 === Command: python specs/v060/validate.py
@@ -79,7 +92,7 @@ test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
 test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
 
 ----------------------------------------------------------------------
-Ran 9 tests in 0.063s
+Ran 9 tests in 0.083s
 
 OK
 Exit code: 0
@@ -93,7 +106,7 @@ test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
 test_schema (__main__.PersistenceChecks.test_schema) ... ok
 
 ----------------------------------------------------------------------
-Ran 6 tests in 0.096s
+Ran 6 tests in 0.025s
 
 OK
 Exit code: 0
@@ -123,36 +136,32 @@ Ran 4 tests in 0.001s
 OK
 Exit code: 0
 
-=== Command: python lab/p01/win_job_spike.py 30
-{
-  "trials": 30,
-  "depth": 2,
-  "all_exited": true,
-  "processes_per_tree": [
-    4
-  ],
-  "min_s": 0.000186,
-  "p50_s": 0.000329,
-  "p95_s": 0.00035,
-  "max_s": 0.000365
-}
-Exit code: 0
-Finished UTC 2026-11-30T01:49:31Z
+=== Command: MTAC_RUN_KNOWN_GAPS=1 python -m unittest test_codex_sandbox_canary (known gap, expected FAIL)
+FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
+AssertionError: 'OPENED' == 'OPENED'
+Ran 6 tests in 6.350s
+FAILED (failures=1)
+Finished UTC 2026-11-30T02:37:07Z
 
 Source SHA-256:
-876414bff95656d08b1a164443284ac8745a7c276396c306a29d2affac0355b4 *lab/p01/codex_live_probe.py
+e66eea12913ae3a0b064cd1fe1c43694e7bbd2d90d29ae4d11b91af36ba6ac98 *lab/p01/codex_live_probe.py
 8f6f02e7225b6168d112df7d1766d8a2632946eb56fcbcf3da1d83a9485c1b38 *lab/p01/engine_spike.py
 781463d6248065e98b0d932554cd9a7c411c2897b38820424d75693fbcdb6ad6 *lab/p01/ipc_spike.py
 076d5f161d36e63736cb17c62c67eb79e35bd1cb0c813fe94825a1daf14ad5f3 *lab/p01/poc.py
 17fd94b0eb98ec65b25f1dfcea371c1c6139f660c3fcce9d0eb4d0f72d97be87 *lab/p01/qt_spike.py
+002df0da6da4e11859a5067b29a52fb701d668e6396c07331d6ee3ade5dc561d *lab/p01/sandbox_canary_probe.py
+e01534f52e36e547d5035ea1c29157be24f95325faa916b78a818105086388bf *lab/p01/test_codex_sandbox_canary.py
 49106ffcec7b94a0f26fcfee2b895f5fe2743d04efc3c43e19df59b61d9258e0 *lab/p01/test_codex_sandbox_job.py
+b459c66e7cace5c3c4ee5deb8a79ac40162a05b270540e697ca05cfbc97e8db6 *lab/p01/test_codex_sandbox_pipe.py
 d88f1cc97076a34208eda1fee2d6f0007ac4d179a53265d48021f282302b28f6 *lab/p01/test_crash_spike.py
 5aacf1f65fa116172bdcf2975b0d015af7fee61b6ba8196939e53270f51da9a9 *lab/p01/test_engine_spike.py
 f72e743417dbb6be049237ef4abac8da0cc5b8c676ab4de7f7f0c549f0784151 *lab/p01/test_ipc_spike.py
 0e51cc12933be20c0c7c7740d8549e7553e39f26c77e8bbfe61c966511910c0a *lab/p01/test_poc.py
 9fdabd1adceb2ef852c45098761247c06b1a04f46048415cd5f70648002ce684 *lab/p01/test_qt_spike.py
 5302a5c6d87cd3842289da6ca8b9a5e0f6f8566a52dc062c8dd3a1f856a9e984 *lab/p01/test_win_job_spike.py
+8c44a0e0501eb3fb60f16f796088cb00150dfe2e1ec243775685dfdb43f30d3a *lab/p01/test_win_pipe_spike.py
 826324c5aa025c308ec5c0f9dfb199528ee59c0d24adb988babccaa49eb50802 *lab/p01/win_job_spike.py
+2505376dc25fce13e1ecde88329dca6972df3d73f7c34f323647bfd7fe79af03 *lab/p01/win_pipe_spike.py
 c841e19dc9ffa4523eba1c90b1f8a3a72c9835c91100347a3489c678c6e4728e *lab/p01/win_tree_fixture.py
 46a0ca27ec13d879b4c67d8f514e46f11bd9f7d580bfb6cf6b26b65260ee515d *lab/p01/requirements-lab.txt
 cc65ce7de3a9752899bc6769a0c96a9e602aa46e58d53e67bd960856643a3f1a *specs/v060/test_engine_boundaries.py

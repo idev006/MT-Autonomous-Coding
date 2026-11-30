@@ -20,7 +20,7 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | AES-014 | P10/G10 | NOT_RUN | Linux push; Qt queued bridge 5000 events GUI-thread probe on Windows |
 | AES-015 | P03/G03,P08/G08 | NOT_RUN | Mock lifecycle/cancellation |
 | AES-016 | P06/G06,P08/G08 | NOT_RUN | SQLite replay, abrupt-exit and stale-writer probes |
-| AES-017 | P01/G01,P07/G07 | NOT_RUN | Same-UID Linux IPC only; distinct identity/Windows absent |
+| AES-017 | P01/G01,P07/G07 | NOT_RUN | Windows named pipe DACL/anti-squat/remote-reject and real distinct-identity probes (lab/p01/ISOLATION_IPC_EVIDENCE.md); no session auth |
 | AES-018 | P06/G06,P11/G11 | NOT_RUN | Bounded buffer probe; no full flood/benchmark |
 | INT-01 | P02/G02 | NOT_RUN | No full acceptance evidence |
 | INT-02 | P02/G02, P11/G11 | NOT_RUN | No full acceptance evidence |
@@ -58,13 +58,13 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | MAC-022 | P13/G13 | NOT_RUN | No full acceptance evidence |
 | MAC-023 | P13/G13 | NOT_RUN | No full acceptance evidence |
 | MAC-024 | P13/G13 | NOT_RUN | No full acceptance evidence |
-| SEC-01 | P01/G01 | NOT_RUN | Codex sandbox identity observed for commands; edits run as operator identity |
+| SEC-01 | P01/G01 | NOT_RUN | Sandbox write confinement holds on F:; patch path is Codex policy only; reads unconfined |
 | SEC-02 | P01/G01 | NOT_RUN | Linux POSIX group cancellation; Windows Job Object tree kill/breakaway/crash probe 5/5; sandbox-identity command contained (lab/p01/WIN_JOB_SPIKE_EVIDENCE.md, LIVE_CODEX_EVIDENCE.md) |
-| SEC-03 | P01/G01 | NOT_RUN | No full acceptance evidence |
-| SEC-04 | P01/G01 | NOT_RUN | No full acceptance evidence |
+| SEC-03 | P01/G01 | NOT_RUN | Offline sandbox identity: external egress denied, loopback reachable |
+| SEC-04 | P01/G01 | NOT_RUN | Probe FAIL: sandbox can open ~/.codex/auth.json; env inherited (allowlist mitigation shown) |
 | SEC-05 | P04/G04 | NOT_RUN | No full acceptance evidence |
 | SEC-06 | P12/G12 | NOT_RUN | No full acceptance evidence |
-| SEC-07 | P03/G03 | NOT_RUN | No full acceptance evidence |
+| SEC-07 | P03/G03 | NOT_RUN | Oracle readable by sandbox unless protected DACL (mitigation probe passed) |
 | SEC-08 | P07/G07 | NOT_RUN | No full acceptance evidence |
 | SEC-09 | P08/G08 | NOT_RUN | No full acceptance evidence |
 | SEC-10 | P01/G01, P08/G08 | NOT_RUN | No full acceptance evidence |

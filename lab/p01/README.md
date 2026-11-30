@@ -10,3 +10,9 @@ Iteration 6 (Windows, Python 3.13.5, 2026-11-30). Install the lab dependencies i
 - `codex_live_probe.py` drives live `codex exec` runs and uses quota. It is never run by discovery and only runs when invoked explicitly.
 - Suite results: 44 run, 32 pass, 12 skip, 0 fail.
 - See LIVE_CODEX_EVIDENCE.md, T01_RUNTIME_OUTPUT.txt and live/*.json.
+
+Iteration 7 (2026-11-30) added two groups of probes:
+- **T08 IPC:** `win_pipe_spike.py` with `test_win_pipe_spike.py` and `test_codex_sandbox_pipe.py`.
+- **T06/T09 isolation canaries:** `sandbox_canary_probe.py` with `test_codex_sandbox_canary.py`. The probe root must be outside TEMP; it defaults to `F:\mtac-p01-probe` and can be changed with `MTAC_PROBE_ROOT`.
+
+`codex_live_probe.py escape` is the patch-path test and uses quota. Suite results: 57 run, 44 pass, 13 skip, 0 fail. The 13th skip is the opt-in known-gap test (`MTAC_RUN_KNOWN_GAPS=1`), which **fails** today. See ISOLATION_IPC_EVIDENCE.md.

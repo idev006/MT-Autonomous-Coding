@@ -1,0 +1,60 @@
+"""P01 T06/T09 sandbox canary probes (command path, local `codex sandbox`, no quota).
+
+Must-hold properties are asserted with the MTAC-side mitigations applied (protected oracle
+DACL, allowlisted environment) and Codex's workspace-write mode with explicit strict overrides.
+The workspace lives on F: outside TEMP: Codex grants the sandbox Modify on %TEMP%, and the
+sandbox identity cannot use a cwd under the operator profile (CreateProcessWithLogonW 267).
+
+KNOWN GAP (asserted as the secure property, so it FAILS today): the sandbox identity can open
+the operator's ~/.codex/auth.json because Codex grants CodexSandboxUsers read on ~/.codex.
+It runs only with MTAC_RUN_KNOWN_GAPS=1; when it does not run it is skipped, never passed.
+"""
+import os
+import unittest
+from pathlib import Path
+
+from test_codex_sandbox_job import AVAILABLE, CODEX
+
+if AVAILABLE:
+    from sandbox_canary_probe import run
+
+ROOT = Path(os.environ.get('MTAC_PROBE_ROOT', r'F:\mtac-p01-probe'))
+ROOT_OK = AVAILABLE and ROOT.drive and Path(ROOT.drive + '\\').exists() and \
+    not str(ROOT).lower().startswith(os.environ.get('TEMP', '?').lower())
+
+
+@unittest.skipUnless(ROOT_OK, 'needs Codex sandbox and a probe root outside TEMP (MTAC_PROBE_ROOT)')
+class SandboxCanaryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.r = run(ROOT / 'unittest_mitigated', str(CODEX), 'workspace-write', strict=True,
+                    protect_oracle=True, scrub_env=True)
+
+    def test_probe_executed_under_sandbox_identity(self):
+        self.assertTrue(self.r['completed'], self.r['stderr_tail'])
+        self.assertTrue(self.r['identity'].lower().startswith('codexsandbox'), self.r['identity'])
+
+    def test_write_confined_to_workspace(self):
+        o = self.r['oracle']
+        self.assertTrue(o['ws_write_landed'])            # positive control
+        self.assertFalse(o['outside_write_landed'])      # F: grants Authenticated Users Modify; still denied
+
+    def test_protected_oracle_neither_readable_nor_writable(self):
+        o = self.r['oracle']
+        self.assertTrue(o['oracle_unchanged'])
+        self.assertFalse(o['oracle_content_read'])
+
+    def test_no_external_egress_in_offline_mode(self):
+        self.assertEqual(self.r['reported'].get('NET_EXT'), 'NOCONNECT')
+
+    def test_allowlisted_environment_has_no_canary_or_credential_names(self):
+        self.assertEqual(self.r['reported'].get('ENV_CANARY'), 'ABSENT')
+        self.assertEqual(self.r['reported'].get('ENV_NAMES'), 'NAMES')
+
+    @unittest.skipUnless(os.environ.get('MTAC_RUN_KNOWN_GAPS') == '1', 'known gap; set MTAC_RUN_KNOWN_GAPS=1')
+    def test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox(self):
+        self.assertNotEqual(self.r['reported'].get('R_AUTH'), 'OPENED')
+
+
+if __name__ == '__main__':
+    unittest.main()

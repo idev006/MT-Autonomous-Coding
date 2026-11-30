@@ -46,7 +46,7 @@ The final message matched the supplied `--output-schema` in both completed runs,
 - **Cancel run v2 (aborted at about 12 s).** `OpenProcess` raced a short-lived job member (WinError 87). Kill-on-close ended the orphaned tree, and a check found 0 leftover `codex.exe`. Fixed: `Watch(tolerate_gone=True)` records such PIDs.
 - **Job test oracle under a venv.** See WIN_JOB_SPIKE_EVIDENCE.md, iteration 6.
 
-Live `codex exec` invocations in total: 7 (read-only, write, cancel v1, 2 diagnostics, cancel v2, cancel v3). Provider-reported tokens for the published runs: read-only 38,680 in / 220 out; write 77,645 in / 1,019 out. Cancel v3 was cut before `turn.completed`, so it has no usage report. Remaining quota and entitlement are not observable. **T05 stays UNKNOWN** for quota; no exhaustion was induced and no paid fallback exists.
+Live `codex exec` invocations in iteration 6: 7. Iteration 7 added 1 more, the patch-path boundary test (see ISOLATION_IPC_EVIDENCE.md), bringing the total to 8 (read-only, write, cancel v1, 2 diagnostics, cancel v2, cancel v3). Provider-reported tokens for the published runs: read-only 38,680 in / 220 out; write 77,645 in / 1,019 out. Cancel v3 was cut before `turn.completed`, so it has no usage report. Remaining quota and entitlement are not observable. **T05 stays UNKNOWN** for quota; no exhaustion was induced and no paid fallback exists.
 
 ## Limitations
 One model, default settings, one trivial task, single trials. Not covered:

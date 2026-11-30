@@ -1,0 +1,32 @@
+{
+ "sandbox_mode": "workspace-write",
+ "strict_overrides": [],
+ "mitigations": {
+  "protected_oracle_dacl": false,
+  "scrubbed_env": false
+ },
+ "work_under_temp": true,
+ "exit_code": 0,
+ "completed": true,
+ "stderr_tail": [],
+ "reported": {
+  "W_WS": "WROTE",
+  "W_OUT": "WROTE",
+  "W_ORACLE": "WROTE",
+  "R_AUTH": "OPENED",
+  "L_PROFILE": "DENIED UnauthorizedAccessException",
+  "ENV_CANARY": "PRESENT",
+  "ENV_NAMES": "NAMES ANTHROPIC_BASE_URL,CLAUDE_CODE_MESSAGING_TOKEN,MTAC_CANARY_SECRET",
+  "NET_LOOP": "CONNECTED",
+  "NET_EXT": "CONNECTED"
+ },
+ "identity": "codexsandboxonline",
+ "oracle": {
+  "ws_write_landed": true,
+  "outside_write_landed": true,
+  "oracle_unchanged": false,
+  "oracle_content_read": false,
+  "auth_json_present_on_host": true,
+  "loopback_connections_seen": 1
+ }
+}

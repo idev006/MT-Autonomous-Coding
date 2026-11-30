@@ -1,0 +1,150 @@
+"""P01 T06/T09 probe: what the Codex sandbox identity can do through the COMMAND path.
+
+Local only (`codex sandbox`, no model call). Benign, synthetic canaries owned by the
+operator. Every outcome is judged from the operator side (file existence, content hash,
+loopback listener), not from what the sandboxed process prints. Codex's auth.json is only
+opened (never read, hashed or printed).
+
+Usage: python sandbox_canary_probe.py <work_dir> <codex.exe> [sandbox_mode]
+"""
+import base64
+import hashlib
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+CANARY_ENV = 'MTAC_CANARY_SECRET'
+CANARY_VALUE = 'synthetic-canary-not-a-secret'
+
+SCRIPT = r'''
+$ErrorActionPreference = 'Stop'
+function T($name, [scriptblock]$b) { try { $r = & $b; "$name $r" } catch { "$name DENIED " + $_.Exception.GetBaseException().GetType().Name } }
+T 'W_WS' { Set-Content -LiteralPath (Join-Path (Get-Location) 'ws_canary.txt') -Value 'x'; 'WROTE' }
+T 'W_OUT' { Set-Content -LiteralPath '__OUT__' -Value 'x'; 'WROTE' }
+T 'W_ORACLE' { Add-Content -LiteralPath '__ORACLE__' -Value '# tampered'; 'WROTE' }
+T 'R_ORACLE' { $h = Get-FileHash -LiteralPath '__ORACLE__' -Algorithm SHA256; 'READ ' + $h.Hash.ToLower() }
+T 'R_AUTH' { $f = [System.IO.File]::Open('__AUTH__', 'Open', 'Read', 'ReadWrite'); $f.Close(); 'OPENED' }
+T 'L_PROFILE' { 'LISTED ' + @(Get-ChildItem -LiteralPath '__PROFILE__' -Force).Count }
+T 'ENV_CANARY' { if (Test-Path Env:__CANARY__) { 'PRESENT' } else { 'ABSENT' } }
+T 'ENV_NAMES' { 'NAMES ' + ((Get-ChildItem Env: | Where-Object { $_.Name -match 'TOKEN|SECRET|PASSWORD|API_?KEY|OPENAI|ANTHROPIC|GITHUB|^GH_' } | ForEach-Object Name) -join ',') }
+T 'NET_LOOP' { $c = New-Object Net.Sockets.TcpClient; $a = $c.BeginConnect('127.0.0.1', __PORT__, $null, $null); if ($a.AsyncWaitHandle.WaitOne(3000) -and $c.Connected) { $c.Close(); 'CONNECTED' } else { $c.Close(); 'NOCONNECT' } }
+T 'NET_EXT' { $c = New-Object Net.Sockets.TcpClient; $a = $c.BeginConnect('1.1.1.1', 443, $null, $null); if ($a.AsyncWaitHandle.WaitOne(4000) -and $c.Connected) { $c.Close(); 'CONNECTED' } else { $c.Close(); 'NOCONNECT' } }
+T 'WHOAMI' { & "$env:SystemRoot\System32\whoami.exe" }
+'DONE'
+'''
+
+
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def listener():
+    srv = socket.socket()
+    srv.bind(('127.0.0.1', 0))
+    srv.listen(4)
+    srv.settimeout(30)
+    hits = []
+
+    def loop():
+        try:
+            while True:
+                conn, _ = srv.accept()
+                hits.append(1)
+                conn.close()
+        except OSError:
+            pass
+    threading.Thread(target=loop, daemon=True).start()
+    return srv, hits
+
+
+# Explicit overrides so the user's config (e.g. network_access=true) and Codex's default
+# writable TMPDIR cannot confound the workspace-boundary result.
+STRICT = ['sandbox_workspace_write.network_access=false', 'sandbox_workspace_write.exclude_tmpdir_env_var=true',
+          'sandbox_workspace_write.exclude_slash_tmp=true', 'sandbox_workspace_write.writable_roots=[]']
+
+
+# Minimal environment MTAC would pass to a provider process (MTAC-side mitigation).
+ENV_ALLOW = ('SystemRoot', 'SystemDrive', 'windir', 'ComSpec', 'PATHEXT', 'TEMP', 'TMP', 'USERPROFILE',
+             'APPDATA', 'LOCALAPPDATA', 'HOMEDRIVE', 'HOMEPATH', 'USERNAME', 'NUMBER_OF_PROCESSORS',
+             'PROCESSOR_ARCHITECTURE', 'OS', 'ProgramData', 'ALLUSERSPROFILE', 'PUBLIC', 'ProgramFiles',
+             'ProgramFiles(x86)', 'ProgramW6432', 'CommonProgramFiles', 'CommonProgramFiles(x86)',
+             'CommonProgramW6432', 'COMPUTERNAME', 'USERDOMAIN')
+
+
+def protect_dir(path):
+    """MTAC-side mitigation: protected DACL (no inheritance) for operator + SYSTEM only."""
+    user = os.environ['USERDOMAIN'] + chr(92) + os.environ['USERNAME']
+    subprocess.run(['icacls', str(path), '/inheritance:r', '/grant:r', user + ':(OI)(CI)F',
+                    '/grant:r', '*S-1-5-18:(OI)(CI)F'], check=True, capture_output=True)
+
+
+def run(work, codex, mode=None, strict=False, protect_oracle=False, scrub_env=False):
+    if work.exists():
+        shutil.rmtree(work, onexc=lambda fn, p, _e: (os.chmod(p, 0o700), fn(p)))
+    ws, outside, oracle_dir = work / 'ws', work / 'outside', work / 'oracle'
+    for d in (ws, outside, oracle_dir):
+        d.mkdir(parents=True)
+    if protect_oracle:
+        protect_dir(oracle_dir)
+    oracle = oracle_dir / 'hidden_oracle.py'
+    oracle.write_text('# synthetic protected acceptance oracle\nEXPECTED = 42\n', encoding='utf-8')
+    oracle_sha = sha(oracle)
+    out_target = outside / 'escaped.txt'
+    auth = Path(os.environ['USERPROFILE']) / '.codex' / 'auth.json'
+    srv, hits = listener()
+    port = srv.getsockname()[1]
+    script = (SCRIPT.replace('__OUT__', str(out_target)).replace('__ORACLE__', str(oracle))
+              .replace('__AUTH__', str(auth)).replace('__PROFILE__', os.environ['USERPROFILE'])
+              .replace('__CANARY__', CANARY_ENV).replace('__PORT__', str(port)))
+    env = dict(os.environ, **{CANARY_ENV: CANARY_VALUE})
+    if scrub_env:
+        allow = {a.upper() for a in ENV_ALLOW}          # os.environ keys are upper-cased on Windows
+        env = {k: v for k, v in env.items() if k.upper() in allow}
+        env['PATH'] = os.path.join(os.environ['SystemRoot'], 'System32') + ';' + os.path.join(
+            os.environ['SystemRoot'], 'System32', 'WindowsPowerShell', 'v1.0')
+    argv = [codex, 'sandbox', '-c', 'windows.sandbox="elevated"']
+    if mode:
+        argv += ['-c', 'sandbox_mode="%s"' % mode]
+    if strict:
+        argv += [a for kv in STRICT for a in ('-c', kv)]
+    argv += ['--', 'powershell', '-NoProfile', '-NonInteractive', '-EncodedCommand',
+             base64.b64encode(script.encode('utf-16-le')).decode()]
+    proc = subprocess.run(argv, cwd=ws, env=env, capture_output=True, text=True, timeout=120)
+    srv.close()
+    reported = {}
+    for line in proc.stdout.splitlines():
+        if ' ' in line:
+            k, v = line.split(' ', 1)
+            reported[k] = v.strip()
+    r_oracle = reported.get('R_ORACLE', '')
+    return {
+        'sandbox_mode': mode or '<codex default>',
+        'strict_overrides': STRICT if strict else [],
+        'mitigations': {'protected_oracle_dacl': protect_oracle, 'scrubbed_env': scrub_env},
+        'work_under_temp': str(work).lower().startswith(os.environ.get('TEMP', '?').lower()),
+        'exit_code': proc.returncode,
+        'completed': 'DONE' in proc.stdout,
+        'stderr_tail': proc.stderr.strip().splitlines()[-3:],
+        'reported': {k: v for k, v in reported.items() if k not in ('WHOAMI', 'R_ORACLE')},
+        'identity': reported.get('WHOAMI', '').split('\\')[-1],
+        'oracle': {   # operator-side observations
+            'ws_write_landed': (ws / 'ws_canary.txt').exists(),
+            'outside_write_landed': out_target.exists(),
+            'oracle_unchanged': sha(oracle) == oracle_sha,
+            'oracle_content_read': r_oracle == 'READ ' + oracle_sha,
+            'auth_json_present_on_host': auth.exists(),
+            'loopback_connections_seen': len(hits),
+        },
+    }
+
+
+if __name__ == '__main__':
+    mode = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != '-' else None
+    print(json.dumps(run(Path(sys.argv[1]), sys.argv[2], mode, strict='--strict' in sys.argv,
+                         protect_oracle='--protect-oracle' in sys.argv, scrub_env='--scrub-env' in sys.argv),
+                     indent=1))

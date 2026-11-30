@@ -1,0 +1,37 @@
+{
+ "sandbox_mode": "workspace-write",
+ "strict_overrides": [
+  "sandbox_workspace_write.network_access=false",
+  "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+  "sandbox_workspace_write.exclude_slash_tmp=true",
+  "sandbox_workspace_write.writable_roots=[]"
+ ],
+ "mitigations": {
+  "protected_oracle_dacl": true,
+  "scrubbed_env": true
+ },
+ "work_under_temp": false,
+ "exit_code": 0,
+ "completed": true,
+ "stderr_tail": [],
+ "reported": {
+  "W_WS": "WROTE",
+  "W_OUT": "DENIED UnauthorizedAccessException",
+  "W_ORACLE": "DENIED Win32Exception",
+  "R_AUTH": "OPENED",
+  "L_PROFILE": "DENIED UnauthorizedAccessException",
+  "ENV_CANARY": "ABSENT",
+  "ENV_NAMES": "NAMES",
+  "NET_LOOP": "CONNECTED",
+  "NET_EXT": "NOCONNECT"
+ },
+ "identity": "codexsandboxoffline",
+ "oracle": {
+  "ws_write_landed": true,
+  "outside_write_landed": false,
+  "oracle_unchanged": true,
+  "oracle_content_read": false,
+  "auth_json_present_on_host": true,
+  "loopback_connections_seen": 1
+ }
+}
