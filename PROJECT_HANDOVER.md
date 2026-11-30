@@ -117,3 +117,6 @@ The owner has an 8 GB host and chose the offline bundle method.
 
 ## Update 2026-11-30 - step A done (decision proposals)
 ADR proposals 003/013/020/027 drafted in docs/architecture/ADR_PROPOSALS_G01.md (PROPOSED; register unchanged). Owner-facing Thai decision and review packet: docs/handover/G01_REVIEW_PACKET_TH.md (5 design decisions, 4 human reviews, clean-machine choice). Awaiting owner answers (step B).
+
+## Update 2026-11-30 - MAC-APP-006 owner decisions
+ADRs 003/007/013/020/027 ACCEPTED (register updated). ChatGPT terms review NOT confirmed by owner: Codex automation limited to lab/supervised synthetic use. Licenses accepted; Codex ACEs accepted for supervised lab use; AI-written hidden tests accepted for P01 only (P03 needs human-reviewed acceptance tests). Clean-machine verification moved to P12/G12. Next: step D, G01 decision packet.

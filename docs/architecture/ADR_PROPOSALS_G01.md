@@ -1,6 +1,6 @@
-# ADR proposals for G01 — 003, 013, 020, 027 (PROPOSED, not accepted)
+# ADRs for G01 — 003, 013, 020, 027 (ACCEPTED, MAC-APP-006)
 
-**Status: PROPOSED.** These are written by AI self-review from P01 Windows evidence on the ADR-026 target host (W1). `ADR_REGISTER.md` is changed only after the owner approves each one through APPROVAL_REGISTER. ADR-007 is proposed separately in `ADR-007_ISOLATION_PROPOSAL.md`.
+**Status: ACCEPTED: MAC-APP-006, 2026-11-30** (owner approved items 1–5 of the G01 review packet). They were written by AI self-review from P01 Windows evidence on the ADR-026 target host (W1). `ADR_REGISTER.md` rows 003, 013, 020 and 027 are updated accordingly. ADR-007 is accepted separately in `ADR-007_ISOLATION_PROPOSAL.md`.
 
 ---
 ## ADR-003 — Provider surface for P02–P03

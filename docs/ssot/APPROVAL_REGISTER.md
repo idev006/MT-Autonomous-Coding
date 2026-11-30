@@ -15,3 +15,23 @@ The owner confirmed that no 8 GB host is available ("ไม่มีเครื
 - **Unchanged:** the AES-009 budgets, CPU-only, Windows x64, single worker, the clean-machine packaging checks, and every security, isolation and gate requirement.
 - **No 8 GB support claim** may be made without new evidence.
 - **No other authority is granted:** no purchase, deployment or gate bypass.
+
+## MAC-APP-006 — 2026-11-30
+The owner replied to the G01 review packet (`docs/handover/G01_REVIEW_PACKET_TH.md`) with: "ข้อ 1–5 อนุมัติ · A ยังไม่แน่ใจ · B ยอมรับ · C ตามแนะนำ · D ตามแนะนำ · เครื่องสะอาด ย้ายไป P12". In English: items 1–5 approved; A not sure yet; B accepted; C as recommended; D as recommended; clean machine moved to P12.
+
+**ADRs accepted** (`ADR_PROPOSALS_G01.md`, `ADR-007_ISOLATION_PROPOSAL.md`):
+- **ADR-003:** `codex exec` 0.147.x through the fail-closed launch policy; no resume or App Server for now; remaining quota accepted as UNKNOWN.
+- **ADR-007:** option A for supervised synthetic work only; option B or E2 must pass before any unattended or night-shift run or real project data.
+- **ADR-013:** PySide6 under LGPL-3.0, PyInstaller onedir, pinned Thai UI font.
+- **ADR-020:** named pipes with OS identity and an HMAC session; loopback TCP rejected.
+- **ADR-027:** 5 s observer-verified cancellation deadline.
+
+**Reviews:**
+- **A, ChatGPT terms for automated use: not confirmed by the owner.** Codex automation stays limited to lab and supervised synthetic use. No production or unattended use is authorized until the owner confirms the terms. T02 keeps this open item.
+- **B, licenses: accepted.** The obligations are LGPL-3.0 notices and license texts, replaceable Qt/PySide libraries and a Qt source pointer, an Apache-2.0 notice for the PyInstaller runtime hooks, and the PyInstaller bootloader exception. MTAC code stays MIT.
+- **C, Codex-added `%TEMP%` and `.sandbox-secrets` ACEs: accepted for now**, for supervised lab use only. They must be re-reviewed before any unattended run (together with ADR-007).
+- **D, AI-written hidden tests: accepted for P01 only.** From P03, acceptance tests must be human-reviewed before they are used as an oracle.
+
+**Change control:** the **clean-machine / clean-profile verification** (T01 clean-host run, T10-02 clean-profile packaging run) moves from G01 to **P12/G12**, where the clean installer is verified. It is not dropped. The requirement and the AES-007 PKG checks stay mandatory at G12.
+
+**Not granted:** no purchase, deployment, gate bypass, or production/unattended use.

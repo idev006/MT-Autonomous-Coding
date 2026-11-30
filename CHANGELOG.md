@@ -152,3 +152,12 @@ G01 remains BLOCKED.
 - **Result:** UI cold start moves from AT RISK to within, with mitigation (proxy). This is a P10 design input.
 
 Evidence: lab/p01/STARTUP_EVIDENCE.md.
+
+## G01 owner decisions - MAC-APP-006 - 2026-11-30
+- **ADRs accepted:** 003 (`codex exec` via the launch policy), 007 (option A for supervised synthetic work only; B or E2 before unattended runs), 013 (PySide6 under LGPL, PyInstaller, pinned Thai font), 020 (named pipes with OS identity and an HMAC session) and 027 (5 s cancellation deadline). The ADR register has been updated.
+- **Reviews:**
+  - ChatGPT terms: not confirmed, so lab and supervised use only.
+  - Licenses: accepted.
+  - Codex ACEs: accepted for supervised lab use.
+  - AI-written hidden tests: accepted for P01; P03 needs human-reviewed acceptance tests.
+- **Change control:** the clean-machine verification is moved from G01 to P12/G12.

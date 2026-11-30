@@ -39,6 +39,13 @@
 6. **Sandbox toolchain policy (new from L4).** *Recommendation:* provide one pinned, read-only toolchain for candidate tests, treat everything else as unsupported, and decide whether host directories readable by Authenticated Users (such as F:) must be restricted. The latter is a change to the owner's own system.
 7. **Candidate hygiene (new from L4).** *Recommendation:* an explicit artefact list (e.g. `__pycache__`) that is cleaned before the candidate snapshot and recorded. Never silently ignored.
 
+**Owner answers to the review packet (MAC-APP-006, 2026-11-30):**
+- ADRs 003, 007, 013, 020 and 027 are **ACCEPTED**.
+- Review A (ChatGPT terms) is **not confirmed**, so use stays lab and supervised only.
+- B (licenses) is accepted. C (Codex ACEs) is accepted for supervised lab use. D (AI-written hidden tests) is accepted for P01 only; P03 needs human-reviewed acceptance tests.
+- The clean-machine verification is **moved to P12/G12**.
+- Remaining owner item: review A.
+
 **Owner directions so far (2026-11-30):**
 - Granted B3 (separate account), B4 (DPI/theme) and B5 (packaging download).
 - B4 and B5 are done (PACKAGING_UI_EVIDENCE.md).

@@ -1,6 +1,6 @@
 # ADR-007 — OS isolation for the developer engine (PROPOSAL)
 
-**Status: PROPOSED. This is not an accepted ADR.** The register row 007 in `ADR_REGISTER.md` stays unchanged until the owner approves this decision through change control. The proposal is written from P01 Windows evidence (W1 only) by AI self-review.
+**Status: ACCEPTED: MAC-APP-006, 2026-11-30** (owner approved item 5). The register row 007 has been updated. The proposal was written from P01 Windows evidence (W1 only) by AI self-review.
 
 ## Owner direction recorded
 On 2026-11-30, after an explanation of options A and B, the owner chose to **defer testing option B** ("เลื่อนไปก่อน", "defer for now"). Option B means running Codex under a separate low-privilege Windows account. The runbook stays ready in `lab/p01/adr007b/`. No account has been created.
