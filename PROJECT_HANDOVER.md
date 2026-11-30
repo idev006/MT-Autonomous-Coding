@@ -123,3 +123,6 @@ ADRs 003/007/013/020/027 ACCEPTED (register updated). ChatGPT terms review NOT c
 
 ## Update 2026-11-30 - G01 decision packet
 docs/handover/G01_DECISION_PACKET.md: 10/11 rows proposed PASS; T02 PARTIAL only because the owner has not confirmed the ChatGPT terms review (MAC-APP-006 A). G01 remains BLOCKED until the owner confirms review A and makes the gate decision. FULL 102/89/13 skip/0 fail. If G01 passes: P02 discovery skeleton with synthetic data under ADR-003/007/013/020/026/027; no unattended runs, real data or production use.
+
+## Update 2026-11-30 - terms summary for review A
+docs/handover/T02_TERMS_SUMMARY_TH.md: facts from official OpenAI pages (Terms of Use incl. rest-of-world version, Service Terms, Usage Policies, Codex help/docs; some Codex docs read via summary only). No clause explicitly addresses scripted codex exec on a personal ChatGPT plan; general clauses on credential sharing, programmatic extraction (ambiguous), rate-limit circumvention, oversight. Not legal advice. Awaiting owner decision on review A (T02).
