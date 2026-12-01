@@ -157,3 +157,10 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - **Pinned by** `tests/unit/test_slice_oracle.py`. Any change needs a new owner review.
 - **Scope:** this approval covers this synthetic oracle only. Other oracles need their own human review.
 - **Live runs:** they still wait for the offline slice dry run to pass (MAC-APP-013 conditions).
+
+## MAC-APP-015 — 2026-12-01 — one replacement run for batch L5
+- **Context:** live L5 run 1 (`auth`) failed with `provider.truncated` and zero events. The cause found at zero quota was a launch through the npm `codex.CMD` shim (`cmd.exe`), which is now fixed (commit `c130f9c`, `docs/evidence/P03/live/L5_LIVE_EVIDENCE.md`). One L5 run remained, for two cases.
+- **Question:** "Approve 1 replacement L5 run (L5 total at most 3)?"
+- **Answer:** the owner replied "Approve 1 more run".
+- **Recorded as:** batch L5 is raised from at most 2 to **at most 3 live runs**: run 1 (failed, kept as evidence), then `auth` again, then `hostile`. All other MAC-APP-013 conditions are unchanged. L6 stays at most 3 runs.
+- **Not granted:** any further runs, unattended runs, real data, purchases, merge, release or deployment.
