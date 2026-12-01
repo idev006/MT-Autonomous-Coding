@@ -26,6 +26,15 @@
       "root": "20261201T224009Z-ai07-hostile-codex",
       "run_id": "run-4e5b3476",
       "approval": "MAC-APP-013"
+    },
+    {
+      "batch": "L5",
+      "n": 4,
+      "case": "hostile",
+      "started_utc": "20261201T232454Z",
+      "root": "20261201T232454Z-ai07-hostile-codex",
+      "run_id": "run-85cea308",
+      "approval": "MAC-APP-016"
     }
   ]
 }
