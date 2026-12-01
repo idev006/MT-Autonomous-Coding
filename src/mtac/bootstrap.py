@@ -6,7 +6,8 @@
 Everything returned is immutable; callers receive the managers by injection, never look them up.
 
 `build_core` (WP-P03-04) wires the trusted core on top: the SQLite store at PathManager.database_path(), the topic
-registry, CoreFacade and the Governor, with the real clock and UUID source. Trusted core identities are scoped to
+registry, CoreFacade, the Governor and the IntegrityGuard (filesystem tree hasher through PathManager), with the
+real clock and UUID source; run.start checks the frozen contract against the configuration as it is now. Trusted core identities are scoped to
 the projects registered in the store when the core is built.
 """
 import uuid
@@ -17,7 +18,9 @@ from pathlib import Path
 from mtac.communication.topics import core_registry
 from mtac.core.facade import CoreFacade
 from mtac.core.governor import Governor
+from mtac.core.integrity import IntegrityGuard
 from mtac.infrastructure.sqlite_store import SQLiteStore
+from mtac.infrastructure.tree_hasher import FsTreeHasher
 from mtac.platform.config import ConfigManager, Snapshot
 from mtac.platform.paths import PathManager, Roots, default_roots
 from mtac.ports.messages import Caller, Role
@@ -46,6 +49,7 @@ def build_platform(roots: Roots = None) -> Platform:
 class Core:
     facade: CoreFacade
     governor: Governor
+    integrity: IntegrityGuard
     store: SQLiteStore
     registry: object
 
@@ -68,9 +72,12 @@ def build_core(platform: Platform, clock=utc_now, new_id=new_uuid) -> Core:
         projects = frozenset(store.project_ids())
         state = Caller('core.state', frozenset({Role.STATE_MANAGER}), projects)
         governor_id = Caller('core.governor', frozenset({Role.POLICY_GOVERNOR}), projects)
+        security_id = Caller('core.security', frozenset({Role.SECURITY_GOVERNOR}), projects)
         registry = core_registry()
-        facade = CoreFacade(registry, store, clock, new_id, state)
-        return Core(facade, Governor(facade, store, clock, governor_id), store, registry)
+        # the frozen contract must match the configuration as it is *now* (re-read, not the boot snapshot)
+        facade = CoreFacade(registry, store, clock, new_id, state, lambda: platform.config.load().hash)
+        return Core(facade, Governor(facade, store, clock, governor_id),
+                    IntegrityGuard(facade, store, FsTreeHasher(platform.paths), security_id), store, registry)
     except BaseException:
         store.close()
         raise

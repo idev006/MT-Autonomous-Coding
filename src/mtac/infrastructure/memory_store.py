@@ -7,6 +7,8 @@ import threading
 from contextlib import contextmanager
 
 from mtac.domain.common import check_id
+from mtac.domain.contract import RunContract
+from mtac.domain.manifest import Manifest
 from mtac.domain.run import RunRecord
 from mtac.ports.messages import ContractError, Event
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
@@ -15,7 +17,8 @@ from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
 class _State:
     def __init__(self):
         self.projects = {}          # project_id -> revision
-        self.contracts = {}         # contract_hash -> project_id (approved frozen contracts)
+        self.contracts = {}         # contract_hash -> RunContract (approved frozen contracts)
+        self.manifests = {}         # (project_id, ManifestKind) -> Manifest (active approved manifest)
         self.runs = {}              # (project_id, run_id) -> RunRecord
         self.receipts = {}          # ReceiptKey -> Receipt
         self.streams = {}           # stream_id -> [Event]
@@ -45,7 +48,14 @@ class _Work:
         self._s.projects[project_id] = revision
 
     def contract_project(self, contract_hash):
+        c = self._s.contracts.get(contract_hash)
+        return c.project_id if c else None
+
+    def contract(self, contract_hash):
         return self._s.contracts.get(contract_hash)
+
+    def active_manifest(self, project_id, kind):
+        return self._s.manifests.get((project_id, kind))
 
     def get_run(self, project_id, run_id):
         return self._s.runs.get((project_id, run_id))
@@ -130,11 +140,25 @@ class MemoryStore:
                 raise ContractError('duplicate_project', 'project_id')
             tx._s.projects[project_id] = 0
 
-    def register_contract(self, project_id, contract_hash):
+    def register_contract(self, contract):
+        """Record an owner-approved frozen contract (trusted path; recording the approval is the caller's duty)."""
+        if not isinstance(contract, RunContract):
+            raise ContractError('not_a_contract', 'contract')
         with self.transaction() as tx:
-            if not tx.project_exists(project_id):
+            if not tx.project_exists(contract.project_id):
                 raise ContractError('unknown_project', 'project_id')
-            tx._s.contracts[contract_hash] = project_id
+            tx._s.contracts[contract.hash] = contract
+        return contract.hash
+
+    def register_manifest(self, manifest):
+        """Make an owner-approved manifest the active one of its kind (replacing makes older contracts stale)."""
+        if not isinstance(manifest, Manifest):
+            raise ContractError('not_a_manifest', 'manifest')
+        with self.transaction() as tx:
+            if not tx.project_exists(manifest.project_id):
+                raise ContractError('unknown_project', 'project_id')
+            tx._s.manifests[(manifest.project_id, manifest.kind)] = manifest
+        return manifest.hash
 
 
 def deep_copy_for_tests(store):

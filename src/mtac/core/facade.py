@@ -17,6 +17,7 @@ from mtac.communication.topics import validate
 from mtac.core.errors import Rejected, deny
 from mtac.core.governor import grant_approval
 from mtac.domain.common import DomainError, canonical_hash
+from mtac.domain.manifest import ManifestKind
 from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import (Command, CommandResult, ContractError, ErrorClass, ErrorInfo, Event, MessageType,
                                  Query, QueryResult, ResultStatus, Role, thaw_json)
@@ -35,11 +36,15 @@ def stream_of(project_id):
 
 
 class CoreFacade:
-    def __init__(self, registry, store, clock, new_id, state_identity):
+    def __init__(self, registry, store, clock, new_id, state_identity, config_hash):
         """`clock()` returns an aware UTC datetime; `new_id()` returns a fresh UUID string; `state_identity` is the
-        trusted Caller the core itself uses for state events (role STATE_MANAGER)."""
+        trusted Caller the core itself uses for state events (role STATE_MANAGER); `config_hash()` returns the hash
+        of the current effective configuration snapshot (a frozen contract must match it to start)."""
         if not state_identity.has(Role.STATE_MANAGER):
             raise ContractError('state_identity_required', 'state_identity')
+        if not callable(config_hash):
+            raise ContractError('config_hash_required', 'config_hash')
+        self._config_hash = config_hash
         self._reg, self._store, self._clock, self._new_id = registry, store, clock, new_id
         self._state_identity = state_identity
         self._commands = {'run.start': self._run_start, 'approval.submit': self._approval_submit}
@@ -126,11 +131,29 @@ class CoreFacade:
         tx.append_event(ev)
 
     # ---------------------------------------------------------------- handlers
-    def _run_start(self, tx, command):
-        contract = command.payload['contract_hash']
-        if tx.contract_project(contract) != command.project_id:
+    def _preflight(self, tx, project_id, contract_hash):
+        """Blueprint §7 preflight: the frozen contract must be approved for this project, unexpired, and still bound
+        to the current configuration and the currently approved policy and acceptance manifests (SEC-07)."""
+        c = tx.contract(contract_hash)
+        if c is None or c.project_id != project_id:
             raise Rejected('contract.not_approved', ErrorClass.POLICY_DENIED,
                            'The run contract is not an approved frozen contract of this project.')
+        if c.deadline <= self._clock():
+            raise Rejected('contract.expired', ErrorClass.POLICY_DENIED, 'The run contract deadline has passed.')
+        if c.config_hash != self._config_hash():
+            raise Rejected('contract.stale_config', ErrorClass.POLICY_DENIED,
+                           'The configuration changed after the contract was frozen.')
+        for kind, bound in ((ManifestKind.POLICY, c.policy_manifest_hash),
+                            (ManifestKind.ACCEPTANCE, c.acceptance_manifest_hash)):
+            active = tx.active_manifest(project_id, kind)
+            if active is None or active.hash != bound:
+                raise Rejected('contract.stale_' + kind.value.lower(), ErrorClass.POLICY_DENIED,
+                               'The approved %s changed after the contract was frozen.' % kind.value.lower())
+        return c
+
+    def _run_start(self, tx, command):
+        contract = command.payload['contract_hash']
+        self._preflight(tx, command.project_id, contract)
         if tx.active_runs():                                   # one developer worker globally (blueprint §7)
             raise Rejected('run.worker_busy', ErrorClass.BLOCKED, 'Another run is active.')
         run = RunRecord(command.project_id, 'run-' + self._new_id()[:8], RunState.INITIALIZING, 1, contract,

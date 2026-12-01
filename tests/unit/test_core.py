@@ -24,8 +24,10 @@ from mtac.ports.messages import (Caller, Command, ContractError, Query, ResultSt
                                  thaw_json)
 from mtac.ports.store import ApprovalRecord                                                # noqa: E402
 from store_contract import StoreContract                                                   # noqa: E402
+import contract_fixtures as cf                                                             # noqa: E402
 
-H, H2, P1, P2 = 'c' * 64, 'd' * 64, 'e' * 64, 'f' * 64
+H, H2 = cf.demo_contract('demo').hash, cf.demo_contract('other').hash     # approved frozen contracts
+P1, P2 = 'e' * 64, 'f' * 64
 SHA_A, SHA_B = 'a' * 40, 'b' * 40
 OWNER = Caller('owner', frozenset({Role.OPERATOR, Role.APPROVER, Role.SCOPED_READER}), frozenset({'demo'}))
 OUTSIDER = Caller('owner-other', frozenset({Role.OPERATOR, Role.SCOPED_READER}), frozenset({'other'}))
@@ -57,10 +59,9 @@ class Rig:
         self._snapshot = snapshot or deep_copy_for_tests
         self.store.register_project('demo')
         self.store.register_project('other')
-        self.store.register_contract('demo', H)
-        self.store.register_contract('other', H2)
+        assert cf.register_demo(self.store, 'demo') == H and cf.register_demo(self.store, 'other') == H2
         self.clock, self.ids = Clock(), Ids()
-        self.core = CoreFacade(core_registry(), self.store, self.clock, self.ids, STATE)
+        self.core = CoreFacade(core_registry(), self.store, self.clock, self.ids, STATE, lambda: cf.CONFIG_HASH)
         self.governor = Governor(self.core, self.store, self.clock, GOVERNOR)
 
     def cmd(self, topic='run.start', caller=OWNER, project='demo', rev=0, key='k-1', run_id=None, cmd_id=None,
@@ -226,7 +227,7 @@ class GateAuthorityTests(RigFactory, unittest.TestCase):                        
             Caller('core.governor', frozenset({Role.AGENT, Role.POLICY_GOVERNOR}), frozenset({'demo'}))
         self.assertEqual(self.r.snapshot(), before)                # no accepted state, no event
         with self.assertRaises(ContractError):
-            CoreFacade(core_registry(), self.r.store, self.r.clock, self.r.ids, AGENT)
+            CoreFacade(core_registry(), self.r.store, self.r.clock, self.r.ids, AGENT, lambda: cf.CONFIG_HASH)
         with self.assertRaises(ContractError):
             Governor(self.r.core, self.r.store, self.r.clock, AGENT)
 

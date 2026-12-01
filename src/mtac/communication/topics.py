@@ -167,6 +167,11 @@ CORE_TOPICS = (
         'type': 'object', 'additionalProperties': False,
         'required': ['approval_id', 'candidate_sha', 'policy_hash', 'expires_at'],
         'properties': {'approval_id': _REF, 'candidate_sha': _SHA40, 'policy_hash': _HEX64, 'expires_at': _UTC}}),
+    Topic('security.policy_violation', MessageType.EVENT, 1, Role.SECURITY_GOVERNOR, ('project_id',), True, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['manifest_kind', 'manifest_hash', 'changed', 'missing', 'extra', 'finding'],
+        'properties': {'manifest_kind': {'enum': ['POLICY', 'ACCEPTANCE', 'SSOT']}, 'manifest_hash': _HEX64,
+                       'changed': _REV, 'missing': _REV, 'extra': _REV, 'finding': _REF}}),
     Topic('gate.failed', MessageType.EVENT, 1, Role.POLICY_GOVERNOR, ('project_id', 'run_id'), True, {
         'type': 'object', 'additionalProperties': False, 'required': ['candidate_sha', 'policy_hash', 'reason'],
         'properties': {'candidate_sha': _SHA40, 'policy_hash': _HEX64, 'reason': _REF}}),

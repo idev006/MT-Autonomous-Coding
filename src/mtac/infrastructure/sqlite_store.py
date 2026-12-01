@@ -20,11 +20,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from mtac.domain.common import check_id
+from mtac.domain.contract import RunContract, contract_from_canonical
+from mtac.domain.manifest import Manifest
 from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -88,6 +90,18 @@ CREATE TRIGGER run_contract_immutable BEFORE UPDATE OF contract_hash, project_id
   BEGIN SELECT RAISE(ABORT,'run_identity_immutable'); END;
 """.format(hex_contract=_HEX.format('contract_hash'), hex_digest=_HEX.format('digest'),
            hex_policy=_HEX.format('policy_hash'))
+# v2 (WP-P03-05): the approved frozen contract body, and the active approved manifests (SEC-07)
+SCHEMA_V2 = """
+ALTER TABLE approved_contract ADD COLUMN contract_json TEXT CHECK(contract_json IS NULL OR json_valid(contract_json));
+CREATE TABLE approved_manifest (
+  project_id TEXT NOT NULL REFERENCES project(id),
+  kind TEXT NOT NULL CHECK(kind IN ('POLICY','ACCEPTANCE','SSOT')),
+  manifest_hash TEXT NOT NULL {hex_manifest},
+  entries_json TEXT NOT NULL CHECK(json_valid(entries_json)),
+  PRIMARY KEY(project_id,kind)
+) STRICT;
+""".format(hex_manifest=_HEX.format('manifest_hash'))
+MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2}                 # version -> statements; applied in order, one tx each
 
 
 def _ts(dt):
@@ -96,6 +110,10 @@ def _ts(dt):
 
 def _dt(text):
     return datetime.fromisoformat(text)
+
+
+def _plain_json(obj):
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
 
 
 def _json(obj):
@@ -132,6 +150,25 @@ class _Work:
     def contract_project(self, contract_hash):
         row = self._one('SELECT project_id FROM approved_contract WHERE contract_hash=?', (contract_hash,))
         return row[0] if row else None
+
+    def contract(self, contract_hash):
+        row = self._one('SELECT contract_json FROM approved_contract WHERE contract_hash=?', (contract_hash,))
+        if row is None or row[0] is None:
+            return None                                  # v1 rows carry no contract body: not usable
+        c = contract_from_canonical(json.loads(row[0]))
+        if c.hash != contract_hash:
+            raise ContractError('contract_hash_mismatch', 'contract')      # stored body was altered
+        return c
+
+    def active_manifest(self, project_id, kind):
+        row = self._one('SELECT manifest_hash,entries_json FROM approved_manifest WHERE project_id=? AND kind=?',
+                        (project_id, kind.value))
+        if row is None:
+            return None
+        m = Manifest(project_id, kind, tuple(tuple(e) for e in json.loads(row[1])))
+        if m.hash != row[0]:
+            raise ContractError('manifest_hash_mismatch', 'manifest')      # stored entries were altered
+        return m
 
     @staticmethod
     def _run(row):
@@ -288,21 +325,21 @@ class SQLiteStore:
         version = self._conn.execute('PRAGMA user_version').fetchone()[0]
         if version > SCHEMA_VERSION:
             raise ContractError('schema_too_new', 'user_version')
-        if version == 0:
-            if self._conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table'").fetchone()[0]:
-                raise ContractError('unknown_database', 'path')        # never adopt a foreign database
-            epoch = 'epoch-' + os.urandom(8).hex()
-            self._conn.execute('BEGIN IMMEDIATE')             # whole schema in one transaction
+        if version == 0 and self._conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table'").fetchone()[0]:
+            raise ContractError('unknown_database', 'path')            # never adopt a foreign database
+        for target in range(version + 1, SCHEMA_VERSION + 1):
+            self._conn.execute('BEGIN IMMEDIATE')                       # each migration step is one transaction
             try:
-                for stmt in (s for s in SCHEMA.split(';\n') if s.strip()):
+                for stmt in (s for s in MIGRATIONS[target].split(';\n') if s.strip()):
                     self._conn.execute(stmt)
-                self._conn.execute("INSERT INTO store_meta VALUES ('epoch',?)", (epoch,))
-                self._conn.execute('PRAGMA user_version=%d' % SCHEMA_VERSION)
+                if target == 1:
+                    self._conn.execute("INSERT INTO store_meta VALUES ('epoch',?)",
+                                       ('epoch-' + os.urandom(8).hex(),))
+                self._conn.execute('PRAGMA user_version=%d' % target)
                 self._conn.execute('COMMIT')
             except BaseException:
                 self._conn.execute('ROLLBACK')
                 raise
-            return epoch
         return self._conn.execute("SELECT value FROM store_meta WHERE key='epoch'").fetchone()[0]
 
     def close(self):
@@ -351,11 +388,29 @@ class SQLiteStore:
             except sqlite3.IntegrityError:
                 raise ContractError('duplicate_project', 'project_id') from None
 
-    def register_contract(self, project_id, contract_hash):
+    def register_contract(self, contract):
+        """Record an owner-approved frozen contract (trusted path; recording the approval is the caller's duty)."""
+        if not isinstance(contract, RunContract):
+            raise ContractError('not_a_contract', 'contract')
         with self.transaction() as tx:
-            if not tx.project_exists(project_id):
+            if not tx.project_exists(contract.project_id):
                 raise ContractError('unknown_project', 'project_id')
-            tx._c.execute('INSERT OR IGNORE INTO approved_contract VALUES (?,?)', (contract_hash, project_id))
+            tx._c.execute('INSERT OR IGNORE INTO approved_contract(contract_hash,project_id,contract_json) '
+                          'VALUES (?,?,?)', (contract.hash, contract.project_id, _plain_json(contract.canonical())))
+        return contract.hash
+
+    def register_manifest(self, manifest):
+        """Make an owner-approved manifest the active one of its kind (replacing makes older contracts stale)."""
+        if not isinstance(manifest, Manifest):
+            raise ContractError('not_a_manifest', 'manifest')
+        with self.transaction() as tx:
+            if not tx.project_exists(manifest.project_id):
+                raise ContractError('unknown_project', 'project_id')
+            tx._c.execute('INSERT INTO approved_manifest VALUES (?,?,?,?) ON CONFLICT(project_id,kind) DO UPDATE '
+                          'SET manifest_hash=excluded.manifest_hash, entries_json=excluded.entries_json',
+                          (manifest.project_id, manifest.kind.value, manifest.hash,
+                           _plain_json([list(e) for e in manifest.entries])))
+        return manifest.hash
 
     def project_ids(self):
         with self.read() as r:

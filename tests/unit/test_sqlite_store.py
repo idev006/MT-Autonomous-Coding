@@ -17,7 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import test_core as tc                                                                    # noqa: E402
 from mtac import bootstrap                                                                # noqa: E402
-from mtac.infrastructure.sqlite_store import SQLiteStore                                  # noqa: E402
+from mtac.infrastructure.sqlite_store import SCHEMA_VERSION, SQLiteStore                  # noqa: E402
+import contract_fixtures as cf                                                            # noqa: E402
 from mtac.platform.paths import Roots                                                     # noqa: E402
 from mtac.ports.messages import ContractError, Query, ResultStatus                       # noqa: E402
 from store_contract import StoreContract                                                  # noqa: E402
@@ -122,7 +123,7 @@ class DurabilityTests(unittest.TestCase):
         self.assertEqual(c.execute('PRAGMA journal_mode').fetchone()[0], 'wal')
         self.assertEqual(c.execute('PRAGMA synchronous').fetchone()[0], 2)            # FULL
         self.assertEqual(c.execute('PRAGMA foreign_keys').fetchone()[0], 1)
-        self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0], 1)
+        self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
         self.assertEqual(s.integrity_check(), ('ok', []))
 
     def test_restart_keeps_state_receipts_and_event_order(self):            # COM-001 across a restart
@@ -137,7 +138,7 @@ class DurabilityTests(unittest.TestCase):
         self.addCleanup(store.close)
         r2 = tc.Rig.__new__(tc.Rig)                                 # reuse clock/ids; projects already registered
         r2.store, r2._snapshot, r2.clock, r2.ids = store, dump, r.clock, r.ids
-        r2.core = tc.CoreFacade(tc.core_registry(), store, r.clock, r.ids, tc.STATE)
+        r2.core = tc.CoreFacade(tc.core_registry(), store, r.clock, r.ids, tc.STATE, lambda: cf.CONFIG_HASH)
         self.assertEqual(dump(store), before)
         again = r2.start()                                          # lost reply, retried after restart
         self.assertEqual((again.status, again.receipt_id, again.result['run_id']),
@@ -226,14 +227,14 @@ class DurabilityTests(unittest.TestCase):
         db = temp_db(self)
         SQLiteStore(db).close()
         raw = sqlite3.connect(str(db))
-        raw.execute('PRAGMA user_version=2')
+        raw.execute('PRAGMA user_version=%d' % (SCHEMA_VERSION + 1))
         raw.commit()
         raw.close()
         with self.assertRaises(ContractError) as cm:
             SQLiteStore(db)
         self.assertEqual(cm.exception.reason, 'schema_too_new')
         raw = sqlite3.connect(str(db))
-        raw.execute('PRAGMA user_version=1')
+        raw.execute('PRAGMA user_version=%d' % SCHEMA_VERSION)
         raw.commit()
         raw.close()
         SQLiteStore(db).close()                                     # the failed open released the owner lock
@@ -263,12 +264,12 @@ class CompositionRootTests(unittest.TestCase):
         first = bootstrap.build_core(platform)
         self.assertEqual(first.store.path, platform.paths.database_path())
         first.store.register_project('demo')
-        first.store.register_contract('demo', tc.H)
+        contract = cf.register_demo(first.store, 'demo', platform.config.load().hash)
         first.store.close()
         core = bootstrap.build_core(platform)                       # identities now scoped to 'demo'
         self.addCleanup(core.store.close)
         res = core.facade.dispatch(tc.Command('run.start', 1, bootstrap.new_uuid(), bootstrap.new_uuid(), tc.OWNER,
-                                              'demo', {'contract_hash': tc.H, 'expected_revision': 0,
+                                              'demo', {'contract_hash': contract, 'expected_revision': 0,
                                                        'idempotency_key': 'k-1'}, 0, 'k-1'))
         self.assertEqual(res.status, ResultStatus.ACCEPTED, res.error)
         run_id = res.result['run_id']
