@@ -1,0 +1,61 @@
+﻿== run 1 (28 mutations; tests: test_gateway, test_ports)
+KILLED   gateway.py 'if d.version != frozen.version:'
+KILLED   gateway.py 'if capabilities_hash(d) != frozen.capabilities_hash:'
+KILLED   gateway.py 'require_capabilities(d, required)'
+KILLED   gateway.py 'if request.budget.paid_spend_allowed:'
+KILLED   gateway.py 'if provider.health_check() is not HealthStatus.READY:'
+KILLED   gateway.py 'elif self._clock() >= deadline:'
+KILLED   gateway.py 'if token.cancelled:'
+KILLED   gateway.py 'provider.cancel(session)'
+KILLED   gateway.py 'if [e.sequence for e in events] != list(range(1, len(events) + 1)):'
+KILLED   gateway.py 'if result.status is ProviderStatus.QUOTA_EXHAUSTED:'
+KILLED   gateway.py 'token.raise_if_cancelled()'
+KILLED   codex_cli.py "if marks.get('auth') and s.status is None:                   # stop on t"
+KILLED   codex_cli.py "if marks.get('quota') and s.status is None:"
+KILLED   codex_cli.py 'verified = all(type(usage.get(f)) is int and usage.get(f) >= 0 for f in '
+KILLED   codex_cli.py 'if typ not in KNOWN_EVENTS or (item is not None and item_type not in KNO'
+KILLED   codex_cli.py 'if s.invalid:'
+KILLED   codex_cli.py "if s.terminal == 'completed' and s.exit_code == 0:"
+KILLED   codex_cli.py 'if name in FORBIDDEN_FLAGS:'
+KILLED   codex_cli.py "problems += ['missing_required_flag' for f in REQUIRED_FLAGS if f not in"
+KILLED   codex_cli.py 'elif norm(home) == norm(default_home):'
+KILLED   codex_cli.py 'elif val not in ALLOWED_CONFIG[key]:'
+SURVIVED codex_cli.py 'check_launch(argv, env, codex_home, self._default_home or default_codex_'
+KILLED   codex_cli.py 'if request.budget.paid_spend_allowed:'
+KILLED   codex_cli.py "if not m or '%s.%s' % m.group(1, 2) not in SUPPORTED_CLI:"
+KILLED   codex_cli.py "return tuple(argv + ['--', request.task])"
+KILLED   paths.py 'env = {k: v for k, v in os.environ.items() if k.upper() in allowed}'
+KILLED   paths.py 'if os.path.normcase(str(home)) == os.path.normcase(str(default_codex_hom'
+KILLED   provider.py 'if s is Support.UNKNOWN:'
+27/28 killed
+
+== run 2 (all 28 again, after adding test_start_enforces_the_launch_policy)
+KILLED   gateway.py 'if d.version != frozen.version:'
+KILLED   gateway.py 'if capabilities_hash(d) != frozen.capabilities_hash:'
+KILLED   gateway.py 'require_capabilities(d, required)'
+KILLED   gateway.py 'if request.budget.paid_spend_allowed:'
+KILLED   gateway.py 'if provider.health_check() is not HealthStatus.READY:'
+KILLED   gateway.py 'elif self._clock() >= deadline:'
+KILLED   gateway.py 'if token.cancelled:'
+KILLED   gateway.py 'provider.cancel(session)'
+KILLED   gateway.py 'if [e.sequence for e in events] != list(range(1, len(events) + 1)):'
+KILLED   gateway.py 'if result.status is ProviderStatus.QUOTA_EXHAUSTED:'
+KILLED   gateway.py 'token.raise_if_cancelled()'
+KILLED   codex_cli.py "if marks.get('auth') and s.status is None:                   # stop on t"
+KILLED   codex_cli.py "if marks.get('quota') and s.status is None:"
+KILLED   codex_cli.py 'verified = all(type(usage.get(f)) is int and usage.get(f) >= 0 for f in '
+KILLED   codex_cli.py 'if typ not in KNOWN_EVENTS or (item is not None and item_type not in KNO'
+KILLED   codex_cli.py 'if s.invalid:'
+KILLED   codex_cli.py "if s.terminal == 'completed' and s.exit_code == 0:"
+KILLED   codex_cli.py 'if name in FORBIDDEN_FLAGS:'
+KILLED   codex_cli.py "problems += ['missing_required_flag' for f in REQUIRED_FLAGS if f not in"
+KILLED   codex_cli.py 'elif norm(home) == norm(default_home):'
+KILLED   codex_cli.py 'elif val not in ALLOWED_CONFIG[key]:'
+KILLED   codex_cli.py 'check_launch(argv, env, codex_home, self._default_home or default_codex_'
+KILLED   codex_cli.py 'if request.budget.paid_spend_allowed:'
+KILLED   codex_cli.py "if not m or '%s.%s' % m.group(1, 2) not in SUPPORTED_CLI:"
+KILLED   codex_cli.py "return tuple(argv + ['--', request.task])"
+KILLED   paths.py 'env = {k: v for k, v in os.environ.items() if k.upper() in allowed}'
+KILLED   paths.py 'if os.path.normcase(str(home)) == os.path.normcase(str(default_codex_hom'
+KILLED   provider.py 'if s is Support.UNKNOWN:'
+28/28 killed

@@ -66,6 +66,12 @@ class ImportRules(unittest.TestCase):
                                                    'mtac.communication', 'sqlite3', 'subprocess', 'git']
                                     if layer == 'shells' else []), [])
 
+    def test_providers_sit_behind_ports(self):                        # gateway adapters: no core/shell reach
+        self.assertTrue(any(layer_of(p) == 'providers' for p in modules()))
+        self.assertEqual(self.check(lambda layer: ['mtac.core', 'mtac.shells', 'mtac.infrastructure',
+                                                   'mtac.bootstrap', 'mtac.engines', 'sqlite3']
+                                    if layer == 'providers' else []), [])
+
     def test_infrastructure_depends_on_ports_not_core(self):        # adapters sit behind ports
         self.assertEqual(self.check(lambda layer: ['mtac.core', 'mtac.application', 'mtac.shells', 'mtac.engines',
                                                    'mtac.bootstrap'] if layer == 'infrastructure' else []), [])

@@ -11,7 +11,7 @@ from enum import Enum
 from types import MappingProxyType
 from typing import Protocol, runtime_checkable
 
-from mtac.domain.common import check_id, check_ref, check_text
+from mtac.domain.common import canonical_hash, check_id, check_ref, check_text
 from mtac.ports.engine import HealthStatus
 from mtac.ports.messages import ContractError, ErrorInfo, check_count, freeze_json
 
@@ -63,6 +63,12 @@ class ProviderDescriptor:
 
     def supports(self, capability):
         return self.capabilities[capability] is Support.SUPPORTED
+
+
+def capabilities_hash(descriptor):
+    """Canonical hash of the full capability map (a frozen run contract binds it; any change is detected)."""
+    return canonical_hash({c.value: s.value for c, s in sorted(descriptor.capabilities.items(),
+                                                                key=lambda kv: kv[0].value)})
 
 
 def require_capabilities(descriptor, needed):
@@ -219,9 +225,12 @@ class ProviderPort(Protocol):
 
     def health_check(self) -> HealthStatus: ...
 
-    def start(self, request: ProviderRequest) -> str: ...
+    def start(self, request: ProviderRequest, workspace) -> str: ...
 
     def events(self, session_id: str, after: int) -> tuple: ...
+
+    def wait(self, session_id: str, timeout_s: float) -> bool:
+        """True once the session has finished (result available)."""
 
     def cancel(self, session_id: str) -> None: ...
 

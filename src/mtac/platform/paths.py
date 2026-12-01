@@ -45,6 +45,7 @@ class Roots:
     logs_dir: Path
     temp_dir: Path
     workspace_root: Path  # untrusted project workspaces (separated by ACL/identity, ADR-007)
+    codex_home: Path = None   # MTAC-owned CODEX_HOME (ADR-007 / P01 T09); never the default ~/.codex
 
 
 def default_roots(workspace_root=None):
@@ -52,7 +53,33 @@ def default_roots(workspace_root=None):
     base = winfolders.known_folder() / APP_VENDOR / APP_NAME
     return Roots(app_dir=Path(__file__).resolve().parents[1], config_dir=base / 'config', data_dir=base / 'data',
                  cache_dir=base / 'cache', logs_dir=base / 'logs', temp_dir=base / 'tmp',
-                 workspace_root=Path(workspace_root) if workspace_root else base / 'workspaces')
+                 workspace_root=Path(workspace_root) if workspace_root else base / 'workspaces',
+                 codex_home=Path.home() / '.mtac' / 'codex-home')
+
+
+def default_codex_home():
+    """The provider's default home (~/.codex). MTAC never uses it: P01 T09 showed it is readable by the sandbox."""
+    return Path.home() / '.codex'
+
+
+# Environment passed to provider processes (P01 TP-T09-06 layer 1; layer 2 is Codex inherit="core").
+CHILD_ENV_ALLOW = ('SystemRoot', 'SystemDrive', 'windir', 'ComSpec', 'PATHEXT', 'PATH', 'TEMP', 'TMP',
+                   'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'HOMEDRIVE', 'HOMEPATH', 'USERNAME', 'USERDOMAIN',
+                   'COMPUTERNAME', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE', 'OS', 'ProgramData',
+                   'ALLUSERSPROFILE', 'PUBLIC', 'ProgramFiles', 'ProgramFiles(x86)', 'ProgramW6432',
+                   'CommonProgramFiles', 'CommonProgramFiles(x86)', 'CommonProgramW6432')
+
+
+def child_environment(overrides=None, allow=CHILD_ENV_ALLOW):
+    """Allowlisted copy of this process's environment for a child (case-insensitive on Windows), plus explicit
+    overrides. Nothing outside the allowlist is passed: no tokens, *_SECRET names or proxies by accident."""
+    allowed = {a.upper() for a in allow}
+    env = {k: v for k, v in os.environ.items() if k.upper() in allowed}
+    for k, v in (overrides or {}).items():
+        if not isinstance(k, str) or not isinstance(v, str):
+            raise PathError('invalid_environment', k)
+        env[k] = v
+    return env
 
 
 def _check_text(path, policy):
@@ -89,7 +116,8 @@ def _within(child, root):
 class PathManager:
     def __init__(self, roots: Roots, policy: PathPolicy = PathPolicy()):
         for name in Roots.__dataclass_fields__:
-            _check_text(getattr(roots, name), policy)
+            if getattr(roots, name) is not None:
+                _check_text(getattr(roots, name), policy)
         self._roots, self._policy = roots, policy
 
     # --- roots (contract names, §4.2) ---
@@ -123,6 +151,15 @@ class PathManager:
 
     def backup_dir(self):
         return self._roots.data_dir / 'backups'
+
+    def codex_home(self):
+        """MTAC-owned provider home; refused when unset or equal to the provider's default home."""
+        home = self._roots.codex_home
+        if home is None:
+            raise PathError('codex_home_not_configured')
+        if os.path.normcase(str(home)) == os.path.normcase(str(default_codex_home())):
+            raise PathError('default_codex_home_forbidden', home)
+        return home
 
     def workspace_dir(self, project_id):
         return self._roots.workspace_root / self._id(project_id, 'project_id')

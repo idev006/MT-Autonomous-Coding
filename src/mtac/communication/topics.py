@@ -172,6 +172,9 @@ CORE_TOPICS = (
         'required': ['manifest_kind', 'manifest_hash', 'changed', 'missing', 'extra', 'finding'],
         'properties': {'manifest_kind': {'enum': ['POLICY', 'ACCEPTANCE', 'SSOT']}, 'manifest_hash': _HEX64,
                        'changed': _REV, 'missing': _REV, 'extra': _REV, 'finding': _REF}}),
+    Topic('provider.quota_exhausted', MessageType.EVENT, 1, Role.GATEWAY, ('project_id', 'run_id'), True, {
+        'type': 'object', 'additionalProperties': False, 'required': ['provider_id', 'usage_status', 'reason'],
+        'properties': {'provider_id': _REF, 'usage_status': {'enum': ['EXHAUSTED']}, 'reason': _REF}}),
     Topic('gate.failed', MessageType.EVENT, 1, Role.POLICY_GOVERNOR, ('project_id', 'run_id'), True, {
         'type': 'object', 'additionalProperties': False, 'required': ['candidate_sha', 'policy_hash', 'reason'],
         'properties': {'candidate_sha': _SHA40, 'policy_hash': _HEX64, 'reason': _REF}}),
