@@ -1,18 +1,22 @@
-"""ARCH-01 subset for the domain layer (blueprint §3: 'Domain imports no Qt, provider, database or
+"""ARCH-01 subset for the domain and ports layers (blueprint §3: 'Domain imports no Qt, provider, database or
 filesystem adapters'). The domain may import only an allowlist of pure standard-library modules and
-mtac.domain itself, and must not read the clock, filesystem or environment (time is passed in)."""
+mtac.domain itself, and must not read the clock, filesystem or environment (time is passed in).
+Ports (P03) follow the same rule; they may also use `math` and `threading` (cancellation token) and import
+mtac.domain and mtac.ports only."""
 import ast
 import tempfile
 import unittest
 from pathlib import Path
 
 DOMAIN = Path(__file__).resolve().parents[2] / 'src' / 'mtac' / 'domain'
+PORTS = DOMAIN.parent / 'ports'
+PORTS_EXTRA = {'math', 'threading'}
 ALLOWED = {'dataclasses', 'enum', 'hashlib', 'json', 're', 'typing', 'datetime', 'types', 'collections',
            'functools', 'unicodedata', '__future__'}
 FORBIDDEN_CALLS = {'now', 'utcnow', 'today', 'time', 'open', 'monotonic', 'perf_counter', 'getenv', 'urandom'}
 
 
-def problems(path):
+def problems(path, extra=frozenset(), own=('mtac.domain',)):
     tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
     out = []
     for node in ast.walk(tree):
@@ -23,7 +27,7 @@ def problems(path):
         else:
             names = []
         for n in names:
-            if not (n.split('.')[0] in ALLOWED or n == 'mtac.domain' or n.startswith('mtac.domain.')):
+            if not (n.split('.')[0] in ALLOWED | extra or any(n == o or n.startswith(o + '.') for o in own)):
                 out.append(('import', n))
         if isinstance(node, ast.Call):
             f = node.func
@@ -39,6 +43,12 @@ class DomainPurity(unittest.TestCase):
 
     def test_domain_is_pure(self):
         bad = [(p.name, k, d) for p in sorted(DOMAIN.glob('*.py')) for k, d in problems(p)]
+        self.assertEqual(bad, [])
+
+    def test_ports_are_pure(self):
+        self.assertGreaterEqual(len(list(PORTS.glob('*.py'))), 4)
+        bad = [(p.name, k, d) for p in sorted(PORTS.glob('*.py'))
+               for k, d in problems(p, PORTS_EXTRA, ('mtac.domain', 'mtac.ports'))]
         self.assertEqual(bad, [])
 
     def test_checker_detects_violations(self):                    # negative control
