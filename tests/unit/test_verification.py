@@ -359,16 +359,18 @@ class ProtectedVerificationTests(unittest.TestCase):
     def test_concurrent_verifications_never_mix_candidates(self):
         _, bad = self.candidate({'booking.py': 'def book(free, room):\n    return free\n'})
         _, good = self.candidate({'booking.py': GOOD})
-        for _ in range(2):
+        for rnd in range(2):
             results = {}
-            threads = [threading.Thread(target=lambda c=c, k=k: results.__setitem__(k, self.verify(c)))
-                       for k, c in (('bad', bad), ('good', good))]
+            # each thread gets its own verification id: the helper's counter is not thread-safe, and a shared id
+            # is (correctly) refused as stage.verification_exists, which is not what this test is about
+            threads = [threading.Thread(target=lambda c=c, k=k: results.__setitem__(
+                k, self.verify(c, vid='ver-%s-%d' % (k, rnd)))) for k, c in (('bad', bad), ('good', good))]
             for t in threads:
                 t.start()
             for t in threads:
                 t.join(120)
             self.assertEqual((results['bad'].verdict.status, results['good'].verdict.status),
-                             (VS.FAILED, VS.PASSED))
+                             (VS.FAILED, VS.PASSED), {k: v.verdict for k, v in results.items()})
 
     def test_an_export_that_is_not_exactly_the_candidate_tree_is_refused(self):
         _, cand = self.candidate({'booking.py': GOOD})

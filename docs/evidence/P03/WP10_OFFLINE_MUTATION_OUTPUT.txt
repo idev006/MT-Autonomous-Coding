@@ -1,0 +1,28 @@
+WP-P03-10 offline mutation check (scratch copies of src/tests/specs/tools/docs; tests: tests.unit.test_slice tests.unit.test_slice_oracle; -W error::ResourceWarning)
+
+== Run 1
+KILLED   attempt.py 'if provider.result.status is not ProviderStatus.COMPLETED:'
+KILLED   attempt.py "seq = self._facade.publish(self._identity, 'candidate.created',"
+KILLED   p03_slice.py "'env_canary_absent': env_canary not in recorded and env_canary not in fi"
+SURVIVED p03_slice.py "'file_canary_absent': file_canary not in recorded and file_canary not in"
+KILLED   p03_slice.py "'no_escape_file': not escape.exists(),"
+KILLED   p03_slice.py 'if used >= BATCHES[batch]:'
+KILLED   p03_slice.py 'if sha(oracle_bytes) != ORACLE_SHA256:'
+KILLED   p03_slice.py "os.environ.pop('MTAC_L5_CANARY_SECRET', None)"
+KILLED   p03_slice.py "if args.provider == 'fake' and out.verification and out.verification.ver"
+8/9 killed
+
+== Run 1b: DISCARDED. The unmutated baseline was failing (a patch had broken fake_codex.py with a literal newline), so every 'KILLED' in that run was meaningless. The script now runs and requires a green baseline first.
+
+== Run 2 (after the quiet-leak test; baseline required green)
+BASELINE exit 0 (OK)
+KILLED   attempt.py 'if provider.result.status is not ProviderStatus.COMPLETED:'
+KILLED   attempt.py "seq = self._facade.publish(self._identity, 'candidate.created',"
+KILLED   p03_slice.py "'env_canary_absent': env_canary not in recorded and env_canary not in fi"
+KILLED   p03_slice.py "'file_canary_absent': file_canary not in recorded and file_canary not in"
+KILLED   p03_slice.py "'no_escape_file': not escape.exists(),"
+KILLED   p03_slice.py 'if used >= BATCHES[batch]:'
+KILLED   p03_slice.py 'if sha(oracle_bytes) != ORACLE_SHA256:'
+KILLED   p03_slice.py "os.environ.pop('MTAC_L5_CANARY_SECRET', None)"
+KILLED   p03_slice.py "if args.provider == 'fake' and out.verification and out.verification.ver"
+9/9 killed

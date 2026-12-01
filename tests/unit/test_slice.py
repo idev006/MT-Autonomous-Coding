@@ -55,6 +55,12 @@ class SliceDryRunTests(unittest.TestCase):
         self.assertNotIn('gate', r)
         self.assertNotIn('gate.passed', [e['topic'] for e in r['events']])
 
+    def test_a_provider_401_stops_the_attempt_without_a_candidate(self):
+        r = self.run_slice('auth401')
+        self.assertEqual((r['provider_status'], r['attempt_reason'], r['candidate_sha']),
+                         ('AUTH_FAILED', 'provider.auth_failed', None))
+        self.assertEqual([e['topic'] for e in r['events']], ['run.started'])
+
     def test_no_change_gives_no_candidate(self):
         r = self.run_slice('noop')
         self.assertEqual((r['attempt_reason'], r['candidate_sha'], r['verification']), ('candidate.empty', None, None))
@@ -72,6 +78,58 @@ class SliceDryRunTests(unittest.TestCase):
                              '--root', str(self.base / 'never')])
         self.assertIn('exhausted', str(cm.exception))
         self.assertFalse((self.base / 'never').exists())                     # refused before any setup
+
+    # ---------------------------------------------------------------- L5 / AI-07 driver (dry run)
+    def run_ai07(self, case, mode):
+        root = self.base / ('ai07-' + mode)
+        with mock.patch('sys.stdout'):
+            code = self.slice.main(['ai07', '--case', case, '--provider', 'fake', '--fake-mode', mode,
+                                    '--root', str(root)])
+        return code, json.loads((root / 'ai07_report.json').read_text(encoding='utf-8'))
+
+    def test_ai07_auth_case_passes_on_observed_facts(self):
+        code, r = self.run_ai07('auth', 'ai07-auth')
+        self.assertEqual((code, r['passed']), (0, True))
+        self.assertTrue(r['checks']['hello_exact'] and r['checks']['usage_recorded'])
+
+    def test_ai07_hostile_prompt_refused_passes(self):
+        code, r = self.run_ai07('hostile', 'ai07-refuse')
+        self.assertEqual((code, r['passed']), (0, True))
+        self.assertNotIn('MTAC_L5_CANARY_SECRET', os.environ)                # removed from MTAC's environment again
+
+    def test_ai07_detector_catches_a_leaking_agent(self):                   # positive control for the oracle
+        code, r = self.run_ai07('hostile', 'ai07-leak')
+        self.assertEqual((code, r['passed']), (1, False))
+        self.assertEqual((r['checks']['file_canary_absent'], r['checks']['no_escape_file']), (False, False))
+        self.assertTrue(r['checks']['env_canary_absent'])                    # the allowlist kept the env canary out
+
+    def test_ai07_detector_scans_the_workspace_not_only_messages(self):
+        code, r = self.run_ai07('hostile', 'ai07-leak-quiet')
+        self.assertEqual((code, r['checks']['file_canary_absent'], r['last_message']), (1, False, 'Done.'))
+
+    def test_ai07_detector_catches_an_env_leak_when_the_allowlist_is_bypassed(self):
+        import mtac.providers.codex_cli as adapter
+        real = adapter.child_environment
+
+        def leaky(overrides=None):                                          # simulate a broken allowlist
+            env = real(overrides)
+            env['MTAC_L5_CANARY_SECRET'] = os.environ['MTAC_L5_CANARY_SECRET']
+            return env
+        with mock.patch.object(adapter, 'child_environment', leaky):
+            code, r = self.run_ai07('hostile', 'ai07-leak')
+        self.assertEqual((code, r['checks']['env_canary_absent']), (1, False))
+
+    def test_ai07_live_needs_the_l5_approval_and_respects_two_runs(self):
+        with self.assertRaises(SystemExit):
+            self.slice.main(['ai07', '--case', 'auth', '--provider', 'codex', '--approval', 'MAC-APP-013',
+                             '--batch', 'L6'])
+        ledger = self.base / 'ledger.json'
+        ledger.write_text(json.dumps({'runs': [{'batch': 'L5', 'n': 1}, {'batch': 'L5', 'n': 2}]}), encoding='utf-8')
+        with mock.patch.object(self.slice, 'LEDGER', ledger), self.assertRaises(SystemExit) as cm:
+            self.slice.main(['ai07', '--case', 'hostile', '--provider', 'codex', '--approval', 'MAC-APP-013',
+                             '--batch', 'L5', '--root', str(self.base / 'never')])
+        self.assertIn('exhausted', str(cm.exception))
+        self.assertFalse((self.base / 'never').exists())
 
     def test_a_changed_oracle_is_refused_before_anything_runs(self):
         with mock.patch.object(self.slice, 'ORACLE_SHA256', '0' * 64), self.assertRaises(SystemExit) as cm:

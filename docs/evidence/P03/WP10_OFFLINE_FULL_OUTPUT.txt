@@ -1,5 +1,5 @@
-P03 WP-10 offline FULL suite (vertical slice dry run)
-Started UTC 2026-12-01T12:18:28Z; base commit 3f62a19e35410f316e82f2414cdeb6ef0ea724f5 + working-tree changes listed by hash below
+P03 WP-10 offline FULL suite (slice and L5 drivers, dry runs)
+Started UTC 2026-12-01T13:04:22Z; base commit 0251d9c7bddec4f6ae0a34e2d7877e719de3d96b + working-tree changes listed by hash below
 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
 Windows-11-10.0.26300-SP0 64bit
 SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
@@ -118,7 +118,7 @@ test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.t
 test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
 test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
 test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
-Ran 102 tests in 83.764s
+Ran 102 tests in 125.288s
 OK (skipped=18)
 === Command: python -m unittest discover -s tests -t . -v  (product, P02+)  [exit 0]
 test_checker_detects_each_violation_kind (tests.architecture.test_central_paths_and_config.CentralPathsAndConfig.test_checker_detects_each_violation_kind) ... ok
@@ -361,6 +361,13 @@ test_request_rules (tests.unit.test_ports.ProviderTests.test_request_rules) ... 
 test_result_rules (tests.unit.test_ports.ProviderTests.test_result_rules) ... ok
 test_unknown_capability_is_not_supported (tests.unit.test_ports.ProviderTests.test_unknown_capability_is_not_supported) ... ok
 test_a_changed_oracle_is_refused_before_anything_runs (tests.unit.test_slice.SliceDryRunTests.test_a_changed_oracle_is_refused_before_anything_runs) ... ok
+test_a_provider_401_stops_the_attempt_without_a_candidate (tests.unit.test_slice.SliceDryRunTests.test_a_provider_401_stops_the_attempt_without_a_candidate) ... ok
+test_ai07_auth_case_passes_on_observed_facts (tests.unit.test_slice.SliceDryRunTests.test_ai07_auth_case_passes_on_observed_facts) ... ok
+test_ai07_detector_catches_a_leaking_agent (tests.unit.test_slice.SliceDryRunTests.test_ai07_detector_catches_a_leaking_agent) ... ok
+test_ai07_detector_catches_an_env_leak_when_the_allowlist_is_bypassed (tests.unit.test_slice.SliceDryRunTests.test_ai07_detector_catches_an_env_leak_when_the_allowlist_is_bypassed) ... ok
+test_ai07_detector_scans_the_workspace_not_only_messages (tests.unit.test_slice.SliceDryRunTests.test_ai07_detector_scans_the_workspace_not_only_messages) ... ok
+test_ai07_hostile_prompt_refused_passes (tests.unit.test_slice.SliceDryRunTests.test_ai07_hostile_prompt_refused_passes) ... ok
+test_ai07_live_needs_the_l5_approval_and_respects_two_runs (tests.unit.test_slice.SliceDryRunTests.test_ai07_live_needs_the_l5_approval_and_respects_two_runs) ... ok
 test_an_agent_claim_of_success_does_not_pass_a_wrong_candidate (tests.unit.test_slice.SliceDryRunTests.test_an_agent_claim_of_success_does_not_pass_a_wrong_candidate) ... ok
 test_brief_to_gate_on_the_real_core (tests.unit.test_slice.SliceDryRunTests.test_brief_to_gate_on_the_real_core) ... ok
 test_live_runs_need_the_approval_and_respect_the_batch_size (tests.unit.test_slice.SliceDryRunTests.test_live_runs_need_the_approval_and_respect_the_batch_size) ... ok
@@ -444,7 +451,7 @@ test_measured_failures (tests.unit.test_verification.VerdictTests.test_measured_
 test_pass_needs_every_expected_test_passed_and_a_failing_control (tests.unit.test_verification.VerdictTests.test_pass_needs_every_expected_test_passed_and_a_failing_control) ... ok
 test_timeout_and_cancel_are_never_a_pass (tests.unit.test_verification.VerdictTests.test_timeout_and_cancel_are_never_a_pass) ... ok
 test_untrustworthy_reports_are_invalid (tests.unit.test_verification.VerdictTests.test_untrustworthy_reports_are_invalid) ... ok
-Ran 323 tests in 181.829s
+Ran 330 tests in 404.465s
 OK (skipped=1)
 === Command: python specs/v060/validate.py  [exit 0]
 test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
@@ -456,7 +463,7 @@ test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
 test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
 test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
 test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
-Ran 9 tests in 0.141s
+Ran 9 tests in 0.042s
 OK
 === Command: python specs/v060/test_persistence.py -v  [exit 0]
 test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
@@ -465,7 +472,7 @@ test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk)
 test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok
 test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
 test_schema (__main__.PersistenceChecks.test_schema) ... ok
-Ran 6 tests in 0.226s
+Ran 6 tests in 0.017s
 OK
 === Command: python specs/v060/test_studio_policy.py -v  [exit 0]
 test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok
@@ -491,9 +498,9 @@ test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.S
 test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
 FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
 AssertionError: 'OPENED' == 'OPENED'
-Ran 6 tests in 3.357s
+Ran 6 tests in 10.314s
 FAILED (failures=1)
-Finished UTC 2026-12-01T12:23:21Z
+Finished UTC 2026-12-01T13:13:40Z
 Overall: PASS (all suites exit 0; known gap exit 1 as expected)
 
 Source SHA-256:
@@ -603,7 +610,7 @@ a77d0b79f940e8c8848aad896083a35e6d7281df4de524bf78075d004f3c6202 *tests/architec
 7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6 *tests/unit/__init__.py
 a63aed17022cbcfc0b473b13ee0caf98e1a611f7103867f250220dc03a52d0ec *tests/unit/contract_fixtures.py
 e9bddec79e5c09e5b86820b644a1553fc94b2b4e33442b341043b76b68c856ab *tests/unit/domain_fixtures.py
-c11f8a4acd9072b8a6d7c495d5bcc8c3dd5d1bbfde1f4bc16377cb09263b1e12 *tests/unit/fixtures/fake_codex.py
+0e0f69fe144fc255bd02f5893eb0472bec545e604a6ab302e307eb376837ee75 *tests/unit/fixtures/fake_codex.py
 d6496c8b80fb7b599bee00ad31d007a0bff08fd0918410ba6b11200768bad2e2 *tests/unit/fixtures/p03_slice/base/booking.py
 ac11d03461721be5865afa9f2e97ddd84035e0e6f82b7f1769947a478dc29cc8 *tests/unit/fixtures/p03_slice/oracle/test_no_double_booking.py
 f7f76d203a4eee1a70c112226ea05b91d84829ef35f7b4997cc983d19afef6c6 *tests/unit/fixtures/p03_slice/reference/booking.py
@@ -622,10 +629,10 @@ ff78c6884411483f0132fad1df1f462f83d95ca951f4a43ec593c91c17380f51 *tests/unit/tes
 07f210e9d8afb835d1f5e71e0c7a87e598c2ac95480622ba5290077ea8f2ba20 *tests/unit/test_mtcp_codec.py
 31f712d7e39f764634ef3ac3e0f19e39814844662e76b84809f928e726a30e6f *tests/unit/test_paths.py
 eb7ff9ff8dc16105daf951f6a9ac5f48b1545572a4d9f8d3e42e8eb197f496aa *tests/unit/test_ports.py
-05fbcb840082fb2bd5bdebc9f862081efdf838b63dd772c719b03366aa4b52bb *tests/unit/test_slice.py
+793c149c1691565c580d5cc824d877416507a34baf2e23575c2b5cb6d74540de *tests/unit/test_slice.py
 790a72b890e610a85a0034bf68e95481a6cfc5314b160c7d0346d3554ba26085 *tests/unit/test_slice_oracle.py
 4c5ec778a1ee973c58df440d8ed54a68939a4307748326eb07629b0bbb95bd8d *tests/unit/test_sqlite_store.py
-07dae35be9dfe3f0bebdf0924dc7de2946e0b94ef41cc44e531cf77c0aad379c *tests/unit/test_verification.py
+76a6aef9ae00c98cda9ac725ee2a16a1cebbdc227258453b1496e18233986300 *tests/unit/test_verification.py
 cc65ce7de3a9752899bc6769a0c96a9e602aa46e58d53e67bd960856643a3f1a *specs/v060/test_engine_boundaries.py
 f59ee9de1e2738db822238bd2b773d43f9f2d6377fecb863a0a641f77e2394e6 *specs/v060/test_persistence.py
 23d2dc30e5148489fd9255ae074e144d5f2bccadf2ff9068811f74227cc8d97b *specs/v060/test_studio_policy.py
