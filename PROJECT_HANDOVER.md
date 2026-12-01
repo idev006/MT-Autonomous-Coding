@@ -156,3 +156,10 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - The intent of the synthetic brief is approved.
   - G02 now waits only on the PATH-02 bundle decision (carry to G12, or block).
 - **2026-12-01, MAC-APP-010:** the PATH-02 bundle part is carried to G12. The owner said "no need to use PyInstaller" (no spike now; this does not choose the P12 packaging tool). The packet now recommends G02 = PASS; the decision is the owner's.
+- **2026-12-01, MAC-APP-011:** no PyInstaller. `package.bat` builds `dist\MTAC-<version>-win64.zip`, which contains the source, `install.bat` and the bundled CPython 3.13.5, and is allowlisted and reproducible.
+  - **User install:** extract, then run `install.bat`.
+  - **Guides:** `docs/install/PACKAGING_TH.md` and `INSTALL_TH.md`.
+  - **Evidence:** `docs/evidence/P02/PACKAGE_EVIDENCE.md`. Candidate `ade6977`; FULL product 95/94/1 skip/0 fail.
+  - **Fixed:** the Thai-folder interpreter-probe crash.
+  - **Limits:** no end-user program yet (CLI at P03, UI at P10); clean machine, upgrade and uninstall at G12.
+  - **G02:** the owner's decision is still pending.

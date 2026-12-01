@@ -182,3 +182,6 @@ Branch phase/P02-discovery. pyproject (MIT, no runtime deps, wheel builds offlin
 
 ## P02 G02 packet — 2026-12-01
 WP-P02-01..05 and the developer setup workflow are complete on `phase/P02-discovery`. Added a composition-root fitness test (ARCH-R4-01 G02 part) and PATH-04 long-path confinement. FULL: product 91/90/1 skip/0 fail. The G02 decision packet is prepared. G02 is BLOCKED pending the owner's INT-T02 rubric review, intent approval and a PATH-02 bundle decision. No software release.
+
+## Packaging without PyInstaller — 2026-12-01
+MAC-APP-011: PyInstaller dropped. `package.bat` builds an allowlisted, reproducible zip with the bundled CPython 3.13.5 runtime; users extract it and run `install.bat` (verify, then setup). Thai install and packaging guides added. Fixed an interpreter-probe crash in Thai-named folders. FULL: product 95/94/1 skip/0 fail. No release; owner-supervised testing only until G12.
