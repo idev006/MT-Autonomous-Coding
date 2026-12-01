@@ -4,11 +4,14 @@
     doctor  read-only environment checks (never installs, never reads or stores credentials)
     test    QUICK product suite (offline)
     clean   remove only approved generated directories inside the repository
+    package build the end-user zip (source + bundled CPython 3.13.5 runtime, allowlist, SHA256SUMS; MAC-APP-011)
+    verify  check an extracted package against its SHA256SUMS.txt (install.bat runs this first)
 
 The batch files only locate an interpreter and forward arguments; every rule lives here (no duplicated
 business rules). This is a developer tool, not product code: end users get the packaged bundle (P12/G12).
 Exit codes: 0 ok, 2 usage, 10 no interpreter, 11 wrong interpreter, 20 venv, 30 dependencies, 31 source link,
-40 doctor FAIL, 50 tests failed, 60 clean refused.
+40 doctor FAIL, 50 tests failed, 60 clean refused, 70 package verification failed,
+80 package not bound to a clean commit, 81 forbidden or missing package input, 82 wrong bundled runtime.
 """
 import argparse
 import ctypes
@@ -37,6 +40,7 @@ CLEAN_NAMES = {'__pycache__', 'build', 'dist', '.pytest_cache'}
 CLEAN_SKIP = {'.git', '.venv', '.env'}
 CODEX_HOME = Path.home() / '.mtac' / 'codex-home'     # MTAC-owned Codex home (ADR-007 / P01 T02)
 MEMORY_RESERVE_MB = 1536                               # AES-009 / ConfigManager resources.memory_reserve_mb
+UTF8 = {'text': True, 'encoding': 'utf-8', 'errors': 'replace'}   # child probes print paths (Thai folders): -X utf8
 
 
 class Fail(Exception):
@@ -52,9 +56,9 @@ def say(status, text):
 def interpreter_ok(exe):
     """(ok, description) for a Python interpreter path, judged by running it."""
     try:
-        out = subprocess.run([str(exe), '-I', '-c', 'import sys,struct;print(sys.version_info[0],sys.version_info[1],'
-                              'sys.version_info[2],struct.calcsize("P")*8,sys.executable)'],
-                             capture_output=True, text=True, timeout=30)
+        out = subprocess.run([str(exe), '-I', '-X', 'utf8', '-c', 'import sys,struct;print(sys.version_info[0],'
+                              'sys.version_info[1],sys.version_info[2],struct.calcsize("P")*8,sys.executable)'],
+                             capture_output=True, timeout=30, **UTF8)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return False, 'cannot run (%s)' % type(exc).__name__
     if out.returncode != 0:
@@ -89,7 +93,8 @@ def ensure_venv(recreate):
             say('OK', '.venv present: ' + desc)
             return False
         if not recreate:
-            raise Fail(20, '.venv is unusable (%s). Re-run: setup.bat --recreate' % desc)
+            raise Fail(20, '.venv is unusable (%s). Re-run: install.bat --recreate '
+                           '(developers: setup.bat --recreate)' % desc)
         if not cfg.exists() or VENV.is_symlink() or os.path.realpath(VENV) != str(VENV):
             raise Fail(20, 'refusing to delete %s: not a plain venv directory' % VENV)
         say('INFO', 'removing .venv (--recreate)')
@@ -127,8 +132,8 @@ def link_source():
     site = VENV / 'Lib' / 'site-packages'
     pth = site / 'mtac-src.pth'
     pth.write_text(str(ROOT / 'src') + '\n', encoding='utf-8')
-    out = subprocess.run([str(VENV_PY), '-I', '-c', 'import mtac;print(mtac.__file__);print(mtac.__version__)'],
-                         capture_output=True, text=True)
+    out = subprocess.run([str(VENV_PY), '-I', '-X', 'utf8', '-c',
+                          'import mtac;print(mtac.__file__);print(mtac.__version__)'], capture_output=True, **UTF8)
     want = str(ROOT / 'src' / 'mtac' / '__init__.py')
     lines = out.stdout.strip().splitlines()
     if out.returncode != 0 or not lines or os.path.normcase(lines[0]) != os.path.normcase(want):
@@ -165,7 +170,8 @@ def cmd_setup(a):
     if not a.no_test:
         if run_child('test', []) != 0:
             raise Fail(50, 'QUICK tests failed')
-    say('OK', 'setup complete. Next: doctor.bat, test.bat, test-full.bat')
+    nxt = [b for b in ('doctor.bat', 'test.bat', 'test-full.bat') if (ROOT / b).exists()]   # package has doctor only
+    say('OK', 'setup complete. Next: ' + ', '.join(nxt))
     return 0
 
 
@@ -281,6 +287,106 @@ def cmd_clean(a, root=None):
     return 0
 
 
+# --- package / verify (MAC-APP-011: zip with bundled runtime, no PyInstaller) ------------------------
+PACKAGE_FILES = ['LICENSE', 'pyproject.toml', 'setup.bat', 'doctor.bat', 'install.bat', 'tools/dev.py']
+PACKAGE_DOCS = {'docs/install/INSTALL_TH.md': 'INSTALL_TH.md'}
+FORBIDDEN_PARTS = {'.git', '.venv', '.env', 'lab', 'tests', 'credentials', '__pycache__', 'codex-home'}
+FORBIDDEN_NAMES = {'auth.json', 'settings.toml', '.env', 'mtac-setup.json'}
+SUMS = 'SHA256SUMS.txt'
+
+
+def git_identity():
+    head = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], capture_output=True, text=True)
+    dirty = subprocess.run(['git', '-C', str(ROOT), 'status', '--porcelain', '--', 'src', 'tools', 'docs/install',
+                            *PACKAGE_FILES], capture_output=True, text=True)
+    if head.returncode or dirty.returncode:
+        raise Fail(80, 'git is required to bind the package to a commit')
+    when = subprocess.run(['git', '-C', str(ROOT), 'log', '-1', '--format=%ct'], capture_output=True, text=True)
+    return head.stdout.strip(), bool(dirty.stdout.strip()), int(when.stdout.strip())
+
+
+def package_plan(runtime):
+    """[(relative path inside the package, source path)] from an allowlist; never walks the repo root."""
+    plan = [(f, ROOT / f) for f in PACKAGE_FILES]
+    plan += [(dst, ROOT / src) for src, dst in PACKAGE_DOCS.items()]
+    for p in sorted((ROOT / 'src' / 'mtac').rglob('*')):
+        if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc':
+            plan.append((p.relative_to(ROOT).as_posix(), p))
+    for p in sorted(runtime.rglob('*')):
+        if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc':
+            plan.append(('runtime/python/' + p.relative_to(runtime).as_posix(), p))
+    for rel, src in plan:
+        parts = set(rel.split('/'))
+        if parts & FORBIDDEN_PARTS or rel.rsplit('/', 1)[-1] in FORBIDDEN_NAMES:
+            raise Fail(81, 'refusing to package a forbidden path: ' + rel)
+        if not src.is_file():
+            raise Fail(81, 'missing package input: ' + rel)
+    return plan
+
+
+def cmd_package(a):
+    import zipfile
+    import mtac
+    runtime = Path(a.runtime) if a.runtime else Path(sys.base_prefix)
+    ok, desc = interpreter_ok(runtime / 'python.exe')
+    if not ok or not (runtime / 'LICENSE.txt').is_file() or not (runtime / 'Lib' / 'venv').is_dir():
+        raise Fail(82, 'runtime must be a full CPython 3.13 x64 folder with LICENSE.txt and venv: ' + desc)
+    rt_version = desc.split()[1]
+    if rt_version != APPROVED_RUNTIME:
+        raise Fail(82, 'runtime is %s; the approved runtime is %s (ADR-024)' % (rt_version, APPROVED_RUNTIME))
+    commit, dirty, commit_time = git_identity()
+    if dirty and not a.allow_dirty:
+        raise Fail(80, 'uncommitted changes in packaged files; commit first (or --allow-dirty for a local test)')
+    name = 'MTAC-%s-win64' % mtac.__version__
+    plan = package_plan(runtime)
+    manifest = {
+        'name': name, 'version': mtac.__version__, 'commit': commit, 'dirty': dirty,
+        'runtime': {'version': rt_version, 'python_exe_sha256': sha256(runtime / 'python.exe')},
+        'profile': 'core', 'files': len(plan) + 1,
+        'note': 'Owner supervised testing only until G12 (MAC-APP-011). Install: run install.bat.',
+    }
+    entries = [(rel, src.read_bytes()) for rel, src in plan]
+    entries.append(('MANIFEST.json', json.dumps(manifest, indent=2).encode()))
+    sums = ''.join('%s *%s\n' % (hashlib.sha256(data).hexdigest(), rel) for rel, data in sorted(entries))
+    entries.append((SUMS, sums.encode()))
+    out = Path(a.out) if a.out else ROOT / 'dist'
+    out.mkdir(parents=True, exist_ok=True)
+    zpath = out / (name + '.zip')
+    stamp = datetime.fromtimestamp(commit_time, timezone.utc).timetuple()[:6]   # reproducible timestamps
+    tmp = zpath.with_suffix('.zip.tmp')
+    with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for rel, data in sorted(entries):
+            info = zipfile.ZipInfo('%s/%s' % (name, rel), date_time=stamp)
+            info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+            z.writestr(info, data)
+    os.replace(tmp, zpath)
+    digest = sha256(zpath)
+    (out / (name + '.zip.sha256')).write_text('%s *%s\n' % (digest, zpath.name), encoding='utf-8')
+    say('OK', 'package: %s (%d files, %.1f MB)' % (zpath, len(entries), zpath.stat().st_size / 1e6))
+    say('OK', 'zip SHA-256 %s; commit %s%s' % (digest, commit[:12], ' (DIRTY: local test only)' if dirty else ''))
+    return 0
+
+
+def cmd_verify(a, root=None):
+    """Check every file listed in SHA256SUMS.txt (run from an extracted package before install)."""
+    root = Path(root or ROOT)
+    sums = root / SUMS
+    if not sums.is_file():
+        raise Fail(70, '%s not found: this is not a packaged MTAC folder' % SUMS)
+    bad, count = [], 0
+    for line in sums.read_text(encoding='utf-8').splitlines():
+        digest, rel = line.split(' *', 1)
+        p = root / rel
+        count += 1
+        if not p.is_file() or sha256(p) != digest:
+            bad.append(rel)
+    if bad:
+        raise Fail(70, '%d of %d files missing or changed (first: %s). Download the zip again.'
+                   % (len(bad), count, bad[0]))
+    say('OK', 'package verified: %d files match %s' % (count, SUMS))
+    return 0
+
+
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):        # Thai/Unicode paths must never crash a piped console
         stream.reconfigure(errors='replace')
@@ -297,12 +403,18 @@ def main(argv=None):
     t.add_argument('rest', nargs=argparse.REMAINDER)
     c = sub.add_parser('clean')
     c.add_argument('--dry-run', action='store_true')
+    k = sub.add_parser('package')
+    k.add_argument('--runtime', help='CPython 3.13.5 x64 folder to bundle (default: this venv\'s base runtime)')
+    k.add_argument('--out', help='output folder (default: dist)')
+    k.add_argument('--allow-dirty', action='store_true', help='local test build from uncommitted files')
+    sub.add_parser('verify')
     try:
         a = p.parse_args(argv)
     except SystemExit as exc:
         return 2 if exc.code else 0
     try:
-        return {'setup': cmd_setup, 'doctor': cmd_doctor, 'test': cmd_test, 'clean': cmd_clean}[a.command](a)
+        return {'setup': cmd_setup, 'doctor': cmd_doctor, 'test': cmd_test, 'clean': cmd_clean,
+                'package': cmd_package, 'verify': cmd_verify}[a.command](a)
     except Fail as exc:
         say('FAIL', str(exc))
         return exc.code

@@ -25,4 +25,10 @@ It is safe to re-run. `--recreate` rebuilds a broken `.venv`. Exit codes are lis
 | `test-full.bat` | FULL offline regression with an evidence file (`--title`, `--out`) |
 | `clean.bat` | Removes only generated directories (`--dry-run` to preview). Never follows junctions or touches `.venv`, `.env` or `.git`. |
 
-These wrappers are for developers. End users get a packaged build that needs no Python installation (P12/G12).
+| `package.bat` | Builds `dist\MTAC-<version>-win64.zip` (plus `.zip.sha256`) from an allowlist: source, `install.bat`, and the bundled CPython 3.13.5 runtime. Refuses uncommitted changes. |
+
+**End users (MAC-APP-011, no PyInstaller):**
+- Send `dist\MTAC-<version>-win64.zip` and its `.zip.sha256`.
+- The user extracts the zip and runs `install.bat`. No Python install and no internet are needed.
+- Guides: `docs/install/PACKAGING_TH.md` (owner) and `docs/install/INSTALL_TH.md` (user, shipped in the zip).
+- Until G12 a package is for the owner's supervised testing only.

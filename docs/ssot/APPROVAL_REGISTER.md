@@ -97,3 +97,18 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - Source and wheel resolution stay as already tested.
 - **Interpretation note:** this is read as declining the PyInstaller smoke test **now**. It is not a decision about the P12 packaging tool. G01 T10 used PyInstaller as a spike; choosing the P12 tool remains a separate decision.
 - **Limits:** this does not decide G02 itself, a merge, a release or a deployment.
+
+## MAC-APP-011 — 2026-12-01 — no PyInstaller; end-user distribution is a zip
+- **Owner statement:** "โครงการนี้ไม่ใช้ PyInstaller มันเสียเวลา ในการตดตั้งคุณทำคุ่มือและบอกว่าผมต้อง zip อะไร ส่งให้ผู้ใช้นำไปติดตั้งบ้าง" ("this project does not use PyInstaller, it wastes time; for installation, make a manual and tell me what to zip and send to users").
+- **Recorded as:**
+  - **Supersedes ADR-013's packaging part** ("PyInstaller onedir"). The rest of ADR-013 still stands: PySide6 under LGPL-3.0 and the pinned Thai UI font.
+  - G01 T10's PyInstaller build stays as historical spike evidence only.
+  - The MAC-APP-010 interpretation note is resolved: PyInstaller is not used at all.
+- **Distribution, an ordinary engineering decision (delegated):**
+  - The zip contains the application source, the owner-approved CPython 3.13.5 x64 runtime (the NuGet package of ADR-024, redistributed under its PSF license), any pinned wheels and `install.bat`.
+  - The user extracts it and runs `install.bat`. The zip is built by `package.bat` from an allowlist, never by hand.
+  - This keeps blueprint §4.7/P12 "no Python development installation required for end user": the runtime is inside the zip, and installing needs no internet.
+- **Unchanged:**
+  - Git and Codex CLI remain external prerequisites.
+  - G12 still requires a clean-machine install, upgrade and uninstall test, SBOM and license notices, artifact checksums, and a code-signing decision before release.
+  - Sending a zip to users is a distribution. Until G12, a zip may be used only for the owner's own supervised testing (G01 and MAC-APP-007 constraints).

@@ -13,7 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WINDOWS = os.name == 'nt'
 WRAPPERS = {'doctor.bat': r'tools\dev.py" doctor', 'test.bat': r'tools\dev.py" test',
-            'clean.bat': r'tools\dev.py" clean', 'test-full.bat': r'lab\p01\tools\run_suite.py"'}
+            'clean.bat': r'tools\dev.py" clean', 'test-full.bat': r'lab\p01\tools\run_suite.py"',
+            'package.bat': r'tools\dev.py" package'}
 STUB = ('import json, sys\nfrom pathlib import Path\n'
         'Path(__file__).with_name("argv.json").write_text(json.dumps(sys.argv[1:]), encoding="utf-8")\n'
         'codes = [a for a in sys.argv[1:] if a.startswith("exit=")]\n'
@@ -38,7 +39,8 @@ def cmd(bat, *args, cwd=None):
 @unittest.skipUnless(WINDOWS, 'Windows wrappers (ADR-026)')
 class WrapperTextTests(unittest.TestCase):
     def test_wrappers_follow_the_template(self):
-        for name, target in list(WRAPPERS.items()) + [('setup.bat', r'tools\dev.py" setup')]:
+        for name, target in list(WRAPPERS.items()) + [('setup.bat', r'tools\dev.py" setup'),
+                                                      ('install.bat', r'tools\dev.py" setup')]:
             with self.subTest(name=name):
                 raw = (ROOT / name).read_bytes()
                 self.assertNotIn(b'\n', raw.replace(b'\r\n', b''), 'CRLF line endings')
@@ -49,7 +51,11 @@ class WrapperTextTests(unittest.TestCase):
                 self.assertIn(' -I ', text)                                 # isolated interpreter
                 for logic in ('pip ', 'rmdir', 'rd /', 'del ', 'mklink', 'python -m venv'):
                     self.assertNotIn(logic, text.lower(), 'no business rules in batch: ' + logic)
-                if name != 'setup.bat':
+                if name == 'install.bat':                                   # bundled runtime, verify first
+                    self.assertIn(r'"runtime\python\python.exe" -I "%~dp0tools\dev.py" verify', text)
+                    self.assertLess(text.index('" verify'), text.index('" setup'))
+                    self.assertIn('--profile core --no-test', text)
+                elif name != 'setup.bat':
                     self.assertIn(r'".venv\Scripts\python.exe"', text)
 
 
@@ -120,6 +126,18 @@ class SetupSafetyTests(unittest.TestCase):                                    # 
         self.assertEqual(dev.main(['setup', '--bogus']), 2)
         self.assertEqual(dev.main(['nothing']), 2)
 
+    def test_interpreter_probe_in_thai_folder(self):                   # found by the package install run
+        if sys.prefix == sys.base_prefix:
+            self.skipTest('needs to run inside a venv (copies its launcher)')
+        tmp = Path(tempfile.mkdtemp(prefix='mtac py ผู้ใช้ ทดสอบ '))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        (tmp / 'v' / 'Scripts').mkdir(parents=True)
+        shutil.copy2(sys.executable, tmp / 'v' / 'Scripts' / 'python.exe')
+        shutil.copy2(Path(sys.prefix) / 'pyvenv.cfg', tmp / 'v' / 'pyvenv.cfg')
+        ok, desc = load_dev().interpreter_ok(tmp / 'v' / 'Scripts' / 'python.exe')
+        self.assertEqual(ok, sys.version_info[:2] == (3, 13), desc)
+        self.assertIn('ผู้ใช้ ทดสอบ', desc)
+
     def test_interpreter_probe(self):
         dev = load_dev()
         self.assertEqual(dev.interpreter_ok(r'C:\no\such\python.exe')[0], False)
@@ -165,6 +183,60 @@ class CleanTests(unittest.TestCase):                                          # 
             self.assertTrue((self.repo / kept).exists(), kept)
         self.assertTrue((self.outside / '__pycache__').exists())
         self.assertEqual((self.outside / 'precious.txt').read_text(encoding='utf-8'), 'outside')
+
+
+@unittest.skipUnless(WINDOWS, 'Windows package (ADR-026, MAC-APP-011)')
+class PackageTests(unittest.TestCase):
+    def setUp(self):
+        self.dev = load_dev()
+
+    def test_plan_is_allowlisted_and_complete(self):
+        runtime = Path(sys.base_prefix)
+        if not (runtime / 'LICENSE.txt').is_file():
+            self.skipTest('base runtime is not a full CPython folder')
+        rels = [rel for rel, _ in self.dev.package_plan(runtime)]
+        self.assertEqual(len(rels), len(set(rels)))
+        for need in ('install.bat', 'setup.bat', 'doctor.bat', 'tools/dev.py', 'src/mtac/__init__.py',
+                     'INSTALL_TH.md', 'LICENSE', 'runtime/python/python.exe', 'runtime/python/LICENSE.txt',
+                     'runtime/python/Lib/venv/__init__.py'):
+            self.assertIn(need, rels)
+        top = ('install.bat', 'setup.bat', 'doctor.bat', 'tools/dev.py', 'INSTALL_TH.md', 'LICENSE', 'pyproject.toml')
+        for rel in rels:
+            self.assertFalse(set(rel.split('/')) & {'.git', '.venv', '.env', 'lab', 'tests', 'docs', '__pycache__'},
+                             rel)
+            self.assertTrue(rel.startswith(('runtime/python/', 'src/mtac/')) or rel in top, rel)
+
+    def test_forbidden_input_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            rt = Path(d) / 'rt'
+            (rt / '.env').mkdir(parents=True)
+            (rt / '.env' / 'x.txt').write_text('x', encoding='utf-8')
+            with self.assertRaises(self.dev.Fail) as cm:
+                self.dev.package_plan(rt)
+            self.assertEqual(cm.exception.code, 81)
+
+    def test_verify_detects_missing_and_changed_files(self):
+        import hashlib
+        with tempfile.TemporaryDirectory(prefix='mtac verify ทดสอบ ') as d:
+            root = Path(d)
+            (root / 'src').mkdir()
+            files = {'a.txt': b'alpha', 'src/b.py': b'print(1)\n'}
+            for rel, data in files.items():
+                (root / rel).write_bytes(data)
+            (root / 'SHA256SUMS.txt').write_text(''.join('%s *%s\n' % (hashlib.sha256(v).hexdigest(), k)
+                                                         for k, v in files.items()), encoding='utf-8')
+            self.assertEqual(self.dev.cmd_verify(None, root=root), 0)
+            (root / 'src' / 'b.py').write_bytes(b'print(2)\n')                # changed
+            with self.assertRaises(self.dev.Fail) as cm:
+                self.dev.cmd_verify(None, root=root)
+            self.assertEqual(cm.exception.code, 70)
+            (root / 'src' / 'b.py').write_bytes(b'print(1)\n')
+            (root / 'a.txt').unlink()                                         # missing
+            with self.assertRaises(self.dev.Fail):
+                self.dev.cmd_verify(None, root=root)
+            (root / 'SHA256SUMS.txt').unlink()                                # not a package
+            with self.assertRaises(self.dev.Fail):
+                self.dev.cmd_verify(None, root=root)
 
 
 if __name__ == '__main__':
