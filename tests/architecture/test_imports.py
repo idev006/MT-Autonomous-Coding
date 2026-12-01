@@ -55,7 +55,7 @@ class ImportRules(unittest.TestCase):
         self.assertEqual(self.check(lambda layer: [] if layer == 'shells' else ['PySide6', 'shiboken6']), [])
 
     def test_inner_layers_free_of_infrastructure(self):
-        inner = {'domain', 'ports', 'core'}
+        inner = {'domain', 'ports', 'communication', 'core'}
         self.assertEqual(self.check(lambda layer: ['sqlite3', 'PySide6', 'mtac.providers', 'mtac.infrastructure',
                                                    'mtac.engines', 'mtac.shells'] if layer in inner else []), [])
 

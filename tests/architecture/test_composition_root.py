@@ -22,7 +22,7 @@ SRC = REPO / 'src' / 'mtac'
 MANAGERS = {'PathManager', 'ConfigManager'}
 ROOT_FACTORIES = MANAGERS | {'build_platform', 'default_roots', 'known_folder'}
 COMPOSITION_ROOT = 'mtac.bootstrap'
-INNER = ('mtac.domain', 'mtac.ports', 'mtac.core')
+INNER = ('mtac.domain', 'mtac.ports', 'mtac.communication', 'mtac.core')
 INNER_FORBIDDEN = ('PySide6', 'shiboken6', 'sqlite3', 'mtac.providers', 'mtac.engines', 'mtac.infrastructure',
                    'mtac.shells', 'mtac.platform', 'mtac.application', 'mtac.bootstrap')
 

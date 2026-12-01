@@ -11,6 +11,8 @@ from pathlib import Path
 DOMAIN = Path(__file__).resolve().parents[2] / 'src' / 'mtac' / 'domain'
 PORTS = DOMAIN.parent / 'ports'
 PORTS_EXTRA = {'math', 'threading'}
+COMMUNICATION = DOMAIN.parent / 'communication'
+COMMUNICATION_EXTRA = {'math', 'struct'}
 ALLOWED = {'dataclasses', 'enum', 'hashlib', 'json', 're', 'typing', 'datetime', 'types', 'collections',
            'functools', 'unicodedata', '__future__'}
 FORBIDDEN_CALLS = {'now', 'utcnow', 'today', 'time', 'open', 'monotonic', 'perf_counter', 'getenv', 'urandom'}
@@ -49,6 +51,12 @@ class DomainPurity(unittest.TestCase):
         self.assertGreaterEqual(len(list(PORTS.glob('*.py'))), 4)
         bad = [(p.name, k, d) for p in sorted(PORTS.glob('*.py'))
                for k, d in problems(p, PORTS_EXTRA, ('mtac.domain', 'mtac.ports'))]
+        self.assertEqual(bad, [])
+
+    def test_communication_is_pure(self):                        # bytes in, typed objects out; no I/O
+        self.assertGreaterEqual(len(list(COMMUNICATION.glob('*.py'))), 3)
+        bad = [(p.name, k, d) for p in sorted(COMMUNICATION.glob('*.py'))
+               for k, d in problems(p, COMMUNICATION_EXTRA, ('mtac.domain', 'mtac.ports', 'mtac.communication'))]
         self.assertEqual(bad, [])
 
     def test_checker_detects_violations(self):                    # negative control

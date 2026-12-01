@@ -1,0 +1,23 @@
+KILLED   codec.py "raise ContractError('duplicate_key', 'frame')"
+KILLED   codec.py 'def _no_constants(name):'
+KILLED   codec.py 'if _nesting_depth(text) > MAX_DEPTH + 1:'
+KILLED   codec.py 'if length > self._max:'
+KILLED   codec.py 'if length == 0:'
+KILLED   codec.py 'if self._buf or self._need is not None:'
+KILLED   codec.py "if text.startswith('\ufeff'):"
+KILLED   codec.py 'if keys - set(ENVELOPE_FIELDS):'
+KILLED   codec.py "if obj['protocol_version'] != negotiated_version:"
+KILLED   codec.py 'if not common:'
+KILLED   codec.py 'if topic.message_type is not mtype:'
+KILLED   codec.py "if obj['schema_version'] != topic.schema_version:"
+KILLED   codec.py 'if scope in topic.required_scope and obj[scope] is None:'
+KILLED   codec.py 'if durable != topic.durable:'
+KILLED   codec.py '    except DomainError as exc:'
+KILLED   codec.py '    decode_envelope(obj, registry, version)'
+KILLED   topics.py '            if extra:'
+KILLED   topics.py '        return type(value) is int                       # bool is not '
+KILLED   topics.py "if 'pattern' in schema and not re.search(schema['pattern'], value):"
+KILLED   topics.py "raise ContractError('unknown_topic', 'topic')"
+KILLED   topics.py 'if unknown:'
+KILLED   topics.py 'if not isinstance(self.authority, Role) or self.authority is Role.AGEN'
+22/22 killed
