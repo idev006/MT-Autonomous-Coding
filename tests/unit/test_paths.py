@@ -25,6 +25,15 @@ def junction(link, target):
         raise OSError(r.stdout + r.stderr)
 
 
+def long_paths_enabled():
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\FileSystem') as k:
+            return winreg.QueryValueEx(k, 'LongPathsEnabled')[0] == 1
+    except OSError:
+        return False
+
+
 def make_roots(base):
     return Roots(app_dir=ROOT / 'src' / 'mtac', config_dir=base / 'config', data_dir=base / 'data',
                  cache_dir=base / 'cache', logs_dir=base / 'logs', temp_dir=base / 'tmp',
@@ -138,6 +147,28 @@ class PathManagerTests(unittest.TestCase):
             with racy.open_confined(target, ws):
                 pass
         self.assertEqual(cm.exception.reason, 'handle_outside_root')
+
+    def test_long_path_confinement(self):                                # PATH-04 long path (> MAX_PATH 260)
+        ws = self.pm.workspace_dir('long-path')
+        deep = ws.joinpath(*['segment-ทดสอบ-%02d-%s' % (i, 'x' * 20) for i in range(10)])
+        target = deep / 'file.txt'
+        self.assertGreater(len(str(target)), 300)
+        if not long_paths_enabled():
+            self.skipTest('LongPathsEnabled=0 on this host; long-path behaviour NOT_RUN here')
+        self.assertEqual(self.pm.validate_path(target, ws), target)       # validated, not \\?\-prefixed
+        deep.mkdir(parents=True)
+        target.write_text('long', encoding='utf-8')
+        with self.pm.open_confined(target, ws) as f:                      # handle final path also > 260
+            self.assertEqual(f.read(), b'long')
+        outside = Path(tempfile.mkdtemp(prefix='mtac-outside '))
+        self.addCleanup(shutil.rmtree, outside, True)
+        (outside / 'secret.txt').write_text('x', encoding='utf-8')
+        junction(deep / 'link', outside)                                  # escape hidden deep in a long path
+        self.addCleanup(os.rmdir, deep / 'link')
+        self.assertEqual(self.reason(self.pm.validate_path, deep / 'link' / 'secret.txt', ws), 'reparse_point')
+        self.assertEqual(self.reason(self.pm.validate_path, deep / '..' / '..' / 'x', ws), 'traversal')
+        self.assertEqual(self.reason(self.pm.validate_path, Path('\\\\?\\' + str(target)), ws),
+                         'device_or_extended_path')                       # callers never pass \\?\ forms
 
     def test_ensure_directories_and_denied_parent(self):                # PATH-03
         for d in self.pm.ensure_directories():

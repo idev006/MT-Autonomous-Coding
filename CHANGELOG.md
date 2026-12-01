@@ -179,3 +179,6 @@ Owner decision on candidate 5a0f05f; receipt docs/handover/G01_RECEIPT.md; const
 
 ## P02 WP-01/02 - package bootstrap and PathManager - 2026-11-30
 Branch phase/P02-discovery. pyproject (MIT, no runtime deps, wheel builds offline), architecture import tests, PathManager with Windows known-folder bootstrap, lexical/reparse/junction/TOCTOU-handle checks; device-name project IDs rejected (found and fixed). Product suite 16/15/1 skip; FULL green. Hooks watch src/tests.
+
+## P02 G02 packet — 2026-12-01
+WP-P02-01..05 and the developer setup workflow are complete on `phase/P02-discovery`. Added a composition-root fitness test (ARCH-R4-01 G02 part) and PATH-04 long-path confinement. FULL: product 91/90/1 skip/0 fail. The G02 decision packet is prepared. G02 is BLOCKED pending the owner's INT-T02 rubric review, intent approval and a PATH-02 bundle decision. No software release.

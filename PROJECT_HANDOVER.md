@@ -135,3 +135,15 @@ Owner decided G01 = PASS on candidate 5a0f05f (receipt docs/handover/G01_RECEIPT
 
 ## Update 2026-11-30 - P02 started (phase/P02-discovery)
 WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and WP-P02-02 PathManager (mtac.platform.paths; PATH-01/03/04/05 PASS, PATH-02/06 partial, symlink variant skipped) done. Product suite 16 run / 15 pass / 1 skip. Plan: docs/roadmap/P02_PLAN.md; evidence: docs/evidence/P02/. Next: WP-P02-03 ConfigManager.
+
+## Update 2026-12-01 - P02 work packages complete; G02 packet ready (phase/P02-discovery)
+- **Done:** WP-P02-03 ConfigManager (commit 23e4504), WP-P02-05 domain (14aa310) and the developer setup workflow (b103763).
+- **WP-P02-04 composition root:** done. Fitness rules: acyclic graph, no relative imports, managers built only in `mtac.bootstrap`, no module-level state, transitive inner-layer closure.
+- **PATH-04:** long-path confinement test added.
+- **FULL** (`docs/evidence/P02/G02_FULL_OUTPUT.txt`): product 91 run / 90 pass / 1 skip / 0 fail; lab 102 run / 18 skip / 0 fail; specs 24/24.
+- **Packet:** `docs/handover/G02_DECISION_PACKET.md`.
+- **G02 status:** BLOCKED on owner input:
+  1. the INT-T02 human rubric (`docs/evidence/P02/INT_T02_REVIEW_SHEET.md`);
+  2. approval of the intent;
+  3. a decision on PATH-02 bundle resolution: carry it to G12, or block.
+- No merge to `main`; G01 constraints carried forward.
