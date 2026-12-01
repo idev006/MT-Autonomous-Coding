@@ -141,12 +141,18 @@ class GitCandidates:
         if dest.exists() and any(dest.iterdir()):
             raise ContractError('export_not_empty', 'dest')
         dest.mkdir(parents=True, exist_ok=True)
-        index = self._index(candidate.project_id, 'export-' + dest.name)
+        # one index per verification area (its folder name is the unique verification id): concurrent exports in
+        # one project never share an index, so one candidate's files can never land in another's export
+        index = self._index(candidate.project_id, 'export-' + dest.parent.name)
+        if index.exists():
+            raise ContractError('export_index_in_use', 'dest')
         index.parent.mkdir(parents=True, exist_ok=True)
         bare = self._bare(candidate.project_id)
         try:
             self._git(['read-tree', candidate.commit], git_dir=bare, work_tree=dest, index=index)
             self._git(['checkout-index', '--all', '--force'], git_dir=bare, work_tree=dest, index=index)
+            if self._git(['write-tree'], git_dir=bare, index=index) != candidate.tree:
+                raise ContractError('export_tree_mismatch', 'dest')            # exactly this tree was written
         finally:
             index.unlink(missing_ok=True)
 

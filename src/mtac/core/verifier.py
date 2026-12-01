@@ -14,8 +14,14 @@ failing closed:
 4. **Run.** The collector runs under a contained process tree with a deadline and cancellation (OraclePort).
 5. **Protected suite and candidate after.** The suite is re-checked and the candidate ref re-verified, so
    tampering during the run invalidates the result.
+   The staged oracle copy that actually ran is re-checked too (in-process code could rewrite a test module that
+   discovery had not imported yet).
 6. **Verdict** (mtac.domain.verification) from the observations only: the report bytes, the OS exit code and the
    expected set. Stdout is hashed, never read.
+
+Once `test.started` is published, a `test.completed` follows on every path, including exceptions from the run
+or the checks after it (INVALID `run.<reason>`), so a failed re-verification can never leave an earlier PASS of
+the same candidate as the latest result.
 
 Every decision after the inputs are known is published as a durable `test.completed` event under the verifier
 identity: PASSED, FAILED, INVALID, TIMEOUT or CANCELLED, with counts and hashes. That event is the evidence the
@@ -54,7 +60,10 @@ class TrustedVerifier:
                        reported=c.reported, passed=c.passed, failed=c.failed, errors=c.errors, skipped=c.skipped,
                        other=c.other, report_sha256=hashlib.sha256(report).hexdigest() if report is not None else None,
                        output_sha256=obs.output_sha256 if obs is not None else None,
-                       collector_sha256=obs.collector_sha256 if obs is not None else None)
+                       collector_sha256=obs.collector_sha256 if obs is not None else None,
+                       environment_sha256=obs.environment_sha256 if obs is not None else None,
+                       python_version=obs.environment['python_version'] if obs is not None else None,
+                       platform=obs.environment['platform'][:128] if obs is not None else None)
         seq = self._facade.publish(self._identity, 'test.completed', ctx['_project'], ctx['_run'], payload,
                                    correlation_id)
         return VerificationOutcome(ctx['verification_id'], verdict, seq, obs)
@@ -90,6 +99,8 @@ class TrustedVerifier:
             staged = self._oracle.stage(candidate, oracle_root, oracle_base, verification_id)
         except ContractError as exc:
             return self._invalid(ctx, 'stage.' + exc.reason.replace('.', '_'), correlation_id)
+        except OSError as exc:
+            return self._invalid(ctx, 'stage.os_error_' + type(exc).__name__, correlation_id)
         copied = {rel: hashlib.sha256(data).hexdigest() for rel, data in staged.sources.items()}
         if not compare(manifest, copied).ok:
             return self._invalid(ctx, 'suite.tampered', correlation_id)
@@ -100,14 +111,24 @@ class TrustedVerifier:
         self._facade.publish(self._identity, 'test.started', project_id, run_id,
                              {**{k: v for k, v in ctx.items() if not k.startswith('_')}, 'expected': len(expected)},
                              correlation_id)
-        nonce = self._new_nonce()
-        obs = self._oracle.run(staged, nonce, deadline_s, token)
-        after = self._integrity.verify(project_id, ManifestKind.ACCEPTANCE, oracle_root, oracle_base, correlation_id)
-        if not after.ok:
-            return self._complete(ctx, Verdict(VerificationStatus.INVALID, 'suite.tampered_during_run',
-                                               Counts(expected=len(expected))), correlation_id, obs)
-        if not self._vcs.verify(candidate):
-            return self._complete(ctx, Verdict(VerificationStatus.INVALID, 'candidate.changed_during_run',
-                                               Counts(expected=len(expected))), correlation_id, obs)
-        verdict = evaluate(expected, nonce, obs.report, obs.exit_code, obs.timed_out, obs.cancelled)
+        # From here on a result is ALWAYS published: a run that started and ended without test.completed would
+        # leave an earlier PASS of the same candidate as the latest result (the governor uses the latest).
+        nonce, obs = self._new_nonce(), None
+        try:
+            obs = self._oracle.run(staged, nonce, deadline_s, token)
+            for root, base, reason in ((oracle_root, oracle_base, 'suite.tampered_during_run'),
+                                       (staged.oracle_dir, staged.root, 'suite.copy_tampered_during_run')):
+                if not self._integrity.verify(project_id, ManifestKind.ACCEPTANCE, root, base, correlation_id).ok:
+                    return self._complete(ctx, Verdict(VerificationStatus.INVALID, reason,
+                                                       Counts(expected=len(expected))), correlation_id, obs)
+            if not self._vcs.verify(candidate):
+                return self._complete(ctx, Verdict(VerificationStatus.INVALID, 'candidate.changed_during_run',
+                                                   Counts(expected=len(expected))), correlation_id, obs)
+            verdict = evaluate(expected, nonce, obs.report, obs.exit_code, obs.timed_out, obs.cancelled)
+        except ContractError as exc:
+            verdict = Verdict(VerificationStatus.INVALID, 'run.' + exc.reason.replace('.', '_'),
+                              Counts(expected=len(expected)))
+        except (OSError, DomainError) as exc:
+            verdict = Verdict(VerificationStatus.INVALID, 'run.error_' + type(exc).__name__,
+                              Counts(expected=len(expected)))
         return self._complete(ctx, verdict, correlation_id, obs)

@@ -19,6 +19,7 @@ from mtac.domain.common import DomainError
 REPORT_SCHEMA = 'mtac-oracle-report-v1'
 CONTROL_MODULE = 'mtac_control'
 OUTCOMES = ('passed', 'failed', 'error', 'skipped', 'expected_failure', 'unexpected_success')
+FIXTURE = 'mtac_fixture.'      # class/module fixture results recorded by the collector
 LOADER = 'unittest.loader.'       # module-level results: _FailedTest (import error), ModuleSkipped
 NONCE = re.compile(r'^[0-9a-f]{32}$')
 _IDENT = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
@@ -53,6 +54,18 @@ def _is_testcase_base(node):
         (isinstance(node, ast.Attribute) and node.attr == 'TestCase')
 
 
+def _yields(fn):
+    """True when the function body itself (not a nested function, lambda or class) contains yield."""
+    todo = list(fn.body)
+    while todo:
+        node = todo.pop()
+        if isinstance(node, (ast.Yield, ast.YieldFrom)):
+            return True
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+            todo.extend(ast.iter_child_nodes(node))
+    return False
+
+
 def _tests_of_module(module, source):
     try:
         tree = ast.parse(source.decode('utf-8'), filename=module)
@@ -79,6 +92,10 @@ def _tests_of_module(module, source):
                 raise DomainError('suite_base_unsupported', module)     # cannot know its tests statically
         for item in node.body:
             if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and item.name.startswith('test'):
+                # unittest never runs the body of an async or generator test method on a plain TestCase (it
+                # returns a coroutine/generator and is counted as a success): such a test can never fail
+                if isinstance(item, ast.AsyncFunctionDef) or _yields(item):
+                    raise DomainError('suite_test_unsupported', module)
                 names.add(item.name)
         memo[name] = (is_case, frozenset(names))
         return memo[name]
@@ -185,6 +202,10 @@ def evaluate(expected, nonce, report, exit_code, timed_out=False, cancelled=Fals
     if type(exit_code) is not int or (exit_code == 0) != collector_ok:
         return Verdict(VerificationStatus.INVALID, 'exit.inconsistent', counts)
     all_passed = set(observed) == expected and collector_ok
+    if any(k.startswith(FIXTURE) for k in observed):  # setUpClass/setUpModule/tearDown*: measured, not a pass
+        skipped_only = all(v == 'skipped' for k, v in observed.items() if k.startswith(FIXTURE))
+        return Verdict(VerificationStatus.FAILED, 'tests.skipped' if skipped_only else 'tests.fixture_error',
+                       counts)
     loader = [v for k, v in observed.items() if k.startswith(LOADER)]
     if loader:                                         # a test module did not load: measured, and not a pass
         return Verdict(VerificationStatus.FAILED,

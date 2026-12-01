@@ -1,5 +1,5 @@
-P03 WP-09 FULL suite (protected verification)
-Started UTC 2026-12-01T10:30:57Z; base commit d8e99825a401a1b2eae0c5b728c5c3b77f5f7822 + working-tree changes listed by hash below
+P03 WP-09 FULL suite (protected verification, after AI-team review fixes)
+Started UTC 2026-12-01T11:07:53Z; base commit 21a080b2ee2bdf0d010e22e20c121b077494956d + working-tree changes listed by hash below
 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
 Windows-11-10.0.26300-SP0 64bit
 SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
@@ -118,7 +118,7 @@ test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.t
 test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
 test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
 test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
-Ran 102 tests in 79.011s
+Ran 102 tests in 83.218s
 OK (skipped=18)
 === Command: python -m unittest discover -s tests -t . -v  (product, P02+)  [exit 0]
 test_checker_detects_each_violation_kind (tests.architecture.test_central_paths_and_config.CentralPathsAndConfig.test_checker_detects_each_violation_kind) ... ok
@@ -395,9 +395,14 @@ test_reads_cannot_write (tests.unit.test_sqlite_store.SQLiteStoreContract.test_r
 test_receipts_are_write_once (tests.unit.test_sqlite_store.SQLiteStoreContract.test_receipts_are_write_once) ... ok
 test_run_writes_are_revisioned_and_contract_is_immutable (tests.unit.test_sqlite_store.SQLiteStoreContract.test_run_writes_are_revisioned_and_contract_is_immutable) ... ok
 test_transaction_commits_all_or_nothing (tests.unit.test_sqlite_store.SQLiteStoreContract.test_transaction_commits_all_or_nothing) ... ok
+test_a_plain_passing_suite_passes (tests.unit.test_verification.CollectorTests.test_a_plain_passing_suite_passes) ... ok
+test_a_skipped_subtest_is_not_a_pass (tests.unit.test_verification.CollectorTests.test_a_skipped_subtest_is_not_a_pass) ... ok
+test_a_test_returning_a_value_is_an_error (tests.unit.test_verification.CollectorTests.test_a_test_returning_a_value_is_an_error) ... ok
+test_class_fixture_errors_are_measured_failures (tests.unit.test_verification.CollectorTests.test_class_fixture_errors_are_measured_failures) ... ok
 test_tests_come_from_the_protected_sources_statically (tests.unit.test_verification.ExpectedSetTests.test_tests_come_from_the_protected_sources_statically) ... ok
 test_unknowable_or_empty_suites_are_refused (tests.unit.test_verification.ExpectedSetTests.test_unknowable_or_empty_suites_are_refused) ... ok
 test_a_changed_collector_is_refused (tests.unit.test_verification.ProtectedVerificationTests.test_a_changed_collector_is_refused) ... ok
+test_a_failure_inside_the_run_still_publishes_a_result_that_supersedes_a_pass (tests.unit.test_verification.ProtectedVerificationTests.test_a_failure_inside_the_run_still_publishes_a_result_that_supersedes_a_pass) ... ok
 test_a_hung_candidate_times_out_and_the_tree_is_killed (tests.unit.test_verification.ProtectedVerificationTests.test_a_hung_candidate_times_out_and_the_tree_is_killed) ... ok
 test_a_leftover_process_cannot_rewrite_the_report_after_the_run (tests.unit.test_verification.ProtectedVerificationTests.test_a_leftover_process_cannot_rewrite_the_report_after_the_run) ... ok
 test_a_naively_forged_report_is_detected (tests.unit.test_verification.ProtectedVerificationTests.test_a_naively_forged_report_is_detected) ... ok
@@ -406,10 +411,13 @@ If the collector dies before writing (os._exit at import), a report planted in a
 test_a_stdout_claim_is_not_accepted (tests.unit.test_verification.ProtectedVerificationTests.test_a_stdout_claim_is_not_accepted) ... ok
 test_a_verification_area_is_never_reused (tests.unit.test_verification.ProtectedVerificationTests.test_a_verification_area_is_never_reused) ... ok
 test_an_edited_oracle_stops_verification_before_anything_runs (tests.unit.test_verification.ProtectedVerificationTests.test_an_edited_oracle_stops_verification_before_anything_runs) ... ok
+test_an_export_that_is_not_exactly_the_candidate_tree_is_refused (tests.unit.test_verification.ProtectedVerificationTests.test_an_export_that_is_not_exactly_the_candidate_tree_is_refused) ... ok
 test_an_extra_oracle_file_is_tampering (tests.unit.test_verification.ProtectedVerificationTests.test_an_extra_oracle_file_is_tampering) ... ok
+test_an_oversized_report_is_invalid (tests.unit.test_verification.ProtectedVerificationTests.test_an_oversized_report_is_invalid) ... ok
 test_cancellation_stops_the_run (tests.unit.test_verification.ProtectedVerificationTests.test_cancellation_stops_the_run) ... ok
 test_candidate_cannot_shadow_the_standard_library_or_unittest (tests.unit.test_verification.ProtectedVerificationTests.test_candidate_cannot_shadow_the_standard_library_or_unittest) ... ok
 test_candidate_ref_moved_during_the_run_invalidates_the_result (tests.unit.test_verification.ProtectedVerificationTests.test_candidate_ref_moved_during_the_run_invalidates_the_result) ... ok
+test_concurrent_verifications_never_mix_candidates (tests.unit.test_verification.ProtectedVerificationTests.test_concurrent_verifications_never_mix_candidates) ... ok
 test_correct_candidate_passes_with_observed_counts_and_hashes (tests.unit.test_verification.ProtectedVerificationTests.test_correct_candidate_passes_with_observed_counts_and_hashes) ... ok
 test_gate_passes_only_after_a_passed_verification_of_that_candidate (tests.unit.test_verification.ProtectedVerificationTests.test_gate_passes_only_after_a_passed_verification_of_that_candidate) ... ok
 test_import_error_is_a_measured_failure (tests.unit.test_verification.ProtectedVerificationTests.test_import_error_is_a_measured_failure) ... ok
@@ -418,13 +426,15 @@ test_oracle_edited_during_the_run_invalidates_the_result (tests.unit.test_verifi
 test_oracle_swapped_between_check_and_copy_is_caught (tests.unit.test_verification.ProtectedVerificationTests.test_oracle_swapped_between_check_and_copy_is_caught) ... ok
 test_stdout_noise_does_not_change_a_real_result (tests.unit.test_verification.ProtectedVerificationTests.test_stdout_noise_does_not_change_a_real_result) ... ok
 test_tests_silenced_by_the_candidate_count_as_errors (tests.unit.test_verification.ProtectedVerificationTests.test_tests_silenced_by_the_candidate_count_as_errors) ... ok
+test_the_environment_is_captured_by_the_trusted_side (tests.unit.test_verification.ProtectedVerificationTests.test_the_environment_is_captured_by_the_trusted_side) ... ok
+test_the_staged_oracle_copy_edited_during_the_run_invalidates_the_result (tests.unit.test_verification.ProtectedVerificationTests.test_the_staged_oracle_copy_edited_during_the_run_invalidates_the_result) ... ok
 test_the_staged_oracle_copy_is_the_approved_bytes (tests.unit.test_verification.ProtectedVerificationTests.test_the_staged_oracle_copy_is_the_approved_bytes) ... ok
 test_wrong_candidate_fails (tests.unit.test_verification.ProtectedVerificationTests.test_wrong_candidate_fails) ... ok
 test_measured_failures (tests.unit.test_verification.VerdictTests.test_measured_failures) ... ok
 test_pass_needs_every_expected_test_passed_and_a_failing_control (tests.unit.test_verification.VerdictTests.test_pass_needs_every_expected_test_passed_and_a_failing_control) ... ok
 test_timeout_and_cancel_are_never_a_pass (tests.unit.test_verification.VerdictTests.test_timeout_and_cancel_are_never_a_pass) ... ok
 test_untrustworthy_reports_are_invalid (tests.unit.test_verification.VerdictTests.test_untrustworthy_reports_are_invalid) ... ok
-Ran 303 tests in 116.783s
+Ran 313 tests in 139.351s
 OK (skipped=1)
 === Command: python specs/v060/validate.py  [exit 0]
 test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
@@ -436,7 +446,7 @@ test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
 test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
 test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
 test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
-Ran 9 tests in 0.044s
+Ran 9 tests in 0.060s
 OK
 === Command: python specs/v060/test_persistence.py -v  [exit 0]
 test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
@@ -445,7 +455,7 @@ test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk)
 test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok
 test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
 test_schema (__main__.PersistenceChecks.test_schema) ... ok
-Ran 6 tests in 0.020s
+Ran 6 tests in 0.015s
 OK
 === Command: python specs/v060/test_studio_policy.py -v  [exit 0]
 test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok
@@ -471,9 +481,9 @@ test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.S
 test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
 FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
 AssertionError: 'OPENED' == 'OPENED'
-Ran 6 tests in 4.373s
+Ran 6 tests in 3.034s
 FAILED (failures=1)
-Finished UTC 2026-12-01T10:34:27Z
+Finished UTC 2026-12-01T11:11:49Z
 Overall: PASS (all suites exit 0; known gap exit 1 as expected)
 
 Source SHA-256:
@@ -525,7 +535,7 @@ a700ffa099de24b55a27e84498c8ae288247768b634ad62a8a4492f354329d01 *src/mtac/__mai
 f0188ccad625b877da2925238c3657bac05051b825f9b02aee2eb27548d42b48 *src/mtac/bootstrap.py
 b5e79b545b603472d1ad6b9dd21582765e8308c846d50f41a837201493b9f1de *src/mtac/communication/__init__.py
 7904193518ed2751c08e8bd8959928f9add54fe9f9df66294c2b0210ff39c026 *src/mtac/communication/codec.py
-38e60111e8fcd094caf18efb08f6883ce1fe207526d436695d6fd69b113b141c *src/mtac/communication/topics.py
+36ac6e874d00ac3296e602023650c6ac6dead2f3134ec5d60c035b1fd22e2dd6 *src/mtac/communication/topics.py
 e0c9f155d43deda51cae8d550f96b89522e05e84b1dcdd4247fef9ed57607f44 *src/mtac/core/__init__.py
 befdfe00e4ac42d50642f10bb5e84c5773586f0d43893dda1298fb4eb7b26e8c *src/mtac/core/engine_host.py
 21c7853ace55311c7609127ac67f5a6ea6ebdee3494aed992a9848dfffc4ca77 *src/mtac/core/errors.py
@@ -533,7 +543,7 @@ befdfe00e4ac42d50642f10bb5e84c5773586f0d43893dda1298fb4eb7b26e8c *src/mtac/core/
 ebc8c6e4a13290d60a998ef82a6127d16bc09e7d507121fa71e8ad9bceb2b343 *src/mtac/core/gateway.py
 668a9ff01a3c415a0e10a2dd28b981de13da5a205e0ba0ea7d2933d6d1f28982 *src/mtac/core/governor.py
 1ca77f72a1ffacb66d384bdb76a0f8400c471e113b9c59f1b11c7efc54ce9d30 *src/mtac/core/integrity.py
-9c51e192639657087636c6b62b068595d9bea5081ae3e383291f6cc0115c1721 *src/mtac/core/verifier.py
+6ad6cd099083a05f7960fe5d19b134b64073a2133fdda09f76a27f3718515b01 *src/mtac/core/verifier.py
 74cd0ecb03187464163fb9446c7662f50fb8627000518d5d015691127820430e *src/mtac/domain/__init__.py
 eb970cda915bf73f55feba66fcbda8a0d5d000b1776139472c59f927d2c19cc2 *src/mtac/domain/brief.py
 1bf82c4a42de0ea14b2ef28118196698c809758d59c2314bddb129d65dea5b4d *src/mtac/domain/common.py
@@ -545,13 +555,13 @@ b6d48cca51d2798700300f9dd6b76fd00368861c6dc9dd345fa08199df732ce3 *src/mtac/domai
 f1b6cb3b20f58c33b9020e2e908b00b0dccd12df132bfe82dffadbdc0bf0bebd *src/mtac/domain/project.py
 0cf730cf6fa6719f2e16f9fc2421767b2b362231fb20bae111f78eb161b92c07 *src/mtac/domain/requirement.py
 6b33170e156f9f21f92693c7954fc5590e1a1714d2281181bc4cf206c4459ef6 *src/mtac/domain/run.py
-9f215d47a4e5030e5c34efa426df826a7136e9fd6b57419d8d6b1a14d93a2ce3 *src/mtac/domain/verification.py
+7981e7335fb1865eb7b4e19a1237d785455b018583d934297744aa0584c54cdb *src/mtac/domain/verification.py
 347e3169e273569a516ed478606fb2a7a31480be13dd2dd59b6d33410b176766 *src/mtac/infrastructure/__init__.py
-5dd7b90b1cbba77f358ded226373f8deac3e194f6eaeddde69c55a37b72a2e4c *src/mtac/infrastructure/git_candidates.py
+2e4d5c6d855f641409404a755208dccad5eebbddd4daa3aaea11935cd8682472 *src/mtac/infrastructure/git_candidates.py
 c81929aac91e98a25b1baa6e3c9936301d519b772e537d3512137ee4dd391eed *src/mtac/infrastructure/job_runner.py
 440e6f27f39f6e62011159438392a9fb9766452f757d6de4b00ebf0249185196 *src/mtac/infrastructure/memory_store.py
-0902fc65d985bf0157ef045ddb4fb32fbf39b74c22e0af0af996a923548cf7ab *src/mtac/infrastructure/oracle_collector.py
-6db7aeca1a126561eb2c46ee1aa33bd7511e8b508166d03b5a289ee6e8374003 *src/mtac/infrastructure/oracle_runner.py
+de36c0ff07f6b3a3544f80319864d0367da060d9a8fefc3079ca5a94ddc3df4a *src/mtac/infrastructure/oracle_collector.py
+6744675f49259863d901d7663f93163f817f18ba0ad6ee215934a56f700316c3 *src/mtac/infrastructure/oracle_runner.py
 76441b8a352b1f28399ad3fb9c8e055d4b065158bc95e13069fbf5d8a226da07 *src/mtac/infrastructure/sqlite_store.py
 d2a38bf7ef6d23699da2e52cca7b84fdaa6e52f28c5887f879bb05c7d556ff16 *src/mtac/infrastructure/tree_hasher.py
 f0723952a46482953c33405e358d78c7e22494a85fdbebb7e94972cfb0326551 *src/mtac/platform/__init__.py
@@ -567,7 +577,7 @@ ba98a4fd7e09bada1c7070f73cf71a052155d6af03781eecd15f990ea94368d3 *src/mtac/ports
 d6e1af5c38181865d6ecf3818168c49b8f714aca52d93239ff20f960a867f09a *src/mtac/ports/provider.py
 c0bf5d1702686a9fc7141fa0a7c6354248971905f24443818924b17be5533bb2 *src/mtac/ports/store.py
 cb3ad30fd77d5ce64e3bd0f73bc0a594d1f2bffd9d5d504af642dd341d13a233 *src/mtac/ports/vcs.py
-c3c83400cc12dab4fbc07c935936b5e18d42bf48711e7d31ed515d77302b06df *src/mtac/ports/verification.py
+54b1d3ca5354f5f0de46f601468ac1f65f40c01f3a9d4515f4c80b3c8290e1ab *src/mtac/ports/verification.py
 b8a42a80337e30289da766859b9f138f622965689463487e09a46a9b0c6d6948 *src/mtac/providers/__init__.py
 5ce096d6ef5aa0887ec25d2406eec25644608869c388b8f0f3d37dcaddf183a6 *src/mtac/providers/codex_cli.py
 408fa8dfe51bee78bc1c6a3dee04634971c8d7d510cfa49d95f58d13201a4882 *src/mtac/shells/__init__.py
@@ -588,7 +598,7 @@ e9bddec79e5c09e5b86820b644a1553fc94b2b4e33442b341043b76b68c856ab *tests/unit/dom
 66614d8513fdd1c81ac1d5ba187908c9a154c973d388808f2f30148d650c1734 *tests/unit/test_cli.py
 553d421b1763e31f432779fa37a1bd5c4963c71bb1545697ef98ccbf68050aa3 *tests/unit/test_config.py
 8ec90f60192c253c711ea9d7f9485b9e18b6a2bd89f4ea3b314e3d582327cfbb *tests/unit/test_contract_integrity.py
-2971fecdd9fe8445bc3334d6637d4efae25244c4596e2aac4645335684abdca1 *tests/unit/test_core.py
+d77bcb66f2a1664571bafd5753138717a9ada5b333ba9cc084c3e0dc078a9610 *tests/unit/test_core.py
 e264210843aa7023b195e3a6b91640123b606b217a81e4005f99d58e9cd820b0 *tests/unit/test_dev_tools.py
 52e163da78cdd3877e3aa98648b9a4b7a2377c8a927cd60bd0b5db7e7baa512d *tests/unit/test_domain_intake.py
 c5a9b59b8d6160139b11be31035c37526c5004bc7742d2f9561a22b21d3256b9 *tests/unit/test_domain_interview_conflict.py
@@ -599,7 +609,7 @@ ff78c6884411483f0132fad1df1f462f83d95ca951f4a43ec593c91c17380f51 *tests/unit/tes
 31f712d7e39f764634ef3ac3e0f19e39814844662e76b84809f928e726a30e6f *tests/unit/test_paths.py
 eb7ff9ff8dc16105daf951f6a9ac5f48b1545572a4d9f8d3e42e8eb197f496aa *tests/unit/test_ports.py
 4c5ec778a1ee973c58df440d8ed54a68939a4307748326eb07629b0bbb95bd8d *tests/unit/test_sqlite_store.py
-2d058adae63d465a31bd865ea9ddbe7c0e02a13254c2d0acdfd77f2d4f2a1cc9 *tests/unit/test_verification.py
+07dae35be9dfe3f0bebdf0924dc7de2946e0b94ef41cc44e531cf77c0aad379c *tests/unit/test_verification.py
 cc65ce7de3a9752899bc6769a0c96a9e602aa46e58d53e67bd960856643a3f1a *specs/v060/test_engine_boundaries.py
 f59ee9de1e2738db822238bd2b773d43f9f2d6377fecb863a0a641f77e2394e6 *specs/v060/test_persistence.py
 23d2dc30e5148489fd9255ae074e144d5f2bccadf2ff9068811f74227cc8d97b *specs/v060/test_studio_policy.py

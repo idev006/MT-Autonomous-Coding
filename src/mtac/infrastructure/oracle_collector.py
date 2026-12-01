@@ -11,14 +11,28 @@ script, never imported by MTAC:
 - Writes a structured report (test id -> outcome) atomically. Its stdout is a human summary only: MTAC never
   reads results from it.
 
-Stdlib only, no mtac import: nothing of MTAC's trusted state is loaded into the process that runs candidate code.
+Stdlib only: the collector itself imports no mtac code. This is NOT isolation. Candidate code runs in this same
+process, under the same OS account as MTAC: it can import mtac (installed in the venv), forge this report, and
+write wherever that account can (the venv, the trusted store, this file). Verification of anything but supervised
+synthetic work therefore waits for the separate verification identity (ADR-007 option B, G07).
 """
 import json
 import os
 import sys
 import unittest
+import warnings
 
 SCHEMA = 'mtac-oracle-report-v1'
+
+
+def _key(test):
+    """Report id: real tests by id; class/module fixture holders (setUpClass, tearDownModule...) under the
+    `mtac_fixture.` prefix; subtests count against their parent test."""
+    if isinstance(test, unittest.TestCase) and hasattr(test, 'test_case'):           # unittest.case._SubTest
+        return test.test_case.id()
+    if not isinstance(test, unittest.TestCase):                                      # suite._ErrorHolder
+        return 'mtac_fixture.' + test.id()
+    return test.id()
 
 
 class Recorder(unittest.TestResult):
@@ -27,9 +41,11 @@ class Recorder(unittest.TestResult):
         self.outcomes = {}
 
     def _set(self, test, outcome):
-        tid = test.id()
-        if self.outcomes.get(tid) in ('failed', 'error'):
-            return                                           # a failed subtest stays failed
+        tid = _key(test)
+        if self.outcomes.get(tid) in ('failed', 'error', 'skipped') and outcome == 'passed':
+            return                                           # a failed or skipped subtest is never upgraded
+        if self.outcomes.get(tid) in ('failed', 'error') and outcome == 'skipped':
+            return
         self.outcomes[tid] = outcome
 
     def addSuccess(self, test):
@@ -42,9 +58,7 @@ class Recorder(unittest.TestResult):
 
     def addError(self, test, err):
         super().addError(test, err)
-        tid = getattr(test, 'id', lambda: '')()
-        if tid:                                              # class/module fixture errors have no test id
-            self._set(test, 'error')
+        self._set(test, 'error')
 
     def addSkip(self, test, reason):
         super().addSkip(test, reason)
@@ -62,6 +76,7 @@ class Recorder(unittest.TestResult):
         super().addSubTest(test, subtest, err)
         if err is not None:
             self.outcomes[test.id()] = 'failed' if issubclass(err[0], test.failureException) else 'error'
+        # (a skipped subtest arrives through addSkip with the subtest object and is mapped to its parent)
 
 
 def control_case(nonce):
@@ -83,6 +98,8 @@ def all_tests(suite):
 def main(argv):
     candidate, oracle, report, nonce = argv
     sys.dont_write_bytecode = True
+    # a test method that returns a value (coroutine, generator...) never ran its body: an error, not a success
+    warnings.filterwarnings('error', message='It is deprecated to return a value', category=DeprecationWarning)
     sys.path[:] = [p for p in sys.path if p not in ('', '.')]
     sys.path.append(candidate)                               # last: cannot shadow stdlib or oracle modules
     os.chdir(candidate)

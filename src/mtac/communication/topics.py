@@ -188,7 +188,8 @@ CORE_TOPICS = (
         'type': 'object', 'additionalProperties': False,
         'required': ['verification_id', 'candidate_sha', 'suite_hash', 'contract_hash', 'status', 'reason',
                      'exit_code', 'expected', 'reported', 'passed', 'failed', 'errors', 'skipped', 'other',
-                     'report_sha256', 'output_sha256', 'collector_sha256'],
+                     'report_sha256', 'output_sha256', 'collector_sha256', 'environment_sha256',
+                     'python_version', 'platform'],
         'properties': {'verification_id': _REF, 'candidate_sha': _SHA40, 'suite_hash': _HEX64,
                        'contract_hash': _HEX64,
                        'status': {'enum': ['PASSED', 'FAILED', 'INVALID', 'TIMEOUT', 'CANCELLED']},
@@ -197,7 +198,10 @@ CORE_TOPICS = (
                        'skipped': _REV, 'other': _REV, 'report_sha256': {'type': ['string', 'null'],
                                                                          'pattern': '^[0-9a-f]{64}$'},
                        'output_sha256': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'},
-                       'collector_sha256': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'}}}),
+                       'collector_sha256': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'},
+                       'environment_sha256': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'},
+                       'python_version': {'type': ['string', 'null'], 'maxLength': 32},
+                       'platform': {'type': ['string', 'null'], 'maxLength': 128}}}),
 )
 
 

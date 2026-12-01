@@ -19,7 +19,9 @@ process cannot rewrite the report afterwards. The collector file's hash is pinne
 changed collector is refused.
 """
 import hashlib
+import json
 import os
+import platform
 import time
 from pathlib import Path
 
@@ -40,6 +42,20 @@ class ProtectedOracleRunner:
         self._max_report, self._max_oracle, self._max_files = max_report_bytes, max_oracle_bytes, max_oracle_files
         self._collector = paths.validate_path(paths.app_dir().joinpath(*COLLECTOR), paths.app_dir())
         self.collector_sha256 = self._hash_collector()
+        self.environment = self._environment()
+        self.environment_sha256 = hashlib.sha256(
+            json.dumps(self.environment, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
+
+    FLAGS = ('-I', '-B', '-X', 'utf8')
+
+    def _environment(self):
+        """What the verification ran on (blueprint §4.6 'capture ... environment'), observed by the trusted side.
+        Values only for non-secret facts; the child environment is recorded by variable NAME only."""
+        with open(self._interpreter, 'rb') as f:
+            interpreter_sha = hashlib.sha256(f.read()).hexdigest()
+        return {'interpreter': self._interpreter, 'interpreter_sha256': interpreter_sha,
+                'python_version': platform.python_version(), 'platform': platform.platform(),
+                'flags': list(self.FLAGS), 'env_names': sorted(child_environment())}
 
     def _hash_collector(self):
         with self._paths.open_confined(self._collector, self._paths.app_dir()) as f:
@@ -89,7 +105,11 @@ class ProtectedOracleRunner:
         if root.exists():
             raise ContractError('verification_exists', verification_id)
         sources = self._read_oracle(oracle_root, oracle_base)
-        root.mkdir(parents=True)
+        root.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            root.mkdir()                                     # atomic claim of the verification id
+        except FileExistsError:
+            raise ContractError('verification_exists', verification_id) from None
         cand, oracle = root / 'candidate', root / 'oracle'
         self._vcs.export(candidate, cand)
         for rel, data in sources.items():
@@ -105,7 +125,7 @@ class ProtectedOracleRunner:
             raise ContractError('collector_changed', 'collector')
         if staged.report_path.exists():
             raise ContractError('report_preexists', 'report')
-        argv = [self._interpreter, '-I', '-B', '-X', 'utf8', str(self._collector), str(staged.candidate_dir),
+        argv = [self._interpreter, *self.FLAGS, str(self._collector), str(staged.candidate_dir),
                 str(staged.oracle_dir), str(staged.report_path), nonce]
         handle = self._runner.start(argv, child_environment(), staged.candidate_dir)
         digest, lines, timed_out, cancelled, exit_code = hashlib.sha256(), [0], False, False, None
@@ -142,7 +162,7 @@ class ProtectedOracleRunner:
             handle.close()
         return OracleObservation(None if (timed_out or cancelled) else exit_code, timed_out, cancelled,
                                  self._read_report(staged), digest.hexdigest(), lines[0], self.collector_sha256,
-                                 self._interpreter)
+                                 self._interpreter, self.environment, self.environment_sha256)
 
     def _read_report(self, staged):
         if not staged.report_path.exists():

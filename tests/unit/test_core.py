@@ -42,7 +42,8 @@ def completed(sha, status='PASSED', vid='ver-1', contract=H, suite=None):
     return {'verification_id': vid, 'candidate_sha': sha, 'suite_hash': suite or cf.acceptance_manifest('demo').hash,
             'contract_hash': contract, 'status': status, 'reason': 'tests.passed' if status == 'PASSED' else 'x',
             'exit_code': 0, 'expected': 1, 'reported': 1, 'passed': 1, 'failed': 0, 'errors': 0, 'skipped': 0,
-            'other': 0, 'report_sha256': 'c' * 64, 'output_sha256': 'd' * 64, 'collector_sha256': 'e' * 64}
+            'other': 0, 'report_sha256': 'c' * 64, 'output_sha256': 'd' * 64, 'collector_sha256': 'e' * 64,
+            'environment_sha256': 'f' * 64, 'python_version': '3.13.5', 'platform': 'Windows-11'}
 
 
 class Clock:
@@ -293,6 +294,14 @@ class ApprovalBindingTests(RigFactory, unittest.TestCase):                      
             with self.assertRaises(ContractError) as cm:
                 self.r.verified(self.run_id, caller=caller)
             self.assertEqual(cm.exception.reason, 'auth_denied')
+            with self.assertRaises(ContractError) as cm:                              # test.started as well
+                self.r.core.publish(caller, 'test.started', 'demo', self.run_id, {
+                    'verification_id': 'ver-x', 'candidate_sha': SHA_A, 'suite_hash': 'a' * 64,
+                    'contract_hash': H, 'expected': 1}, self.r.ids())
+            self.assertEqual(cm.exception.reason, 'auth_denied')
+        self.r.core.publish(VERIFIER, 'test.started', 'demo', self.run_id, {                 # positive control
+            'verification_id': 'ver-x', 'candidate_sha': SHA_A, 'suite_hash': 'a' * 64, 'contract_hash': H,
+            'expected': 1}, self.r.ids())
         self.assertEqual(self.gate()[1], 'verification.missing')
 
     def test_post_qa_mutation_invalidates(self):                            # ADV-16

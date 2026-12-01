@@ -61,3 +61,20 @@ KILLED   governor.py "mine = [p for p in completed if p['candidate_sha'] == cand
 KILLED   governor.py 'reason = verification_reason('
 KILLED   topics.py "Topic('test.completed', MessageType.EVENT, 1, Role.TRUSTED_VERIFIER,"
 28/28 killed
+
+== Run 3 (after the AI-team review fixes; new guards only; tests: tests.unit.test_verification)
+KILLED   git_candidates.py "if self._git(['write-tree'], git_dir=bare, index=index) != candidate.tre"
+KILLED   git_candidates.py "index = self._index(candidate.project_id, 'export-' + dest.parent.name)"
+KILLED   verification.py 'if isinstance(item, ast.AsyncFunctionDef) or _yields(item):'
+KILLED   verification.py 'if isinstance(node, (ast.Yield, ast.YieldFrom)):'
+KILLED   verification.py 'if any(k.startswith(FIXTURE) for k in observed):'
+KILLED   oracle_collector.py "warnings.filterwarnings('error', message='It is deprecated to return a v"
+KILLED   oracle_collector.py "if isinstance(test, unittest.TestCase) and hasattr(test, 'test_case'):"
+KILLED   oracle_collector.py "return 'mtac_fixture.' + test.id()"
+SURVIVED oracle_collector.py "if self.outcomes.get(tid) in ('failed', 'error', 'skipped') and outcome "
+KILLED   verifier.py "(staged.oracle_dir, staged.root, 'suite.copy_tampered_during_run')):"
+KILLED   verifier.py 'except ContractError as exc:'
+KILLED   oracle_runner.py "with open(self._interpreter, 'rb') as f:"
+11/12 killed
+Survivor probe (Python 3.13.5): after a skipped subtest unittest calls addSkip(_SubTest) only, never addSuccess for the parent:
+addSkip _SubTest __main__.O.test_a (i=1)

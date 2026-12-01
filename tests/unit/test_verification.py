@@ -73,6 +73,14 @@ class ExpectedSetTests(unittest.TestCase):
         self.assertEqual(reason({'test_a.py': b'import unittest\nclass A(B):\n    pass\nclass B(A):\n    pass\n'}),
                          'suite_unparseable')                                            # cyclic local bases
         self.assertEqual(reason({'test_a.py': b'\xff\xfe'}), 'suite_unparseable')
+        # unittest never runs the body of these on a plain TestCase (counted as a success): refused
+        head = b'import unittest\nclass A(unittest.TestCase):\n'
+        self.assertEqual(reason({'test_a.py': head + b'    async def test_a(self):\n        assert False\n'}),
+                         'suite_test_unsupported')
+        self.assertEqual(reason({'test_a.py': head + b'    def test_a(self):\n        assert False\n        yield\n'}),
+                         'suite_test_unsupported')
+        ok = head + b'    def test_a(self):\n        def gen():\n            yield 1\n        assert list(gen())\n'
+        self.assertEqual(expected_tests({'test_a.py': ok}), frozenset({'test_a.A.test_a'}))   # nested is fine
 
 
 class VerdictTests(unittest.TestCase):
@@ -96,6 +104,9 @@ class VerdictTests(unittest.TestCase):
                          (VS.FAILED, 'tests.not_passed'))
         self.assertEqual(self.verdict({'unittest.loader._FailedTest.t': 'error'}, 1), (VS.FAILED, 'tests.import_error'))
         self.assertEqual(self.verdict({'unittest.loader.ModuleSkipped.t': 'skipped'}, 1), (VS.FAILED, 'tests.skipped'))
+        both = {'t.A.test_1': 'passed', 't.A.test_2': 'passed'}
+        self.assertEqual(self.verdict(dict(both, **{'mtac_fixture.tearDownClass (t.A)': 'error'}), 1),
+                         (VS.FAILED, 'tests.fixture_error'))                     # a fixture error after passes
 
     def test_untrustworthy_reports_are_invalid(self):
         ok = {'t.A.test_1': 'passed', 't.A.test_2': 'passed'}
@@ -122,6 +133,78 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(evaluate(self.EXP, NONCE, ok, 0, cancelled=True).status, VS.CANCELLED)
         with self.assertRaises(DomainError):
             control_id('not-a-nonce')
+
+
+COLLECTOR = ROOT / 'src' / 'mtac' / 'infrastructure' / 'oracle_collector.py'
+
+
+def run_collector(oracle_files, candidate_files):
+    """The real collector on a throwaway oracle (no MTAC state): (exit code, report bytes)."""
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        for sub_dir, files in (('oracle', oracle_files), ('candidate', candidate_files)):
+            (d / sub_dir).mkdir()
+            for rel, text in files.items():
+                (d / sub_dir / rel).write_text(text, encoding='utf-8')
+        r = subprocess.run([sys.executable, '-I', '-B', '-X', 'utf8', str(COLLECTOR), str(d / 'candidate'),
+                            str(d / 'oracle'), str(d / 'report.json'), NONCE], capture_output=True, timeout=60)
+        rpt = d / 'report.json'
+        return r.returncode, rpt.read_bytes() if rpt.exists() else None
+
+
+class CollectorTests(unittest.TestCase):
+    """Collector edge cases the verdict depends on (fixtures, subtests, tests that never run their body)."""
+    def verdict(self, oracle):
+        oracle = textwrap.dedent(oracle)
+        code, rpt = run_collector({'test_o.py': oracle}, {'lib.py': 'X = 1\n'})
+        v = evaluate(expected_tests({'test_o.py': oracle.encode()}), NONCE, rpt, code)
+        return v.status, v.reason
+
+    def test_class_fixture_errors_are_measured_failures(self):
+        self.assertEqual(self.verdict("""
+            import unittest
+            class O(unittest.TestCase):
+                @classmethod
+                def setUpClass(cls):
+                    raise RuntimeError('fixture broken')
+                def test_a(self): pass
+        """), (VS.FAILED, 'tests.fixture_error'))
+        self.assertEqual(self.verdict("""
+            import unittest
+            class O(unittest.TestCase):
+                @classmethod
+                def tearDownClass(cls):
+                    raise RuntimeError('cleanup broken')
+                def test_a(self): pass
+        """), (VS.FAILED, 'tests.fixture_error'))                        # even after the test itself passed
+
+    def test_a_skipped_subtest_is_not_a_pass(self):
+        self.assertEqual(self.verdict("""
+            import unittest
+            class O(unittest.TestCase):
+                def test_a(self):
+                    for i in range(2):
+                        with self.subTest(i=i):
+                            if i:
+                                self.skipTest('not done')
+        """), (VS.FAILED, 'tests.skipped'))
+
+    def test_a_test_returning_a_value_is_an_error(self):
+        self.assertEqual(self.verdict("""
+            import unittest
+            class O(unittest.TestCase):
+                def test_a(self):
+                    return 'never asserted anything'
+        """), (VS.FAILED, 'tests.failed'))
+
+    def test_a_plain_passing_suite_passes(self):                       # positive control for this harness
+        self.assertEqual(self.verdict("""
+            import unittest
+            from lib import X
+            class O(unittest.TestCase):
+                def test_a(self):
+                    self.assertEqual(X, 1)
+        """), (VS.PASSED, 'tests.passed'))
 
 
 ORACLE = {
@@ -262,6 +345,42 @@ class ProtectedVerificationTests(unittest.TestCase):
         self.assertEqual((staged / 'candidate' / 'booking.py').read_text(encoding='utf-8'), GOOD)
         self.assertFalse(list(staged.rglob('__pycache__')))                     # -B: nothing written beside code
 
+    def test_the_environment_is_captured_by_the_trusted_side(self):        # §4.6 'capture ... environment'
+        _, cand = self.candidate({'booking.py': GOOD})
+        out = self.verify(cand)
+        c = self.completed()
+        env = out.observation.environment
+        self.assertEqual(c['environment_sha256'], self.oracle_runner.environment_sha256)
+        self.assertEqual((c['python_version'], env['python_version']), (sys.version.split()[0],) * 2)
+        self.assertEqual(env['flags'], ['-I', '-B', '-X', 'utf8'])
+        self.assertEqual(env['interpreter_sha256'], hashlib.sha256(Path(sys.executable).read_bytes()).hexdigest())
+        self.assertFalse([n for n in env['env_names'] if 'SECRET' in n.upper() or 'TOKEN' in n.upper()])
+
+    def test_concurrent_verifications_never_mix_candidates(self):
+        _, bad = self.candidate({'booking.py': 'def book(free, room):\n    return free\n'})
+        _, good = self.candidate({'booking.py': GOOD})
+        for _ in range(2):
+            results = {}
+            threads = [threading.Thread(target=lambda c=c, k=k: results.__setitem__(k, self.verify(c)))
+                       for k, c in (('bad', bad), ('good', good))]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(120)
+            self.assertEqual((results['bad'].verdict.status, results['good'].verdict.status),
+                             (VS.FAILED, VS.PASSED))
+
+    def test_an_export_that_is_not_exactly_the_candidate_tree_is_refused(self):
+        _, cand = self.candidate({'booking.py': GOOD})
+        real = self.git._git
+
+        def wrong_tree(args, **kw):                          # e.g. another writer changed the index
+            out = real(args, **kw)
+            return '0' * 40 if args[:1] == ['write-tree'] and 'index' in kw and \
+                'export-' in str(kw['index']) else out
+        self.git._git = wrong_tree
+        self.assertEqual(self.verify(cand).verdict.reason, 'stage.export_tree_mismatch')
+
     def test_wrong_candidate_fails(self):
         _, cand = self.candidate({'booking.py': 'def book(free, room):\n    return free\n'})
         out = self.verify(cand)
@@ -362,11 +481,39 @@ class ProtectedVerificationTests(unittest.TestCase):
 
     # ---------------------------------------------------------------- deadlines
     def test_a_hung_candidate_times_out_and_the_tree_is_killed(self):
-        _, cand = self.candidate({'booking.py': 'while True:\n    pass\n'})
+        hang = ('import os, subprocess, sys\n'
+                'kid = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])\n'
+                'open(os.path.join(os.getcwd(), "pid.txt"), "w").write(str(kid.pid))\n'
+                'while True:\n    pass\n')
+        _, cand = self.candidate({'booking.py': hang})
         t0 = time.monotonic()
-        out = self.verify(cand, deadline_s=3)
+        out = self.verify(cand, deadline_s=4)
         self.assertLess(time.monotonic() - t0, 20)
         self.assertEqual((out.verdict.status, self.completed()['exit_code']), (VS.TIMEOUT, None))
+        pid = int((self.paths.verification_dir('demo', out.verification_id) / 'candidate' / 'pid.txt').read_text())
+        from test_execution import alive
+        self.assertFalse(alive(pid))                         # the grandchild died with the tree
+
+    def test_an_oversized_report_is_invalid(self):
+        _, cand = self.candidate({'booking.py': GOOD})
+        self.oracle_runner._max_report = 50
+        self.assertEqual(self.verify(cand).verdict.reason, 'report.malformed')
+
+    def test_a_failure_inside_the_run_still_publishes_a_result_that_supersedes_a_pass(self):
+        from mtac.ports.messages import ContractError
+        _, cand = self.candidate({'booking.py': GOOD})
+        self.assertEqual(self.verify(cand).verdict.status, VS.PASSED)
+
+        def broken(*a):
+            raise ContractError('verification.tree_survived', 'process')
+        self.oracle_runner.run = broken
+        out = self.verify(cand)
+        self.assertEqual((out.verdict.status, out.verdict.reason), (VS.INVALID, 'run.verification_tree_survived'))
+        self.assertEqual(len(self.events('test.started')), len(self.events('test.completed')))
+        self.assertEqual(self.rig.approve(self.run_id, sha=cand.commit, policy=self.tc.P1, rev=1).status.value,
+                         'SUCCEEDED')
+        self.assertEqual(self.governor.decide_gate('demo', self.run_id, cand.commit, self.tc.P1, self.ids())[1],
+                         'verification.not_passed')          # the earlier PASS is no longer the latest result
 
     def test_cancellation_stops_the_run(self):
         from mtac.ports.engine import CancellationToken
@@ -424,6 +571,13 @@ class ProtectedVerificationTests(unittest.TestCase):
         self.oracle_runner.run = moving_run
         out = self.verify(cand)
         self.assertEqual((out.verdict.status, out.verdict.reason), (VS.INVALID, 'candidate.changed_during_run'))
+
+    def test_the_staged_oracle_copy_edited_during_the_run_invalidates_the_result(self):
+        sneaky = ('import os, sys\n'
+                  'open(os.path.join(sys.argv[2], "test_booking.py"), "a").write("\\n# edited\\n")\n' + GOOD)
+        _, cand = self.candidate({'booking.py': sneaky})
+        out = self.verify(cand)
+        self.assertEqual((out.verdict.status, out.verdict.reason), (VS.INVALID, 'suite.copy_tampered_during_run'))
 
     def test_the_staged_oracle_copy_is_the_approved_bytes(self):
         _, cand = self.candidate({'booking.py': GOOD})

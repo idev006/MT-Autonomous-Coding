@@ -54,6 +54,8 @@ class OracleObservation:
     output_lines: int
     collector_sha256: str
     interpreter: str
+    environment: object = None       # {interpreter, interpreter_sha256, python_version, platform, flags, env_names}
+    environment_sha256: str = None
 
     def __post_init__(self):
         if self.exit_code is not None and type(self.exit_code) is not int:
@@ -64,6 +66,10 @@ class OracleObservation:
             raise ContractError('invalid_report', 'report')
         _hex(self.output_sha256, 'output_sha256')
         _hex(self.collector_sha256, 'collector_sha256')
+        if not isinstance(self.environment, (dict, MappingProxyType)):
+            raise ContractError('environment_required', 'environment')
+        object.__setattr__(self, 'environment', MappingProxyType(dict(self.environment)))
+        _hex(self.environment_sha256, 'environment_sha256')
         if type(self.output_lines) is not int or self.output_lines < 0:
             raise ContractError('invalid_count', 'output_lines')
 
