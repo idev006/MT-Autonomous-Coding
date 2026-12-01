@@ -20,7 +20,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / 'src' / 'mtac'
 MANAGERS = {'PathManager', 'ConfigManager', 'SQLiteStore', 'CoreFacade', 'Governor', 'IntegrityGuard',
-            'FsTreeHasher'}
+            'FsTreeHasher', 'JobObjectRunner', 'GitCandidates', 'AIGateway', 'CodexCliProvider'}
 ROOT_FACTORIES = MANAGERS | {'build_platform', 'default_roots', 'known_folder'}
 COMPOSITION_ROOT = 'mtac.bootstrap'
 ENTRY_POINTS = {'mtac.__main__'}             # the process entry is the one module allowed to call the root

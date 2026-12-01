@@ -284,6 +284,7 @@ class SQLiteStore:
             raise ContractError('invalid_database_path', 'path')
         self.path = path
         self._lock = threading.RLock()
+        self._conn = None
         self._lockfile = self._acquire_owner_lock(path.with_name(path.name + '.lock'))
         try:
             self._conn = sqlite3.connect(str(path), isolation_level=None, timeout=busy_timeout_ms / 1000,
@@ -291,6 +292,9 @@ class SQLiteStore:
             self._configure()
             self._epoch = self._migrate()
         except BaseException:
+            if self._conn is not None:                 # a failed open must not leak the connection/file handle
+                self._conn.close()
+                self._conn = None
             self._release_owner_lock()
             raise
 

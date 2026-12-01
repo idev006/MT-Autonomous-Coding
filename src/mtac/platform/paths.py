@@ -10,6 +10,7 @@ PathManager is not a sandbox: OS isolation of untrusted processes is ADR-007's j
 """
 import os
 import re
+import shutil
 from contextlib import contextmanager
 from dataclasses import dataclass
 from importlib import resources
@@ -68,6 +69,15 @@ CHILD_ENV_ALLOW = ('SystemRoot', 'SystemDrive', 'windir', 'ComSpec', 'PATHEXT', 
                    'COMPUTERNAME', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE', 'OS', 'ProgramData',
                    'ALLUSERSPROFILE', 'PUBLIC', 'ProgramFiles', 'ProgramFiles(x86)', 'ProgramW6432',
                    'CommonProgramFiles', 'CommonProgramFiles(x86)', 'CommonProgramW6432')
+
+
+def find_tool(name):
+    """Absolute path of an external prerequisite on PATH (git, codex), or None. PATH lookup lives here, with the
+    other environment-derived facts (blueprint §4.7: Git and Codex CLI are external prerequisites)."""
+    if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9_.-]+', name):
+        raise PathError('invalid_tool_name', name)
+    found = shutil.which(name)
+    return Path(found) if found else None
 
 
 def child_environment(overrides=None, allow=CHILD_ENV_ALLOW):

@@ -75,6 +75,9 @@ class FakeHandle:
     def wait(self, timeout_s):
         return 1 if self.terminated else self._exit
 
+    def close(self):
+        self.closed = True
+
 
 class FakeRunner:
     """ProcessRunnerPort double: records the launch and replays one scripted stream."""

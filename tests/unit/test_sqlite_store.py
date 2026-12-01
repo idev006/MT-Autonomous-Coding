@@ -193,6 +193,7 @@ class DurabilityTests(unittest.TestCase):
         finally:
             holder.stdin.close()
             holder.wait(30)
+            holder.stdout.close()
         SQLiteStore(db).close()                                    # owner exited: lock is free again
 
     def test_transactions_reserve_the_write_lock_up_front(self):
@@ -233,6 +234,9 @@ class DurabilityTests(unittest.TestCase):
         with self.assertRaises(ContractError) as cm:
             SQLiteStore(db)
         self.assertEqual(cm.exception.reason, 'schema_too_new')
+        moved = db.with_name('moved.sqlite3')                       # Windows refuses this while a handle leaks
+        os.replace(db, moved)
+        os.replace(moved, db)
         raw = sqlite3.connect(str(db))
         raw.execute('PRAGMA user_version=%d' % SCHEMA_VERSION)
         raw.commit()

@@ -1,0 +1,41 @@
+﻿== run 1 (18 mutations; tests: test_execution, test_gateway, test_sqlite_store; -W error::ResourceWarning)
+SURVIVED job_runner.py 'info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLO'
+KILLED   job_runner.py "_ok(_k32.AssignProcessToJobObject(job, int(proc._handle)), 'AssignProces"
+KILLED   job_runner.py '_k32.TerminateJobObject(self._job, 1)'
+SURVIVED job_runner.py 'while self.active():'
+KILLED   job_runner.py 'proc = subprocess.Popen(list(argv), cwd=str(cwd), env=dict(env), shell=F'
+KILLED   job_runner.py 'if not isinstance(env, dict):'
+KILLED   git_candidates.py "if any('.git' in rel.split('/') for rel in files) or (Path(workspace.pat"
+KILLED   git_candidates.py 'files = self._hasher.snapshot(workspace.path, self._paths.roots.workspac'
+KILLED   git_candidates.py "if self._git(['rev-parse', '--verify', '--quiet', ref], git_dir=bare, ch"
+SURVIVED git_candidates.py "self._git(['update-ref', ref, commit, '0' * 40], git_dir=bare)"
+KILLED   git_candidates.py 'if tree == base_tree:'
+KILLED   git_candidates.py 'if work.exists():'
+KILLED   git_candidates.py 'if not self.has_commit(project_id, base_commit):'
+KILLED   git_candidates.py 'return False'
+KILLED   git_candidates.py 'if when.utcoffset() is None or when.utcoffset().total_seconds() != 0:'
+KILLED   codex_cli.py 'check_launch(argv[len(self._exe) - 1:], env, codex_home,'
+SURVIVED codex_cli.py 's.handle.close()                                    # releases the job; '
+KILLED   sqlite_store.py 'if self._conn is not None:                 # a failed open must not leak'
+14/18 killed
+
+== run 2 (all 18 again, after 4 tests added for the survivors)
+KILLED   job_runner.py 'info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLO'
+KILLED   job_runner.py "_ok(_k32.AssignProcessToJobObject(job, int(proc._handle)), 'AssignProces"
+KILLED   job_runner.py '_k32.TerminateJobObject(self._job, 1)'
+KILLED   job_runner.py 'while self.active():'
+KILLED   job_runner.py 'proc = subprocess.Popen(list(argv), cwd=str(cwd), env=dict(env), shell=F'
+KILLED   job_runner.py 'if not isinstance(env, dict):'
+KILLED   git_candidates.py "if any('.git' in rel.split('/') for rel in files) or (Path(workspace.pat"
+KILLED   git_candidates.py 'files = self._hasher.snapshot(workspace.path, self._paths.roots.workspac'
+KILLED   git_candidates.py "if self._git(['rev-parse', '--verify', '--quiet', ref], git_dir=bare, ch"
+KILLED   git_candidates.py "self._git(['update-ref', ref, commit, '0' * 40], git_dir=bare)"
+KILLED   git_candidates.py 'if tree == base_tree:'
+KILLED   git_candidates.py 'if work.exists():'
+KILLED   git_candidates.py 'if not self.has_commit(project_id, base_commit):'
+KILLED   git_candidates.py 'return False'
+KILLED   git_candidates.py 'if when.utcoffset() is None or when.utcoffset().total_seconds() != 0:'
+KILLED   codex_cli.py 'check_launch(argv[len(self._exe) - 1:], env, codex_home,'
+KILLED   codex_cli.py 's.handle.close()                                    # releases the job; '
+KILLED   sqlite_store.py 'if self._conn is not None:                 # a failed open must not leak'
+18/18 killed

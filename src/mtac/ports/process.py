@@ -18,6 +18,9 @@ class ProcessHandle(Protocol):
     def wait(self, timeout_s: float):
         """Exit code, or None if still running after timeout."""
 
+    def close(self) -> None:
+        """Release OS resources; anything still alive in the tree is killed. Safe to call twice."""
+
 
 @runtime_checkable
 class ProcessRunnerPort(Protocol):

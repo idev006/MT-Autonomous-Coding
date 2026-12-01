@@ -19,11 +19,14 @@ from mtac.communication.topics import core_registry
 from mtac.core.facade import CoreFacade
 from mtac.core.governor import Governor
 from mtac.core.integrity import IntegrityGuard
+from mtac.core.gateway import AIGateway
+from mtac.infrastructure.git_candidates import GitCandidates
+from mtac.infrastructure.job_runner import JobObjectRunner
 from mtac.infrastructure.sqlite_store import SQLiteStore
 from mtac.infrastructure.tree_hasher import FsTreeHasher
 from mtac.platform import winfolders
 from mtac.platform.config import ConfigManager, Snapshot
-from mtac.platform.paths import PathManager, Roots, default_roots
+from mtac.platform.paths import PathManager, Roots, child_environment, default_roots, find_tool
 from mtac.ports.messages import Caller, Role
 
 
@@ -105,3 +108,51 @@ def build_core(platform: Platform, clock=utc_now, new_id=new_uuid, owner_sid=Non
     except BaseException:
         store.close()
         raise
+
+
+@dataclass(frozen=True)
+class Execution:
+    runner: JobObjectRunner
+    candidates: object               # GitCandidates, or None when git is not installed
+    gateway: AIGateway
+    codex_version: str = None        # observed `codex --version`, or None when codex is not installed
+
+
+def probe_version(runner, exe, env, cwd, timeout_s=30):
+    """First stdout line of `<exe> --version`, run under a Job Object (local only: no login, no quota)."""
+    handle = runner.start([str(exe), '--version'], env, cwd)
+    try:
+        end = utc_now().timestamp() + timeout_s
+        while utc_now().timestamp() < end:
+            item = handle.read(0.5)
+            if item and item[0] == 'stdout' and item[1].strip():
+                return item[1].strip()
+            if item and item[0] == 'eof':
+                return None
+        return None
+    finally:
+        handle.terminate()
+        handle.close()
+
+
+def build_execution(platform: Platform, core: Core, clock=utc_now) -> Execution:
+    """Runner, Git candidates and the AI gateway. The Codex adapter is registered only when the installed CLI is a
+    supported version; a missing or unsupported CLI means no provider (fail closed), never a different one."""
+    from mtac.providers.codex_cli import CodexCliProvider
+    from mtac.ports.messages import ContractError
+    runner = JobObjectRunner()
+    git = find_tool('git')
+    candidates = GitCandidates(platform.paths, str(git), FsTreeHasher(platform.paths)) if git else None
+    providers, version = {}, None
+    codex = find_tool('codex')
+    if codex:
+        platform.paths.ensure_directories()
+        version = probe_version(runner, codex, child_environment({'CODEX_HOME': str(platform.paths.codex_home())}),
+                                platform.paths.temp_dir())
+        try:
+            provider = CodexCliProvider(runner, platform.paths, version or '', codex_exe=str(codex))
+            providers[provider.describe().provider_id] = provider
+        except ContractError:
+            pass                                        # unsupported version: registered nowhere
+    gateway_id = Caller('core.gateway', frozenset({Role.GATEWAY}), core.projects)
+    return Execution(runner, candidates, AIGateway(providers, core.facade, gateway_id, clock), version)

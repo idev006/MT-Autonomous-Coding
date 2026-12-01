@@ -210,7 +210,11 @@ class CodexCliProvider:
     """ProviderPort over `codex exec --json`. `runner` is a ProcessRunnerPort; `paths` is the PathManager."""
 
     def __init__(self, runner, paths, version_text, codex_exe='codex', default_home=None, poll_s=0.05):
-        self._runner, self._paths, self._exe, self._poll = runner, paths, codex_exe, poll_s
+        """`codex_exe` is the executable path, or an argv prefix tuple (used to launch a recorded-stream double)."""
+        exe = (codex_exe,) if isinstance(codex_exe, str) else tuple(codex_exe)
+        if not exe or not all(isinstance(a, str) and a for a in exe):
+            raise ContractError('invalid_executable', 'codex_exe')
+        self._runner, self._paths, self._exe, self._poll = runner, paths, exe, poll_s
         self._default_home = default_home
         self._version = parse_version(version_text)
         self._sessions, self._lock = {}, threading.Lock()
@@ -223,7 +227,7 @@ class CodexCliProvider:
 
     def build_argv(self, request, workspace, schema_path=None, last_message_path=None):
         sandbox = 'workspace-write' if 'workspace.write' in request.permitted_tools else 'read-only'
-        argv = [self._exe, 'exec', *REQUIRED_FLAGS, '-c', 'windows.sandbox="elevated"',
+        argv = [*self._exe, 'exec', *REQUIRED_FLAGS, '-c', 'windows.sandbox="elevated"',
                 '-c', 'model_reasoning_effort="low"', '-c', 'cli_auth_credentials_store="keyring"',
                 '-c', 'shell_environment_policy.inherit="core"',
                 '-c', 'sandbox_workspace_write.network_access=false', '-s', sandbox, '-C', str(workspace)]
@@ -241,7 +245,7 @@ class CodexCliProvider:
         codex_home = self._paths.codex_home()
         env = child_environment({'CODEX_HOME': str(codex_home)})
         argv = self.build_argv(request, workspace, schema_path, last_message_path)
-        check_launch(argv, env, codex_home, self._default_home or default_codex_home())
+        check_launch(argv[len(self._exe) - 1:], env, codex_home, self._default_home or default_codex_home())
         session_id = 'codex-' + uuid.uuid4().hex[:12]
         s = _Session(self._runner.start(argv, env, workspace))
         with self._lock:
@@ -289,7 +293,10 @@ class CodexCliProvider:
                     break
             s.exit_code = s.handle.wait(10)
         finally:
-            s.done.set()
+            try:
+                s.handle.close()                                    # releases the job; kills any leftover
+            finally:
+                s.done.set()
 
     def _add(self, s, ev):
         with s.lock:
