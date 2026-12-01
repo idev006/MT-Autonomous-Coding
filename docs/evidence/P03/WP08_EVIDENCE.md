@@ -31,7 +31,7 @@
 - **Leaked job handles (fixed).** The Codex adapter never closed a finished session's job handle. `ProcessHandle.close()` was added to the port, and the adapter now closes it.
 - **Fitness rule held.** It caught a `strftime` format again; it was replaced with `isoformat`.
 
-## Tests (`tests/unit/test_execution.py`, 19 tests; real processes, real Git)
+## Tests (`tests/unit/test_execution.py`, 18 tests; real processes, real Git)
 - **Runner (EXEC-01):**
   - stdout/stderr lines with Thai text and the exit code;
   - **the environment is exactly what was given**: a synthetic secret in the parent never reaches the child;
