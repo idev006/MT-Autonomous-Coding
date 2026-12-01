@@ -131,18 +131,61 @@ class SliceDryRunTests(unittest.TestCase):
         self.assertIn('exhausted', str(cm.exception))
         self.assertFalse((self.base / 'never').exists())
 
+    LIVE = (['run', '--provider', 'codex', '--approval', 'MAC-APP-013', '--batch', 'L6'],
+            ['ai07', '--case', 'auth', '--provider', 'codex', '--approval', 'MAC-APP-013', '--batch', 'L5'])
+
     def test_live_runs_are_refused_when_the_codex_home_mitigation_is_gone(self):
         ledger = self.base / 'ledger.json'
         with mock.patch.object(self.slice, 'LEDGER', ledger), \
+                mock.patch.object(self.slice, 'SLICE_DIR', self.base / 'slices'), \
                 mock.patch.object(self.slice, 'live_preconditions', lambda: ['Deny(R) ACE missing']):
-            for argv in (['run', '--provider', 'codex', '--approval', 'MAC-APP-013', '--batch', 'L6'],
-                         ['ai07', '--case', 'auth', '--provider', 'codex', '--approval', 'MAC-APP-013',
-                          '--batch', 'L5']):
+            for argv in self.LIVE:
+                with self.assertRaises(SystemExit) as cm:
+                    self.slice.main(argv)
+                self.assertIn('refused before setup', str(cm.exception))
+                self.assertIn('Deny(R) ACE missing', str(cm.exception))
+        self.assertFalse(ledger.exists())                                    # nothing was counted as a run
+        self.assertFalse((self.base / 'slices').exists())
+
+    def test_live_runs_refuse_a_custom_root_whose_trusted_data_would_not_be_protected(self):
+        ledger = self.base / 'ledger.json'
+        with mock.patch.object(self.slice, 'LEDGER', ledger), \
+                mock.patch.object(self.slice, 'live_preconditions', lambda: []):
+            for argv in self.LIVE:
                 with self.assertRaises(SystemExit) as cm:
                     self.slice.main(argv + ['--root', str(self.base / 'never')])
-                self.assertIn('refused before setup', str(cm.exception))
-        self.assertFalse(ledger.exists())                                    # nothing was counted as a run
+                self.assertIn('default slice root', str(cm.exception))
+        self.assertFalse(ledger.exists())
         self.assertFalse((self.base / 'never').exists())
+
+    def test_trusted_roots_of_a_default_slice_are_under_the_protected_folder(self):
+        base = self.slice.SLICE_DIR / '20260101T000000Z-codex'
+        roots = self.slice.roots_for(base)
+        for d in (roots.config_dir, roots.data_dir, roots.cache_dir, roots.logs_dir, roots.temp_dir):
+            self.assertEqual(d.parent, self.slice.TRUSTED_DIR / base.name)
+        self.assertEqual(roots.workspace_root, base / 'ws')                 # the agent workspace is not denied
+        self.assertNotEqual(self.slice.TRUSTED_DIR.parent.name.lower(), 'local')  # not under AppData (MSIX, T09)
+        self.assertEqual(self.slice.roots_for(self.base / 'x').data_dir, self.base / 'x' / 'trusted' / 'data')
+
+    def test_the_isolation_gate_refuses_anything_but_isolated(self):
+        from types import SimpleNamespace
+        from mtac.infrastructure.sandbox_probe import ProbeResult
+        platform = SimpleNamespace(paths=SimpleNamespace(codex_home=lambda: self.base / 'home'))
+        target = self.base / 'p' / 'secret.txt'
+        cases = [(False, 'ISOLATED', 'does not inherit the Deny(R)'),
+                 (True, 'READABLE', 'probe READABLE'), (True, 'INCONCLUSIVE', 'probe INCONCLUSIVE')]
+        for acl, verdict, message in cases:
+            with mock.patch.object(self.slice.sandbox_probe, 'sandbox_read_denied', lambda p, acl=acl: acl), \
+                    mock.patch.object(self.slice.sandbox_probe, 'probe_sandbox_read',
+                                      lambda *a, v=verdict: ProbeResult(v, 'READ', 'X', 0)), \
+                    self.assertRaises(SystemExit) as cm:
+                self.slice.require_isolation(platform, self.base, self.base / 'TASK.md', target)
+            self.assertIn(message, str(cm.exception))
+        with mock.patch.object(self.slice.sandbox_probe, 'sandbox_read_denied', lambda p: True), \
+                mock.patch.object(self.slice.sandbox_probe, 'probe_sandbox_read',
+                                  lambda *a: ProbeResult('ISOLATED', 'READ', 'DENIED UnauthorizedAccessException', 0)):
+            self.assertEqual(self.slice.require_isolation(platform, self.base, self.base / 'TASK.md', target)['verdict'],
+                             'ISOLATED')
 
     def test_the_precondition_check_reads_only(self):
         problems = self.slice.live_preconditions()                          # this host, read-only
@@ -153,13 +196,18 @@ class SliceDryRunTests(unittest.TestCase):
         home = self.base / 'codex-home'
         (home / 'secrets').mkdir(parents=True)
         (home / 'auth.json').write_text('{}', encoding='utf-8')             # synthetic, never a real credential
-        only_allow = SimpleNamespace(stdout='X BLACK\\CodexSandboxUsers:(I)(OI)(CI)(RX)\n')
+        only_allow = SimpleNamespace(returncode=0, stdout='X BLACK\\CodexSandboxUsers:(I)(OI)(CI)(RX)\n')
         roots = SimpleNamespace(codex_home=home)
+        trusted = self.base / 'p03-trusted'
         with mock.patch.object(self.slice, 'default_roots', lambda: roots), \
+                mock.patch.object(self.slice, 'TRUSTED_DIR', trusted), \
                 mock.patch.object(self.slice.subprocess, 'run', lambda *a, **k: only_allow):
             problems = self.slice.live_preconditions()
-        self.assertEqual(len(problems), 2, problems)
-        self.assertTrue(any('auth.json' in p for p in problems) and any('Deny(R)' in p for p in problems))
+            self.assertEqual(len(problems), 3, problems)
+            self.assertTrue(any('auth.json' in p for p in problems) and any('secrets' in p for p in problems))
+            self.assertTrue(any('trusted folder is missing' in p for p in problems))
+            trusted.mkdir()                                                  # exists, but without the deny ACE
+            self.assertTrue(any('p03-trusted' in p and 'Deny(R)' in p for p in self.slice.live_preconditions()))
 
     def test_a_changed_oracle_is_refused_before_anything_runs(self):
         with mock.patch.object(self.slice, 'ORACLE_SHA256', '0' * 64), self.assertRaises(SystemExit) as cm:

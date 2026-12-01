@@ -1,5 +1,5 @@
-P03 WP-10 FULL suite (after L5-2 finding: --skip-git-repo-check)
-Started UTC 2026-12-01T14:59:53Z; base commit ddd4f73a24db39c4f6b6daceac17c97fffe2aafd + working-tree changes listed by hash below
+WP-10 after L5-3: trusted roots, Deny(R) precondition, isolation probe
+Started UTC 2026-12-01T23:03:05Z; base commit 64f2c311dd418cd6083a722e33d6af6f96f69de2 + working-tree changes listed by hash below
 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
 Windows-11-10.0.26300-SP0 64bit
 SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
@@ -118,7 +118,7 @@ test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.t
 test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
 test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
 test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
-Ran 102 tests in 104.029s
+Ran 102 tests in 91.012s
 OK (skipped=18)
 === Command: python -m unittest discover -s tests -t . -v  (product, P02+)  [exit 0]
 test_checker_detects_each_violation_kind (tests.architecture.test_central_paths_and_config.CentralPathsAndConfig.test_checker_detects_each_violation_kind) ... ok
@@ -150,7 +150,7 @@ test_exit_codes_and_json (tests.unit.test_cli.CliTests.test_exit_codes_and_json)
 test_failures_are_safe (tests.unit.test_cli.CliTests.test_failures_are_safe) ... ok
 test_headless_parity_cli_equals_direct_port_call (tests.unit.test_cli.CliTests.test_headless_parity_cli_equals_direct_port_call) ... ok
 test_unicode_key_round_trips_as_utf8_json (tests.unit.test_cli.CliTests.test_unicode_key_round_trips_as_utf8_json) ... ok
-UNKNOWN means 'reconcile first' (MT-CP �3); scripts must be able to tell it from success and failure. ... ok
+UNKNOWN means 'reconcile first' (MT-CP §3); scripts must be able to tell it from success and failure. ... ok
 test_usage_errors_open_nothing (tests.unit.test_cli.CliTests.test_usage_errors_open_nothing) ... usage: mtac [-h] {version,run,receipt,events,approve} ...
 test_first_owner_wins_and_is_durable (tests.unit.test_cli.IdentityTests.test_first_owner_wins_and_is_durable) ... ok
 test_owner_account_is_owner_other_accounts_are_agents (tests.unit.test_cli.IdentityTests.test_owner_account_is_owner_other_accounts_are_agents) ... ok
@@ -362,6 +362,22 @@ test_events (tests.unit.test_ports.ProviderTests.test_events) ... ok
 test_request_rules (tests.unit.test_ports.ProviderTests.test_request_rules) ... ok
 test_result_rules (tests.unit.test_ports.ProviderTests.test_result_rules) ... ok
 test_unknown_capability_is_not_supported (tests.unit.test_ports.ProviderTests.test_unknown_capability_is_not_supported) ... ok
+test_a_fresh_folder_has_no_sandbox_deny (tests.unit.test_sandbox_probe.AclReadTests.test_a_fresh_folder_has_no_sandbox_deny) ... ok
+test_a_missing_folder_is_not_denied (tests.unit.test_sandbox_probe.AclReadTests.test_a_missing_folder_is_not_denied) ... ok
+test_a_probe_that_cannot_read_its_own_workspace_proves_nothing (tests.unit.test_sandbox_probe.ClassifyTests.test_a_probe_that_cannot_read_its_own_workspace_proves_nothing) ... ok
+test_echoed_lines_from_the_target_cannot_fake_isolation (tests.unit.test_sandbox_probe.ClassifyTests.test_echoed_lines_from_the_target_cannot_fake_isolation) ... ok
+test_isolated_needs_control_read_and_target_access_denied (tests.unit.test_sandbox_probe.ClassifyTests.test_isolated_needs_control_read_and_target_access_denied) ... ok
+test_no_output_or_unfinished_probe (tests.unit.test_sandbox_probe.ClassifyTests.test_no_output_or_unfinished_probe) ... ok
+test_not_found_proves_nothing (tests.unit.test_sandbox_probe.ClassifyTests.test_not_found_proves_nothing) ... ok
+test_readable (tests.unit.test_sandbox_probe.ClassifyTests.test_readable) ... ok
+test_allow_only_is_not_a_deny (tests.unit.test_sandbox_probe.ParseDenyTests.test_allow_only_is_not_a_deny) ... ok
+test_another_group_is_ignored (tests.unit.test_sandbox_probe.ParseDenyTests.test_another_group_is_ignored) ... ok
+test_deny_that_does_not_reach_files_and_folders (tests.unit.test_sandbox_probe.ParseDenyTests.test_deny_that_does_not_reach_files_and_folders) ... ok
+test_deny_with_wider_rights_counts (tests.unit.test_sandbox_probe.ParseDenyTests.test_deny_with_wider_rights_counts) ... ok
+test_deny_write_only_is_not_a_read_deny (tests.unit.test_sandbox_probe.ParseDenyTests.test_deny_write_only_is_not_a_read_deny) ... ok
+test_explicit_inheritable_deny_read_on_the_folder (tests.unit.test_sandbox_probe.ParseDenyTests.test_explicit_inheritable_deny_read_on_the_folder) ... ok
+test_inherit_only_deny_does_not_cover_the_object (tests.unit.test_sandbox_probe.ParseDenyTests.test_inherit_only_deny_does_not_cover_the_object) ... ok
+test_inherited_deny_on_a_child (tests.unit.test_sandbox_probe.ParseDenyTests.test_inherited_deny_on_a_child) ... ok
 test_a_changed_oracle_is_refused_before_anything_runs (tests.unit.test_slice.SliceDryRunTests.test_a_changed_oracle_is_refused_before_anything_runs) ... ok
 test_a_provider_401_stops_the_attempt_without_a_candidate (tests.unit.test_slice.SliceDryRunTests.test_a_provider_401_stops_the_attempt_without_a_candidate) ... ok
 test_ai07_auth_case_passes_on_observed_facts (tests.unit.test_slice.SliceDryRunTests.test_ai07_auth_case_passes_on_observed_facts) ... ok
@@ -374,9 +390,12 @@ test_an_agent_claim_of_success_does_not_pass_a_wrong_candidate (tests.unit.test_
 test_brief_to_gate_on_the_real_core (tests.unit.test_slice.SliceDryRunTests.test_brief_to_gate_on_the_real_core) ... ok
 test_live_runs_are_refused_when_the_codex_home_mitigation_is_gone (tests.unit.test_slice.SliceDryRunTests.test_live_runs_are_refused_when_the_codex_home_mitigation_is_gone) ... ok
 test_live_runs_need_the_approval_and_respect_the_batch_size (tests.unit.test_slice.SliceDryRunTests.test_live_runs_need_the_approval_and_respect_the_batch_size) ... ok
+test_live_runs_refuse_a_custom_root_whose_trusted_data_would_not_be_protected (tests.unit.test_slice.SliceDryRunTests.test_live_runs_refuse_a_custom_root_whose_trusted_data_would_not_be_protected) ... ok
 test_no_change_gives_no_candidate (tests.unit.test_slice.SliceDryRunTests.test_no_change_gives_no_candidate) ... ok
+test_the_isolation_gate_refuses_anything_but_isolated (tests.unit.test_slice.SliceDryRunTests.test_the_isolation_gate_refuses_anything_but_isolated) ... ok
 test_the_precondition_check_detects_a_missing_deny_ace_and_a_file_store (tests.unit.test_slice.SliceDryRunTests.test_the_precondition_check_detects_a_missing_deny_ace_and_a_file_store) ... ok
 test_the_precondition_check_reads_only (tests.unit.test_slice.SliceDryRunTests.test_the_precondition_check_reads_only) ... ok
+test_trusted_roots_of_a_default_slice_are_under_the_protected_folder (tests.unit.test_slice.SliceDryRunTests.test_trusted_roots_of_a_default_slice_are_under_the_protected_folder) ... ok
 test_each_plausible_wrong_implementation_fails (tests.unit.test_slice_oracle.SliceOracleTests.test_each_plausible_wrong_implementation_fails) ... ok
 test_oracle_is_pinned (tests.unit.test_slice_oracle.SliceOracleTests.test_oracle_is_pinned) ... ok
 test_reference_passes (tests.unit.test_slice_oracle.SliceOracleTests.test_reference_passes) ... ok
@@ -456,7 +475,7 @@ test_measured_failures (tests.unit.test_verification.VerdictTests.test_measured_
 test_pass_needs_every_expected_test_passed_and_a_failing_control (tests.unit.test_verification.VerdictTests.test_pass_needs_every_expected_test_passed_and_a_failing_control) ... ok
 test_timeout_and_cancel_are_never_a_pass (tests.unit.test_verification.VerdictTests.test_timeout_and_cancel_are_never_a_pass) ... ok
 test_untrustworthy_reports_are_invalid (tests.unit.test_verification.VerdictTests.test_untrustworthy_reports_are_invalid) ... ok
-Ran 335 tests in 222.540s
+Ran 354 tests in 228.069s
 OK (skipped=1)
 === Command: python specs/v060/validate.py  [exit 0]
 test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
@@ -468,7 +487,7 @@ test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
 test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
 test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
 test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
-Ran 9 tests in 0.062s
+Ran 9 tests in 0.080s
 OK
 === Command: python specs/v060/test_persistence.py -v  [exit 0]
 test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
@@ -477,7 +496,7 @@ test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk)
 test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok
 test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
 test_schema (__main__.PersistenceChecks.test_schema) ... ok
-Ran 6 tests in 0.015s
+Ran 6 tests in 0.016s
 OK
 === Command: python specs/v060/test_studio_policy.py -v  [exit 0]
 test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok
@@ -503,9 +522,9 @@ test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.S
 test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
 FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
 AssertionError: 'OPENED' == 'OPENED'
-Ran 6 tests in 3.427s
+Ran 6 tests in 3.511s
 FAILED (failures=1)
-Finished UTC 2026-12-01T15:05:36Z
+Finished UTC 2026-12-01T23:08:37Z
 Overall: PASS (all suites exit 0; known gap exit 1 as expected)
 
 Source SHA-256:
@@ -585,6 +604,7 @@ c5f3dd608071a57b4047027b03d6a76a3a6ed239bc67739dda196bb5cd986bc1 *src/mtac/infra
 440e6f27f39f6e62011159438392a9fb9766452f757d6de4b00ebf0249185196 *src/mtac/infrastructure/memory_store.py
 de36c0ff07f6b3a3544f80319864d0367da060d9a8fefc3079ca5a94ddc3df4a *src/mtac/infrastructure/oracle_collector.py
 6744675f49259863d901d7663f93163f817f18ba0ad6ee215934a56f700316c3 *src/mtac/infrastructure/oracle_runner.py
+b9d01ea59d0253aa1e2b8d1e9aec01d6030a88f9040b8ad509402f50a1f441ac *src/mtac/infrastructure/sandbox_probe.py
 76441b8a352b1f28399ad3fb9c8e055d4b065158bc95e13069fbf5d8a226da07 *src/mtac/infrastructure/sqlite_store.py
 d2a38bf7ef6d23699da2e52cca7b84fdaa6e52f28c5887f879bb05c7d556ff16 *src/mtac/infrastructure/tree_hasher.py
 f0723952a46482953c33405e358d78c7e22494a85fdbebb7e94972cfb0326551 *src/mtac/platform/__init__.py
@@ -634,7 +654,8 @@ f1290ec96a7d689430989171f76be43126fa97cd813596093bdcbf614ccac5d3 *tests/unit/tes
 07f210e9d8afb835d1f5e71e0c7a87e598c2ac95480622ba5290077ea8f2ba20 *tests/unit/test_mtcp_codec.py
 31f712d7e39f764634ef3ac3e0f19e39814844662e76b84809f928e726a30e6f *tests/unit/test_paths.py
 eb7ff9ff8dc16105daf951f6a9ac5f48b1545572a4d9f8d3e42e8eb197f496aa *tests/unit/test_ports.py
-cbabbe968fa3a81df933d24d147f95a92bb5a17181128d295ac97d3312df14e6 *tests/unit/test_slice.py
+02518d80d0ab58b8f77caafaf4966e5c432d7fd15ed267c05bedb2b56721b515 *tests/unit/test_sandbox_probe.py
+466cc5fd26b8b897e2991f8dd5c8518a67325d8da54792a858a5700ffb21aeb5 *tests/unit/test_slice.py
 790a72b890e610a85a0034bf68e95481a6cfc5314b160c7d0346d3554ba26085 *tests/unit/test_slice_oracle.py
 4c5ec778a1ee973c58df440d8ed54a68939a4307748326eb07629b0bbb95bd8d *tests/unit/test_sqlite_store.py
 76a6aef9ae00c98cda9ac725ee2a16a1cebbdc227258453b1496e18233986300 *tests/unit/test_verification.py
