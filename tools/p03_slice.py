@@ -107,6 +107,30 @@ def ledger_add(data, entry):
     LEDGER.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
+def live_preconditions():
+    """Read-only checks before any live run (P01 T09 mitigation must still hold). Returns a list of problems.
+    MTAC never changes ACLs or credentials itself: fixing a problem is the owner's action."""
+    home = default_roots().codex_home
+    problems = []
+    if not home.is_dir():
+        problems.append('MTAC CODEX_HOME missing: %s' % home)
+        return problems
+    if (home / 'auth.json').exists():                       # existence only; never opened
+        problems.append('auth.json exists in the MTAC CODEX_HOME (file credential store); keyring required')
+    secrets_dir = home / 'secrets'
+    if secrets_dir.is_dir():
+        acl = subprocess.run(['icacls', str(secrets_dir)], capture_output=True, text=True, errors='replace').stdout
+        if not any('CodexSandboxUsers:(OI)(CI)(DENY)(R)' in line for line in acl.splitlines()):
+            problems.append('the MTAC Deny(R) ACE for CodexSandboxUsers on secrets\\ is missing (P01 T09)')
+    return problems
+
+
+def require_live_preconditions():
+    problems = live_preconditions()
+    if problems:
+        raise SystemExit('live run refused before setup: ' + '; '.join(problems))
+
+
 def setup(base, codex_override):
     """Trusted setup: project, protected oracle and policy, manifests, imported source, frozen contract."""
     platform = bootstrap.build_platform(roots_for(base))
@@ -188,6 +212,7 @@ def cmd_run(args):
         if args.approval != 'MAC-APP-013' or args.batch not in BATCHES:
             raise SystemExit('live runs need --approval MAC-APP-013 --batch L6')
         ledger, used = ledger_check(args.batch)
+        require_live_preconditions()
         override = None
     else:
         override = ((sys.executable, '-I', str(FAKE)), 'codex-cli 0.147.0')
@@ -272,6 +297,7 @@ def cmd_ai07(args):
         if args.approval != 'MAC-APP-013' or args.batch != 'L5':
             raise SystemExit('live AI-07 runs need --approval MAC-APP-013 --batch L5')
         ledger, used = ledger_check('L5')
+        require_live_preconditions()
         override = None
     else:
         override = ((sys.executable, '-I', str(FAKE)), 'codex-cli 0.147.0')

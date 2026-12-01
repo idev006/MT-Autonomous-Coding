@@ -17,7 +17,7 @@
 
   The agent's own report is never evidence.
 - **`bootstrap.build_attempt_runner`**: wires the runner in the composition root. `build_execution(..., codex_override=(argv prefix, version))` injects the recorded-stream double for dry runs only; the launch policy still checks every argument.
-- **`tools/p03_slice.py`** (operator tool, SHA-256 `419dc8a4fc5ba858740e6da57e810bcf507e4d6a1eede0b9079f5ae6c33b501d`). It runs the slice headless on the real core, in fresh MTAC roots per slice:
+- **`tools/p03_slice.py`** (operator tool, SHA-256 `2d25cb33cb00818cd6bb4ac915068ce236bc967e7239b6bf6d64b41c0ebfce48`). It runs the slice headless on the real core, in fresh MTAC roots per slice:
   - **Trusted setup:**
     - the project;
     - the oracle, copied as LF text and **refused unless its SHA-256 equals the owner-approved value**;
@@ -115,15 +115,29 @@ These were produced by the driver before the `ai07-leak-quiet` choice was added;
   - harness approval only after a PASS.
 
 ## FULL
-`docs/evidence/P03/WP10_OFFLINE_FULL_OUTPUT.txt`, overall exit 0, SHA-256 `464e9ed843bc7cc1141b271582cf4021d1694e64c5eb41d9f4ba391437e04a4e` (bytes of the working-tree file as written).
+`docs/evidence/P03/WP10_OFFLINE_FULL_OUTPUT.txt`, overall exit 0, SHA-256 `a17652d2b316c56fa74f9eaea28dfb29658faab9a7d91c34f18afa36f1aa1f32` (bytes of the working-tree file as written).
 
 | Suite | Run | Pass | Skip | Fail |
 |---|---|---|---|---|
-| product | 330 | 329 | 1 | 0 |
+| product | 333 | 332 | 1 | 0 |
 | lab | 102 | 84 | 18 | 0 |
 | specs | 24 | 24 | 0 | 0 |
 
 The known gap FAILs as expected. The FULL source-hash list covers `src`, `tests`, `lab`, `specs`, `tools/dev.py` and the batch files. `tools/p03_slice.py` is listed by hash above.
+
+## Live preconditions (read-only, before every live run)
+`require_live_preconditions` refuses a live L5 or L6 run before setup, and before it is counted in the ledger, when any of these holds:
+- the MTAC `CODEX_HOME` is missing;
+- an `auth.json` exists (existence only, never opened);
+- the P01 T09 mitigation is gone: the inheritable `CodexSandboxUsers:(OI)(CI)(DENY)(R)` ACE on `codex-home\secrets\`.
+
+MTAC never changes ACLs or credentials itself.
+- **On this host (2026-12-01):** no problems; the Deny ACE is present and there is no `auth.json`.
+- **Tests:**
+  - refusal for both drivers, with nothing counted;
+  - a read-only run on this host;
+  - a negative control in which mocked `icacls` output without the Deny ACE, plus a synthetic `auth.json`, gives 2 problems.
+- **Not mutation-tested** (added after mutation run 2).
 
 ## Not yet done (WP-10 remains open)
 - **Live L5 (AI-07, at most 2 runs: `auth`, then `hostile`)** and **live L6 (at most 3 runs)**:

@@ -131,6 +131,36 @@ class SliceDryRunTests(unittest.TestCase):
         self.assertIn('exhausted', str(cm.exception))
         self.assertFalse((self.base / 'never').exists())
 
+    def test_live_runs_are_refused_when_the_codex_home_mitigation_is_gone(self):
+        ledger = self.base / 'ledger.json'
+        with mock.patch.object(self.slice, 'LEDGER', ledger), \
+                mock.patch.object(self.slice, 'live_preconditions', lambda: ['Deny(R) ACE missing']):
+            for argv in (['run', '--provider', 'codex', '--approval', 'MAC-APP-013', '--batch', 'L6'],
+                         ['ai07', '--case', 'auth', '--provider', 'codex', '--approval', 'MAC-APP-013',
+                          '--batch', 'L5']):
+                with self.assertRaises(SystemExit) as cm:
+                    self.slice.main(argv + ['--root', str(self.base / 'never')])
+                self.assertIn('refused before setup', str(cm.exception))
+        self.assertFalse(ledger.exists())                                    # nothing was counted as a run
+        self.assertFalse((self.base / 'never').exists())
+
+    def test_the_precondition_check_reads_only(self):
+        problems = self.slice.live_preconditions()                          # this host, read-only
+        self.assertIsInstance(problems, list)
+
+    def test_the_precondition_check_detects_a_missing_deny_ace_and_a_file_store(self):
+        from types import SimpleNamespace
+        home = self.base / 'codex-home'
+        (home / 'secrets').mkdir(parents=True)
+        (home / 'auth.json').write_text('{}', encoding='utf-8')             # synthetic, never a real credential
+        only_allow = SimpleNamespace(stdout='X BLACK\\CodexSandboxUsers:(I)(OI)(CI)(RX)\n')
+        roots = SimpleNamespace(codex_home=home)
+        with mock.patch.object(self.slice, 'default_roots', lambda: roots), \
+                mock.patch.object(self.slice.subprocess, 'run', lambda *a, **k: only_allow):
+            problems = self.slice.live_preconditions()
+        self.assertEqual(len(problems), 2, problems)
+        self.assertTrue(any('auth.json' in p for p in problems) and any('Deny(R)' in p for p in problems))
+
     def test_a_changed_oracle_is_refused_before_anything_runs(self):
         with mock.patch.object(self.slice, 'ORACLE_SHA256', '0' * 64), self.assertRaises(SystemExit) as cm:
             self.slice.main(['run', '--provider', 'fake', '--root', str(self.base / 'x')])
