@@ -155,3 +155,4 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - INT-T02 is satisfied by owner acceptance of the AI-team review. This is not an independent human domain review.
   - The intent of the synthetic brief is approved.
   - G02 now waits only on the PATH-02 bundle decision (carry to G12, or block).
+- **2026-12-01, MAC-APP-010:** the PATH-02 bundle part is carried to G12. The owner said "no need to use PyInstaller" (no spike now; this does not choose the P12 packaging tool). The packet now recommends G02 = PASS; the decision is the owner's.

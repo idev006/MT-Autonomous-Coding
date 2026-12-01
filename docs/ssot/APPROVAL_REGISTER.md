@@ -87,3 +87,13 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - P11/G11 still carries INT-02.
   - Human-reviewed acceptance tests are still required from P03 (MAC-APP-006 D).
   - This does not decide G02, PATH-02, a merge, a release or a deployment.
+
+## MAC-APP-010 — 2026-12-01 — PATH-02 bundle resolution carried forward to G12
+- **Context:** PATH-02 bundle resolution cannot run until a packaged bundle exists (P12). The AI recommended carrying it forward to G12, with a PyInstaller smoke test now as the alternative. The owner asked "ควรเลือกอะไร" ("which should I choose?"), and the AI recommended carrying it forward.
+- **Answer:** the owner replied "ไม่ต้องใช้ PyInstaller" ("no need to use PyInstaller").
+- **Recorded as:**
+  - No packaging spike now.
+  - PATH-02 bundle resolution becomes a **G02 carried-forward constraint, closed at G12** together with the clean-machine check.
+  - Source and wheel resolution stay as already tested.
+- **Interpretation note:** this is read as declining the PyInstaller smoke test **now**. It is not a decision about the P12 packaging tool. G01 T10 used PyInstaller as a spike; choosing the P12 tool remains a separate decision.
+- **Limits:** this does not decide G02 itself, a merge, a release or a deployment.

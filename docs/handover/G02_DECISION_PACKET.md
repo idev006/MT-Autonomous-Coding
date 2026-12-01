@@ -40,7 +40,7 @@
 | Row | Requirement (abridged) | Evidence | Proposed | Open limitations |
 |---|---|---|---|---|
 | PATH-01 | different drive, CWD, Unicode, spaces | Thai text and spaces in roots; same result from another CWD; roots on C: and F: (WP01_02) | **PASS** | — |
-| PATH-02 | source, wheel and bundle resolution | resource-name validation; typed missing resource; wheel contents verified (WP01_02) | **PARTIAL** | no packaged resources exist yet, and **bundle resolution is NOT_RUN**. The bundle is produced at P12 |
+| PATH-02 | source, wheel and bundle resolution | resource-name validation; typed missing resource; wheel contents verified (WP01_02) | **PARTIAL; bundle part carried to G12 (MAC-APP-010)** | no packaged resources exist yet, and **bundle resolution is NOT_RUN**. The bundle is produced at P12 |
 | PATH-03 | nonexistent or denied path | nonexistent path validates; a parent with a Deny ACE gives a typed `cannot_create` | **PASS** | — |
 | PATH-04 | traversal, symlink, junction, UNC, long path, race | lexical rejections (traversal, ADS, device names, UNC, `\\?\`, trailing dot); real junction escape rejected; directory-to-junction swap caught by the handle check. **New: long path**: a 300+ character path with Thai segments validates, is created, opens confined, rejects a junction escape hidden deep inside it, and rejects traversal | **PASS** | symlink variant **skipped** (not passed); the junction covers reparse escapes. Hosts with `LongPathsEnabled=0` are not tested (the test skips there) |
 | PATH-05 | isolated project roots | ID validation including device names; another project's path is `outside_root` | **PASS** | — |
@@ -64,13 +64,15 @@
 
 **WP-P02-04 composition root** is now DONE: `mtac.bootstrap`, the composition-root fitness test and the behaviour test.
 
-## Recommendation (updated after MAC-APP-009)
-- Items 1 and 2 (the INT-T02 human rubric and the approved intent) are closed by owner decision MAC-APP-009, within the limits recorded there.
-- **One item remains: PATH-02 bundle resolution** is NOT_RUN until a packaged bundle exists (P12). Choose one:
-  - **(a)** carry it forward as a G02 constraint to be closed at G12, as was done for the G01 clean-machine check;
-  - **(b)** keep G02 blocked until a packaged-resource smoke exists (a PyInstaller spike from P01 could be reused).
-  - The AI recommends **(a)**: PathManager resource resolution is already typed and validated, and only the bundle layout is untested.
-- If the owner chooses (a), every mandatory row is PASS or carries an explicit constraint, and the owner can decide G02 = PASS.
+## Recommendation (updated after MAC-APP-009 and MAC-APP-010)
+- INT-T02 and the approved intent are closed by MAC-APP-009. The PATH-02 bundle part is carried forward to G12 by MAC-APP-010, with no packaging spike now.
+- Every mandatory row is now PASS or carries an explicit owner-accepted constraint. **The AI recommends that the owner decide G02 = PASS**, carrying forward these G02 constraints:
+  - PATH-02 bundle resolution at G12;
+  - the PATH-04 symlink variant skipped (privilege) and long-path behaviour on hosts with `LongPathsEnabled=0` not tested;
+  - CFG-03 multi-process contention untested;
+  - INT-T02 accepted from AI review, not an independent human review; human-reviewed acceptance tests from P03;
+  - the derived state model needs HG-08 before it enters `specs/v060`.
+- **The decision is the owner's.** This packet does not pass the gate.
 
 **Carried forward from G01 (unchanged):**
 - supervised synthetic work only;
