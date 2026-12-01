@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WINDOWS = os.name == 'nt'
 WRAPPERS = {'doctor.bat': r'tools\dev.py" doctor', 'test.bat': r'tools\dev.py" test',
             'clean.bat': r'tools\dev.py" clean', 'test-full.bat': r'lab\p01\tools\run_suite.py"',
-            'package.bat': r'tools\dev.py" package'}
+            'package.bat': r'tools\dev.py" package', 'run-cli.bat': ' -I -m mtac %*'}
 STUB = ('import json, sys\nfrom pathlib import Path\n'
         'Path(__file__).with_name("argv.json").write_text(json.dumps(sys.argv[1:]), encoding="utf-8")\n'
         'codes = [a for a in sys.argv[1:] if a.startswith("exit=")]\n'
@@ -196,11 +196,12 @@ class PackageTests(unittest.TestCase):
             self.skipTest('base runtime is not a full CPython folder')
         rels = [rel for rel, _ in self.dev.package_plan(runtime)]
         self.assertEqual(len(rels), len(set(rels)))
-        for need in ('install.bat', 'setup.bat', 'doctor.bat', 'tools/dev.py', 'src/mtac/__init__.py',
+        for need in ('install.bat', 'setup.bat', 'doctor.bat', 'run-cli.bat', 'tools/dev.py', 'src/mtac/__init__.py',
                      'INSTALL_TH.md', 'LICENSE', 'runtime/python/python.exe', 'runtime/python/LICENSE.txt',
                      'runtime/python/Lib/venv/__init__.py'):
             self.assertIn(need, rels)
-        top = ('install.bat', 'setup.bat', 'doctor.bat', 'tools/dev.py', 'INSTALL_TH.md', 'LICENSE', 'pyproject.toml')
+        top = ('install.bat', 'setup.bat', 'doctor.bat', 'run-cli.bat', 'tools/dev.py', 'INSTALL_TH.md', 'LICENSE',
+               'pyproject.toml')
         for rel in rels:
             self.assertFalse(set(rel.split('/')) & {'.git', '.venv', '.env', 'lab', 'tests', 'docs', '__pycache__'},
                              rel)

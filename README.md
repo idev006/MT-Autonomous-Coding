@@ -25,6 +25,7 @@ It is safe to re-run. `--recreate` rebuilds a broken `.venv`. Exit codes are lis
 | `test-full.bat` | FULL offline regression with an evidence file (`--title`, `--out`) |
 | `clean.bat` | Removes only generated directories (`--dry-run` to preview). Never follows junctions or touches `.venv`, `.env` or `.git`. |
 
+| `run-cli.bat` | Headless CLI (`python -m mtac`): `version`, `run start/status`, `receipt`, `events`, `approve`. One JSON object per call; exit 0 ok, 2 usage, 3 rejected, 4 failed, 5 unknown, 6 store unavailable. The caller is the process's Windows account (SID); only the store's owner account is the owner console. |
 | `package.bat` | Builds `dist\MTAC-<version>-win64.zip` (plus `.zip.sha256`) from an allowlist: source, `install.bat`, and the bundled CPython 3.13.5 runtime. Refuses uncommitted changes. |
 
 **End users (MAC-APP-011, no PyInstaller):**

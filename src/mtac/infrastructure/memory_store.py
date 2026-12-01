@@ -116,6 +116,7 @@ class MemoryStore:
     def __init__(self):
         self._state = _State()
         self._lock = threading.RLock()
+        self._owner = None
 
     @contextmanager
     def transaction(self):
@@ -149,6 +150,17 @@ class MemoryStore:
                 raise ContractError('unknown_project', 'project_id')
             tx._s.contracts[contract.hash] = contract
         return contract.hash
+
+    def claim_owner(self, sid):
+        if not isinstance(sid, str) or not sid.startswith('S-1-'):
+            raise ContractError('invalid_sid', 'sid')
+        with self._lock:
+            self._owner = self._owner or sid
+            return self._owner
+
+    def project_ids(self):
+        with self.read() as r:
+            return tuple(sorted(r._s.projects))
 
     def register_manifest(self, manifest):
         """Make an owner-approved manifest the active one of its kind (replacing makes older contracts stale)."""

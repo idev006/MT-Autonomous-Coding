@@ -21,6 +21,7 @@ from mtac.core.governor import Governor
 from mtac.core.integrity import IntegrityGuard
 from mtac.infrastructure.sqlite_store import SQLiteStore
 from mtac.infrastructure.tree_hasher import FsTreeHasher
+from mtac.platform import winfolders
 from mtac.platform.config import ConfigManager, Snapshot
 from mtac.platform.paths import PathManager, Roots, default_roots
 from mtac.ports.messages import Caller, Role
@@ -52,6 +53,20 @@ class Core:
     integrity: IntegrityGuard
     store: SQLiteStore
     registry: object
+    projects: frozenset = frozenset()
+    owner_sid: str = None
+
+
+OWNER_ROLES = frozenset({Role.OPERATOR, Role.APPROVER, Role.SCOPED_READER})
+
+
+def local_caller(core, sid):
+    """Identity boundary for local clients (CLI now, IPC later): the OS account of the calling process.
+    The account that owns the store is the owner console; any other account (e.g. the ADR-007 `mtac-agent`
+    sandbox identity) is an untrusted AGENT and is denied by every authorization check."""
+    if sid == core.owner_sid:
+        return Caller('sid:' + sid, OWNER_ROLES, core.projects)
+    return Caller('sid:' + sid, frozenset({Role.AGENT}), frozenset())
 
 
 def utc_now():
@@ -62,8 +77,15 @@ def new_uuid():
     return str(uuid.uuid4())
 
 
-def build_core(platform: Platform, clock=utc_now, new_id=new_uuid) -> Core:
-    """Open (or create) the trusted store and wire the core. The caller owns `core.store.close()`."""
+def open_cli_session():
+    """CLI session for this process: (ApplicationPort, Caller from the process SID, id source, close)."""
+    core = build_core(build_platform())
+    return core.facade, local_caller(core, winfolders.current_user_sid()), new_uuid, core.store.close
+
+
+def build_core(platform: Platform, clock=utc_now, new_id=new_uuid, owner_sid=None) -> Core:
+    """Open (or create) the trusted store and wire the core. The caller owns `core.store.close()`.
+    `owner_sid` (the current process's SID by default) claims store ownership on first use."""
     db = platform.paths.validate_path(platform.paths.database_path(), platform.paths.data_dir())
     db.parent.mkdir(parents=True, exist_ok=True)
     platform.paths.validate_path(db, platform.paths.data_dir())      # re-check after creating the folder
@@ -76,8 +98,10 @@ def build_core(platform: Platform, clock=utc_now, new_id=new_uuid) -> Core:
         registry = core_registry()
         # the frozen contract must match the configuration as it is *now* (re-read, not the boot snapshot)
         facade = CoreFacade(registry, store, clock, new_id, state, lambda: platform.config.load().hash)
+        owner = store.claim_owner(owner_sid or winfolders.current_user_sid())
         return Core(facade, Governor(facade, store, clock, governor_id),
-                    IntegrityGuard(facade, store, FsTreeHasher(platform.paths), security_id), store, registry)
+                    IntegrityGuard(facade, store, FsTreeHasher(platform.paths), security_id), store, registry,
+                    projects, owner)
     except BaseException:
         store.close()
         raise

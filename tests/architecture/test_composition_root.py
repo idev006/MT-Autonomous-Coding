@@ -23,6 +23,7 @@ MANAGERS = {'PathManager', 'ConfigManager', 'SQLiteStore', 'CoreFacade', 'Govern
             'FsTreeHasher'}
 ROOT_FACTORIES = MANAGERS | {'build_platform', 'default_roots', 'known_folder'}
 COMPOSITION_ROOT = 'mtac.bootstrap'
+ENTRY_POINTS = {'mtac.__main__'}             # the process entry is the one module allowed to call the root
 INNER = ('mtac.domain', 'mtac.ports', 'mtac.communication', 'mtac.core')
 INNER_FORBIDDEN = ('PySide6', 'shiboken6', 'sqlite3', 'mtac.providers', 'mtac.engines', 'mtac.infrastructure',
                    'mtac.shells', 'mtac.platform', 'mtac.application', 'mtac.bootstrap')
@@ -94,7 +95,7 @@ def violations(src=SRC):
     bad = []
     for name, (tree, deps, relative, _) in mods.items():
         bad += [('relative_import', name, line) for line in relative]
-        if COMPOSITION_ROOT in deps:
+        if COMPOSITION_ROOT in deps and name not in ENTRY_POINTS:
             bad.append(('imports_composition_root', name, COMPOSITION_ROOT))
         for node in ast.walk(tree):
             if isinstance(node, (ast.Global, ast.Nonlocal)):

@@ -72,3 +72,40 @@ def is_reparse_point(path):
         return bool(os.lstat(path).st_file_attributes & FILE_ATTRIBUTE_REPARSE_POINT)
     except FileNotFoundError:
         return False
+
+
+# --- process identity (the CLI/IPC identity boundary; never taken from environment variables) ---
+_advapi = ctypes.WinDLL('advapi32', use_last_error=True)
+_TOKEN_QUERY, _TOKEN_USER_CLASS = 0x0008, 1
+_k32.GetCurrentProcess.restype = w.HANDLE
+_k32.CloseHandle.argtypes = [w.HANDLE]
+_k32.LocalFree.argtypes = [w.HLOCAL]
+_advapi.OpenProcessToken.argtypes = [w.HANDLE, w.DWORD, ctypes.POINTER(w.HANDLE)]
+_advapi.OpenProcessToken.restype = w.BOOL
+_advapi.GetTokenInformation.argtypes = [w.HANDLE, ctypes.c_int, w.LPVOID, w.DWORD, ctypes.POINTER(w.DWORD)]
+_advapi.GetTokenInformation.restype = w.BOOL
+_advapi.ConvertSidToStringSidW.argtypes = [w.LPVOID, ctypes.POINTER(w.LPWSTR)]
+_advapi.ConvertSidToStringSidW.restype = w.BOOL
+
+
+def current_user_sid():
+    """String SID of the user that owns this process's access token (e.g. 'S-1-5-21-...')."""
+    token = w.HANDLE()
+    if not _advapi.OpenProcessToken(_k32.GetCurrentProcess(), _TOKEN_QUERY, ctypes.byref(token)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        size = w.DWORD()
+        _advapi.GetTokenInformation(token, _TOKEN_USER_CLASS, None, 0, ctypes.byref(size))
+        buf = ctypes.create_string_buffer(size.value)
+        if not _advapi.GetTokenInformation(token, _TOKEN_USER_CLASS, buf, size, ctypes.byref(size)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        sid_ptr = ctypes.cast(buf, ctypes.POINTER(w.LPVOID))[0]          # TOKEN_USER.User.Sid
+        text = w.LPWSTR()
+        if not _advapi.ConvertSidToStringSidW(sid_ptr, ctypes.byref(text)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            return text.value
+        finally:
+            _k32.LocalFree(text)
+    finally:
+        _k32.CloseHandle(token)

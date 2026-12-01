@@ -1,0 +1,29 @@
+﻿== run 1 (12 mutations; tests: test_cli, test_imports)
+KILLED   cli.py 'ResultStatus.REJECTED: 3,'
+SURVIVED cli.py 'ResultStatus.UNKNOWN: 5}'
+KILLED   cli.py 'return 6'
+KILLED   cli.py 'return 2 if exc.code else 0'
+KILLED   cli.py 'except Exception:                                   # noqa: BLE001 - nev'
+KILLED   cli.py 'finally:'
+KILLED   cli.py 'args.run)))'
+KILLED   bootstrap.py 'if sid == core.owner_sid:'
+KILLED   bootstrap.py "return Caller('sid:' + sid, frozenset({Role.AGENT}), frozenset())"
+KILLED   sqlite_store.py "INSERT OR IGNORE INTO store_meta VALUES ('owner_sid',?)"
+KILLED   sqlite_store.py "if not isinstance(sid, str) or not sid.startswith('S-1-') or len(sid) > "
+KILLED   memory_store.py 'self._owner = self._owner or sid'
+11/12 killed
+
+== run 2 (all 12 again, after adding the UNKNOWN exit-code test)
+KILLED   cli.py 'ResultStatus.REJECTED: 3,'
+KILLED   cli.py 'ResultStatus.UNKNOWN: 5}'
+KILLED   cli.py 'return 6'
+KILLED   cli.py 'return 2 if exc.code else 0'
+KILLED   cli.py 'except Exception:                                   # noqa: BLE001 - nev'
+KILLED   cli.py 'finally:'
+KILLED   cli.py 'args.run)))'
+KILLED   bootstrap.py 'if sid == core.owner_sid:'
+KILLED   bootstrap.py "return Caller('sid:' + sid, frozenset({Role.AGENT}), frozenset())"
+KILLED   sqlite_store.py "INSERT OR IGNORE INTO store_meta VALUES ('owner_sid',?)"
+KILLED   sqlite_store.py "if not isinstance(sid, str) or not sid.startswith('S-1-') or len(sid) > "
+KILLED   memory_store.py 'self._owner = self._owner or sid'
+12/12 killed

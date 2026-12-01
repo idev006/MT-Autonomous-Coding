@@ -288,7 +288,8 @@ def cmd_clean(a, root=None):
 
 
 # --- package / verify (MAC-APP-011: zip with bundled runtime, no PyInstaller) ------------------------
-PACKAGE_FILES = ['LICENSE', 'pyproject.toml', 'setup.bat', 'doctor.bat', 'install.bat', 'tools/dev.py']
+PACKAGE_FILES = ['LICENSE', 'pyproject.toml', 'setup.bat', 'doctor.bat', 'install.bat', 'run-cli.bat',
+                 'tools/dev.py']
 PACKAGE_DOCS = {'docs/install/INSTALL_TH.md': 'INSTALL_TH.md'}
 FORBIDDEN_PARTS = {'.git', '.venv', '.env', 'lab', 'tests', 'credentials', '__pycache__', 'codex-home'}
 FORBIDDEN_NAMES = {'auth.json', 'settings.toml', '.env', 'mtac-setup.json'}

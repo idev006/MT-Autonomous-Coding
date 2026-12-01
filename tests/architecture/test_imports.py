@@ -59,6 +59,13 @@ class ImportRules(unittest.TestCase):
         self.assertEqual(self.check(lambda layer: ['sqlite3', 'PySide6', 'mtac.providers', 'mtac.infrastructure',
                                                    'mtac.engines', 'mtac.shells'] if layer in inner else []), [])
 
+    def test_shells_reach_only_ports(self):                         # engine-boundaries.json shell_forbidden
+        self.assertTrue(any(layer_of(p) == 'shells' for p in modules()))
+        self.assertEqual(self.check(lambda layer: ['mtac.core', 'mtac.infrastructure', 'mtac.platform',
+                                                   'mtac.bootstrap', 'mtac.engines', 'mtac.providers',
+                                                   'mtac.communication', 'sqlite3', 'subprocess', 'git']
+                                    if layer == 'shells' else []), [])
+
     def test_infrastructure_depends_on_ports_not_core(self):        # adapters sit behind ports
         self.assertEqual(self.check(lambda layer: ['mtac.core', 'mtac.application', 'mtac.shells', 'mtac.engines',
                                                    'mtac.bootstrap'] if layer == 'infrastructure' else []), [])

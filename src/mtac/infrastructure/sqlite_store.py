@@ -412,6 +412,15 @@ class SQLiteStore:
                            _plain_json([list(e) for e in manifest.entries])))
         return manifest.hash
 
+    def claim_owner(self, sid):
+        """Record the OS account (SID) that owns this store on first use; return the recorded owner. Later
+        callers never replace it (an agent account cannot take ownership by running first afterwards)."""
+        if not isinstance(sid, str) or not sid.startswith('S-1-') or len(sid) > 200:
+            raise ContractError('invalid_sid', 'sid')
+        with self.transaction() as tx:
+            tx._c.execute("INSERT OR IGNORE INTO store_meta VALUES ('owner_sid',?)", (sid,))
+            return tx._c.execute("SELECT value FROM store_meta WHERE key='owner_sid'").fetchone()[0]
+
     def project_ids(self):
         with self.read() as r:
             return tuple(row[0] for row in r._c.execute('SELECT id FROM project ORDER BY id'))
