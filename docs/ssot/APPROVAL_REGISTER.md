@@ -148,3 +148,12 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - Codex runs under the P01 launch policy (0.147.x, elevated sandbox, workspace-write, network off) with the MTAC `CODEX_HOME` and the keyring credential store. The owner performs any login; MTAC never handles credentials.
   - Live evidence is kept separate from offline and mock evidence.
 - **Not granted:** more runs or other scope, unattended runs, real data, purchases, merge to main, release, deployment, or the G03 decision itself (a separate decision packet). The WP-09 limitation stays: verification is acceptable for supervised synthetic work only, until ADR-007 option B (G07).
+
+## MAC-APP-014 — 2026-12-01 — WP-10 acceptance oracle approved by the owner
+- **Question:** the AI sent `docs/handover/WP10_ORACLE_REVIEW_TH.md` (commit `db23ced`) and asked: "คุณอนุมัติชุดทดสอบ 9 ข้อนี้ไหมครับ?" ("Do you approve these 9 acceptance tests?").
+- **Answer:** the owner replied "อนุมัติ" ("approved").
+- **Recorded as:** the WP-10 acceptance oracle `tests/unit/fixtures/p03_slice/oracle/test_no_double_booking.py` is approved by the owner's personal review. This satisfies MAC-APP-006 D for this oracle, under MAC-APP-013 option ก.
+  - **Frozen at:** SHA-256 `ac11d03461721be5865afa9f2e97ddd84035e0e6f82b7f1769947a478dc29cc8` of its UTF-8, LF text. The review sheet's appendix was checked identical to the file.
+  - **Pinned by** `tests/unit/test_slice_oracle.py`. Any change needs a new owner review.
+- **Scope:** this approval covers this synthetic oracle only. Other oracles need their own human review.
+- **Live runs:** they still wait for the offline slice dry run to pass (MAC-APP-013 conditions).
