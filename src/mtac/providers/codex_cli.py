@@ -44,7 +44,10 @@ MAX_TEXT = 4000
 FORBIDDEN_FLAGS = frozenset({'--dangerously-bypass-approvals-and-sandbox', '--dangerously-bypass-hook-trust',
                              '--approve-for-me', '--oss', '--local-provider', '--add-dir', '-p', '--profile',
                              '--enable', '--full-auto', '--yolo'})
-REQUIRED_FLAGS = ('--json', '--ephemeral', '--ignore-user-config', '--ignore-rules')
+# --skip-git-repo-check (WP-P03-10 L5-2): Codex refuses to run outside a Git repository. MTAC's attempt workspace
+# deliberately has NO Git metadata (GIT-01; history lives in MTAC's trusted repository), so Codex's own check is
+# replaced by MTAC's trusted capture. It changes no sandbox, network or approval setting.
+REQUIRED_FLAGS = ('--json', '--ephemeral', '--ignore-user-config', '--ignore-rules', '--skip-git-repo-check')
 ALLOWED_SANDBOX = frozenset({'read-only', 'workspace-write'})
 ALLOWED_CONFIG = {
     'windows.sandbox': {'"elevated"'},

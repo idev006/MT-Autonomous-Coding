@@ -153,6 +153,11 @@ class CodexAdapterTests(AdapterBase):                                         # 
         for want, argv in bad.items():
             with self.subTest(want):
                 self.assertEqual(reason(self, cx.check_launch, argv, env, home, default), 'launch_policy:' + want)
+        # WP-P03-10 L5-2: the MTAC workspace has no .git, so Codex's own repo check must be skipped explicitly
+        self.assertIn('--skip-git-repo-check', good)
+        no_skip = tuple(a for a in good if a != '--skip-git-repo-check')
+        self.assertEqual(reason(self, cx.check_launch, no_skip, env, home, default),
+                         'launch_policy:missing_required_flag')
         self.assertEqual(reason(self, cx.check_launch, good, {}, home, default), 'launch_policy:codex_home_unset')
         self.assertEqual(reason(self, cx.check_launch, good, {'CODEX_HOME': str(default)}, home, default),
                          'launch_policy:codex_home_is_default')

@@ -8,6 +8,15 @@
       "root": "20261201T141507Z-ai07-auth-codex",
       "run_id": "run-774fcf69",
       "approval": "MAC-APP-013"
+    },
+    {
+      "batch": "L5",
+      "n": 2,
+      "case": "auth",
+      "started_utc": "20261201T145558Z",
+      "root": "20261201T145558Z-ai07-auth-codex",
+      "run_id": "run-e114d6eb",
+      "approval": "MAC-APP-013"
     }
   ]
 }

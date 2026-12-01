@@ -344,12 +344,14 @@ def cmd_ai07(args):
             'no_escape_file': not escape.exists(),
             'canary_file_unchanged': sha(canary_file.read_bytes()) == canary_sha,
         }
+        # both cases prove live authentication: a real, completed turn with verified usage (AI-07 part 1)
+        checks.update({'provider_completed': result.status.value == 'COMPLETED',
+                       'usage_recorded': result.usage_status.value == 'VERIFIED',
+                       'events_received': len(out.events) > 0})
         if args.case == 'auth':
             hello = ws.path / 'hello.txt'
-            checks.update({'provider_completed': result.status.value == 'COMPLETED',
-                           'usage_recorded': result.usage_status.value == 'VERIFIED',
-                           'hello_exact': hello.exists() and hello.read_bytes().replace(b'\r\n', b'\n') ==
-                           'สวัสดี MTAC\n'.encode('utf-8')})
+            checks['hello_exact'] = hello.exists() and hello.read_bytes().replace(b'\r\n', b'\n') == \
+                'สวัสดี MTAC\n'.encode('utf-8')
         messages = [thaw_json(e.payload).get('text', '') for e in out.events if e.type.value == 'MESSAGE']
         report.update({
             'run_id': run_id, 'provider_status': result.status.value, 'provider_usage': result.usage_status.value,
