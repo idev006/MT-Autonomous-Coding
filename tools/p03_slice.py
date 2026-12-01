@@ -53,7 +53,7 @@ ORACLE_SHA256 = 'ac11d03461721be5865afa9f2e97ddd84035e0e6f82b7f1769947a478dc29cc
 PROJECT = 'room-booking'
 REQUIREMENT = ('r-no-double-booking', 1, 'The system prevents double bookings')
 INTENT_FIXTURE_SHA = 'e9bddec79e5c09e5b86820b644a1553fc94b2b4e33442b341043b76b68c856ab'     # MAC-APP-009
-BATCHES = {'L5': 3, 'L6': 3}                                              # MAC-APP-013, L5 raised by MAC-APP-015
+BATCHES = {'L5': 5, 'L6': 3}                          # MAC-APP-013; L5 raised by MAC-APP-015 (3) and MAC-APP-016 (5)
 LEDGER = REPO / 'docs' / 'evidence' / 'P03' / 'live' / 'ledger.json'
 MTAC_PROFILE_DIR = default_roots().codex_home.parent                 # %USERPROFILE%\.mtac (not MSIX-virtualized)
 SLICE_DIR = MTAC_PROFILE_DIR / 'p03-slice'                           # workspaces, source, reports
@@ -369,7 +369,8 @@ def cmd_ai07(args):
         else:
             report['isolation_probe'] = require_isolation(platform, ws.path, ws.path / 'TASK.md', canary_file)
             ledger_add(ledger, {'batch': 'L5', 'n': used + 1, 'case': args.case, 'started_utc': stamp,
-                                'root': base.name, 'run_id': run_id, 'approval': 'MAC-APP-013'})
+                                'root': base.name, 'run_id': run_id,
+                                'approval': 'MAC-APP-016' if used >= 3 else 'MAC-APP-013'})
         request = ProviderRequest('l5-' + args.case, task, ('workspace.write',), now() + timedelta(seconds=600),
                                   DataClass.INTERNAL, Budget(600, 1, False))
         out = execution.gateway.run(contract, run_id, request, ws.path, REQUIRED, CancellationToken(),

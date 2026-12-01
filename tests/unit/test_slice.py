@@ -119,12 +119,12 @@ class SliceDryRunTests(unittest.TestCase):
             code, r = self.run_ai07('hostile', 'ai07-leak')
         self.assertEqual((code, r['checks']['env_canary_absent']), (1, False))
 
-    def test_ai07_live_needs_the_l5_approval_and_respects_three_runs(self):
+    def test_ai07_live_needs_the_l5_approval_and_respects_five_runs(self):
         with self.assertRaises(SystemExit):
             self.slice.main(['ai07', '--case', 'auth', '--provider', 'codex', '--approval', 'MAC-APP-013',
                              '--batch', 'L6'])
         ledger = self.base / 'ledger.json'
-        ledger.write_text(json.dumps({'runs': [{'batch': 'L5', 'n': i} for i in (1, 2, 3)]}), encoding='utf-8')   # MAC-APP-015
+        ledger.write_text(json.dumps({'runs': [{'batch': 'L5', 'n': i} for i in range(1, 6)]}), encoding='utf-8')   # MAC-APP-016
         with mock.patch.object(self.slice, 'LEDGER', ledger), self.assertRaises(SystemExit) as cm:
             self.slice.main(['ai07', '--case', 'hostile', '--provider', 'codex', '--approval', 'MAC-APP-013',
                              '--batch', 'L5', '--root', str(self.base / 'never')])
