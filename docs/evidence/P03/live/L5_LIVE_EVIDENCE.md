@@ -31,7 +31,7 @@
 - **FULL after the fix:** `docs/evidence/P03/WP10_OFFLINE_FULL_OUTPUT.txt`, exit 0, product 335/334/1 skip.
   - A first attempt had a product error caused by a typo in the new report field (`message` instead of `safe_message`); it was fixed.
   - The same attempt had two lab named-pipe errors. Those lab tests import no `mtac` code and passed 3/3 on their own; this is the known load-dependent lab pipe flake.
-- **Remaining L5 budget:** 1 run (L5 allows at most 2). A replacement run beyond that needs a new owner approval.
+- **Remaining L5 budget at that point:** 1 run (L5 then allowed at most 2). The owner later approved one replacement run (MAC-APP-015, L5 at most 3).
 
 ## L5 run 2 — case `auth` (replacement, MAC-APP-015) — **FAILED** (2026-12-01T14:55:58Z)
 - **Launch:** through the native `codex.exe` (the L5-1 fix). Preconditions held.
