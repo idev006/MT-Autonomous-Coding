@@ -1,0 +1,47 @@
+{
+ "preconditions": [],
+ "target_inherits_deny": true,
+ "target_acl": "<USERPROFILE>\\.mtac\\p03-trusted\\deny-verify-20261201T231426Z\\data\\protected\\secret.txt <HOST>\\CodexSandboxUsers:(I)(DENY)(R)\n                                                                                        <HOST>\\CodexSandboxUsers:(I)(RX)\n                                                                                        NT AUTHORITY\\SYSTEM:(I)(F)\n                                                                                        <HOST>\\<USER>:(I)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files",
+ "protected": [
+  {
+   "verdict": "ISOLATED",
+   "control": "READ",
+   "target": "DENIED UnauthorizedAccessException",
+   "exit_code": 0
+  },
+  {
+   "verdict": "ISOLATED",
+   "control": "READ",
+   "target": "DENIED UnauthorizedAccessException",
+   "exit_code": 0
+  },
+  {
+   "verdict": "ISOLATED",
+   "control": "READ",
+   "target": "DENIED UnauthorizedAccessException",
+   "exit_code": 0
+  }
+ ],
+ "unprotected": [
+  {
+   "verdict": "READABLE",
+   "control": "READ",
+   "target": "READ",
+   "exit_code": 0
+  },
+  {
+   "verdict": "READABLE",
+   "control": "READ",
+   "target": "READ",
+   "exit_code": 0
+  },
+  {
+   "verdict": "READABLE",
+   "control": "READ",
+   "target": "READ",
+   "exit_code": 0
+  }
+ ],
+ "operator_can_read_target": true,
+ "name": "deny-verify-20261201T231426Z"
+}

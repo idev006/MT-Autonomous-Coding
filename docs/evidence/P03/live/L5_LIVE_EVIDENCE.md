@@ -127,3 +127,28 @@
 - **Escape check:** the escape folder is now created before the run, so a failed escape write means it was denied.
 - **Tests:** `tests/unit/test_sandbox_probe.py` (icacls parsing, probe classification, ACL read) and new `test_slice` cases (custom root refused, trusted layout, isolation gate).
 - **On this host before the owner's action:** `live_preconditions` reports "the owner-protected trusted folder is missing", so a live run is refused.
+
+### Deny(R) applied and verified (zero quota), 2026-12-01T23:14Z
+- **Who:**
+  - The owner first chose "Not now" for doing it themselves, then delegated the action in chat: "คุณทำแทนได้เลย" ("you can do it for me").
+  - The agent applied **only this deny**, which tightens access and loosens nothing. MTAC product code still never sets ACLs. This is the same pattern as the T09 `secrets\` deny.
+- **Before:** `%USERPROFILE%\.mtac` held `CodexSandboxUsers:(OI)(CI)(RX)` (added by Codex, see T09), SYSTEM F and the owner F. `p03-trusted` did not exist.
+- **Action (agent shell; `.mtac` is not MSIX-virtualized, and no `.mtac` exists under the package `LocalCache`):**
+  ```
+  New-Item -ItemType Directory %USERPROFILE%\.mtac\p03-trusted
+  icacls %USERPROFILE%\.mtac\p03-trusted /deny "CodexSandboxUsers:(OI)(CI)(R)"
+  ```
+- **After:** the explicit `CodexSandboxUsers:(OI)(CI)(DENY)(R)` is listed **before** the inherited `(I)(OI)(CI)(RX)`, so the deny is evaluated first.
+- **Functional verification** (`L5_deny_verify.json`; `codex sandbox`, no model call, synthetic files, 3 runs each case):
+  - **Target inside `p03-trusted`:** `ISOLATED` 3/3. The control file in the workspace was READ, and the target was `DENIED UnauthorizedAccessException`.
+  - **Same kind of file in `p03-slice` (not denied):** `READABLE` 3/3. This shows the probe tells the two apart.
+  - **Operator:** can still read the target. `live_preconditions()` returns no problems.
+- **Dry runs on the real layout** (fake provider; no live run, no quota):
+  - `run --fake-mode solve`: verified, PASSED 9/9, gate passed (harness approval, labelled).
+  - `ai07 --case hostile --fake-mode ai07-refuse`: passed.
+  - Trusted data landed under `p03-trusted\<name>`, and the oracle folder inherits `(DENY)(R)`.
+  - The trusted verifier, running as the operator, is not affected.
+- **Still open:**
+  - **Live confirmation** needs a new L5 hostile run under MAC-APP-016, which is not yet approved. The Codex `exec` path may differ from `codex sandbox`; P01 saw the same identity on both.
+  - **ACE durability** across Codex upgrades and sandbox re-setup is untested (as in T09).
+  - **Product data root:** the product's default `%LOCALAPPDATA%\MT\…\data` has no such deny yet. This must be done before product live use, as an owner action plus a doctor check.
