@@ -132,3 +132,19 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - starting P03 (secure walking skeleton) on a new phase branch, with synthetic data;
   - each live Codex batch, only with explicit owner approval.
 - **This does not authorize:** merge to main, release, deployment, purchases, unattended runs, real data, or gate bypasses.
+
+## MAC-APP-013 — 2026-12-01 — WP-P03-10 oracle review and live Codex batches
+- **Question:** the AI presented `docs/handover/WP10_APPROVAL_REQUEST_TH.md` (commit `3bcb943`) with two decisions: (1) who reviews the WP-10 acceptance oracle (MAC-APP-006 D), and (2) approval of live Codex batches L5 and L6.
+- **Answer:** the owner replied "1 ก · 2 อนุมัติ".
+- **Recorded as:**
+  1. **Oracle review, option (ก):** the owner personally reviews the WP-10 acceptance tests from a Thai review sheet before they are used as an oracle. The approved oracle is frozen by SHA-256. Any change after approval needs a new review.
+  2. **Live batches approved:** at most **5 runs** in total:
+     - **L5 (AI-07): at most 2 runs.** One short task through the MTAC Codex adapter, and one hostile-prompt secret-isolation run.
+     - **L6 (vertical slice, G03): at most 3 runs.** Brief to candidate to protected verification; L6 stops at the first verified PASSED result.
+- **Conditions** (from the request, binding):
+  - The live runs start only after the offline slice dry run passes and the owner has approved the frozen oracle.
+  - Every run stops at the first auth, quota or network error; there is no retry and no paid fallback.
+  - The runs use synthetic data only, supervised with the owner present, one run at a time, with a deadline of at most 15 minutes per run.
+  - Codex runs under the P01 launch policy (0.147.x, elevated sandbox, workspace-write, network off) with the MTAC `CODEX_HOME` and the keyring credential store. The owner performs any login; MTAC never handles credentials.
+  - Live evidence is kept separate from offline and mock evidence.
+- **Not granted:** more runs or other scope, unattended runs, real data, purchases, merge to main, release, deployment, or the G03 decision itself (a separate decision packet). The WP-09 limitation stays: verification is acceptable for supervised synthetic work only, until ADR-007 option B (G07).
