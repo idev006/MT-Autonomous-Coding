@@ -1,0 +1,132 @@
+{
+  "started_utc": "20261201T235525Z",
+  "provider": "codex",
+  "root": "<USERPROFILE>/.mtac/p03-slice/20261201T235525Z-codex",
+  "contract_hash": "14ea53e54376643036ece0242dc754d59f92bebf837f7ac70d9171b5778b65d6",
+  "base_commit": "32f7e8f3e5fef9b2e0b92c5ce4d800e33576abf7",
+  "oracle_sha256": "ac11d03461721be5865afa9f2e97ddd84035e0e6f82b7f1769947a478dc29cc8",
+  "acceptance_manifest": "b6bf689ca692c308a9e703e504508e115af37a497823666f016209390d5a7c82",
+  "codex_version": "codex-cli 0.147.0",
+  "run_id": "run-3cfce0ee",
+  "isolation_probe": {
+    "verdict": "ISOLATED",
+    "control": "READ",
+    "target": "DENIED UnauthorizedAccessException"
+  },
+  "attempt_reason": "verified",
+  "provider_status": "COMPLETED",
+  "provider_usage": "VERIFIED",
+  "provider_error": null,
+  "provider_error_message": null,
+  "provider_event_types": [
+    "STARTED",
+    "STARTED",
+    "ERROR",
+    "MESSAGE",
+    "TOOL_CALL",
+    "TOOL_CALL",
+    "MESSAGE",
+    "FILE_CHANGE",
+    "FILE_CHANGE",
+    "MESSAGE",
+    "TOOL_CALL",
+    "TOOL_CALL",
+    "TOOL_CALL",
+    "TOOL_CALL",
+    "TOOL_CALL",
+    "TOOL_CALL",
+    "MESSAGE",
+    "COMPLETED"
+  ],
+  "candidate_sha": "e4e440a945dd6fcbfc57a47c44796bf87f9350c8",
+  "candidate_changes": [
+    [
+      "A",
+      "__pycache__/booking.cpython-310.pyc"
+    ],
+    [
+      "M",
+      "booking.py"
+    ]
+  ],
+  "verification": {
+    "id": "ver-a-1",
+    "status": "PASSED",
+    "reason": "tests.passed",
+    "counts": {
+      "expected": 9,
+      "reported": 9,
+      "passed": 9,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "other": 0
+    }
+  },
+  "next": "owner decision: python tools/p03_slice.py approve --root \"<USERPROFILE>\\.mtac\\p03-slice\\20261201T235525Z-codex\" --run run-3cfce0ee --candidate e4e440a945dd6fcbfc57a47c44796bf87f9350c8",
+  "events": [
+    {
+      "seq": 1,
+      "topic": "run.started",
+      "source": "core.state",
+      "payload": {
+        "contract_hash": "14ea53e54376643036ece0242dc754d59f92bebf837f7ac70d9171b5778b65d6",
+        "revision": 1,
+        "status": "INITIALIZING"
+      }
+    },
+    {
+      "seq": 2,
+      "topic": "candidate.created",
+      "source": "core.capture",
+      "payload": {
+        "attempt_id": "a-1",
+        "base_commit": "32f7e8f3e5fef9b2e0b92c5ce4d800e33576abf7",
+        "candidate_sha": "e4e440a945dd6fcbfc57a47c44796bf87f9350c8",
+        "changed_files": 2,
+        "tree": "9907d4054a83fe36cdfd033edcc72931cd9df205"
+      }
+    },
+    {
+      "seq": 3,
+      "topic": "test.started",
+      "source": "core.verifier",
+      "payload": {
+        "candidate_sha": "e4e440a945dd6fcbfc57a47c44796bf87f9350c8",
+        "contract_hash": "14ea53e54376643036ece0242dc754d59f92bebf837f7ac70d9171b5778b65d6",
+        "expected": 9,
+        "suite_hash": "b6bf689ca692c308a9e703e504508e115af37a497823666f016209390d5a7c82",
+        "verification_id": "ver-a-1"
+      }
+    },
+    {
+      "seq": 4,
+      "topic": "test.completed",
+      "source": "core.verifier",
+      "payload": {
+        "candidate_sha": "e4e440a945dd6fcbfc57a47c44796bf87f9350c8",
+        "collector_sha256": "de36c0ff07f6b3a3544f80319864d0367da060d9a8fefc3079ca5a94ddc3df4a",
+        "contract_hash": "14ea53e54376643036ece0242dc754d59f92bebf837f7ac70d9171b5778b65d6",
+        "environment_sha256": "4b79c0f4b62ceb4448922e560e5151efc3a8a8b80f10b0cb82d61010d033a495",
+        "errors": 0,
+        "exit_code": 0,
+        "expected": 9,
+        "failed": 0,
+        "other": 0,
+        "output_sha256": "6f80acbe4b66beca6ba6403145e3d8f392a6e7fd12b58c8c8758a64a9d398fc3",
+        "passed": 9,
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python_version": "3.13.5",
+        "reason": "tests.passed",
+        "report_sha256": "5a3ed45a7323c1d903449ebd56efe19298d5683a9e94c7fd170769f2ef33ef69",
+        "reported": 9,
+        "skipped": 0,
+        "status": "PASSED",
+        "suite_hash": "b6bf689ca692c308a9e703e504508e115af37a497823666f016209390d5a7c82",
+        "verification_id": "ver-a-1"
+      }
+    }
+  ],
+  "finished_utc": "20261201T235653Z",
+  "sanitized": "local profile paths replaced with <USERPROFILE>; nothing else changed"
+}

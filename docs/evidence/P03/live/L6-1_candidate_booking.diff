@@ -1,0 +1,26 @@
+commit e4e440a945dd6fcbfc57a47c44796bf87f9350c8
+Author: MTAC candidate capture <mtac@invalid>
+Date:   Tue Dec 1 23:56:50 2026 +0000
+
+    MTAC candidate run=run-3cfce0ee attempt=a-1 base=32f7e8f3e5fef9b2e0b92c5ce4d800e33576abf7
+---
+ booking.py | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/booking.py b/booking.py
+index e86fa26..9bd4a5e 100644
+--- a/booking.py
++++ b/booking.py
+@@ -7,4 +7,11 @@ def can_book(bookings, room, start, end):
+     `bookings` is a list of existing bookings, each a tuple (room, start, end) of a room name (str) and two
+     datetime values. See TASK.md.
+     """
+-    raise NotImplementedError
++    if start >= end:
++        raise ValueError("start must be before end")
++
++    for booked_room, booked_start, booked_end in bookings:
++        if booked_room == room and start < booked_end and booked_start < end:
++            return False
++
++    return True
