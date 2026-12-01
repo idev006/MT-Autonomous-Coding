@@ -67,3 +67,23 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
 **This authorizes:** P02 discovery skeleton work on synthetic data, under the accepted ADRs and the engineering constitution.
 
 **This does not authorize:** merge to main, release, deployment, purchases, or gate bypasses. Every later gate stays an AND of its own mandatory checks.
+
+## MAC-APP-009 — 2026-12-01 — INT-T02 rubric and G02 intent approval
+- **Context:**
+  - The owner was asked to review the INT-T02 sheet (`docs/evidence/P02/INT_T02_REVIEW_SHEET.md`).
+  - The owner replied: "ผมไม่รู้หรอกครับ คุณและทีมงานตรวจสอบ และ เสนอแนะมา" ("I don't know; you and the team review and recommend").
+  - The AI team then reviewed the labels: the developer, plus an independent AI reviewer that saw only the sources and the labels. They adopted 7 label corrections and gave reasons for the points they kept.
+  - Code candidate: `2bda38af890a179a47788f132789495951c9a5c0`.
+- **Question:** the owner was offered two choices:
+  - **(a)** accept the AI-team review now as the owner's decision;
+  - **(b)** carry the human rubric review to P03.
+- **Answer:** the owner chose "Accept AI review now".
+- **Recorded as:**
+  1. **INT-T02 human rubric:** satisfied **by owner acceptance of the AI-team recommendation, without the owner's own content review**. It was not an independent human domain review.
+  2. **G02 "approved intent":** the owner approves the corrected intent model of the synthetic room-booking brief, at fixture SHA-256 `e9bddec79e5c09e5b86820b644a1553fc94b2b4e33442b341043b76b68c856ab`. The conflicts stay open and are resolved through the domain's owner decisions, not by this approval.
+- **Limits:**
+  - This applies to the synthetic P02 brief only.
+  - Real briefs need their own intent approval.
+  - P11/G11 still carries INT-02.
+  - Human-reviewed acceptance tests are still required from P03 (MAC-APP-006 D).
+  - This does not decide G02, PATH-02, a merge, a release or a deployment.

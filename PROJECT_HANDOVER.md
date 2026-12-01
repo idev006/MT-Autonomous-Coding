@@ -151,3 +151,7 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - **Code candidate:** `2bda38a`, tree `3a3253d`, read back from the remote. FULL product 91/90/1 skip/0 fail; mutation 12/12.
   - **Human rubric:** still NOT_RUN. The owner chooses: (a) accept the AI recommendation as the owner decision, or (b) carry it to P03.
   - **PATH-02 bundle:** the owner's decision is still open.
+- **2026-12-01, MAC-APP-009:** the owner chose "Accept AI review now".
+  - INT-T02 is satisfied by owner acceptance of the AI-team review. This is not an independent human domain review.
+  - The intent of the synthetic brief is approved.
+  - G02 now waits only on the PATH-02 bundle decision (carry to G12, or block).

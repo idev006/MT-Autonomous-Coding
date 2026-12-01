@@ -69,7 +69,8 @@ The owner asked the AI team to review and recommend ("คุณและที�
 
 ### Status
 - **Automated INT-T02 / INT-T04:** PASS on the corrected labels (product suite 91 run / 90 pass / 1 skip; mutation 12/12, `docs/evidence/P02/G02_MUTATION_OUTPUT.txt`).
-- **Human rubric review:** **NOT_RUN.** The owner chooses one of:
+- **Owner decision (MAC-APP-009, 2026-12-01):** the owner chose "Accept AI review now". INT-T02 is satisfied by owner acceptance of this AI-team recommendation, without the owner's own content review. The corrected intent model is approved for this synthetic brief only.
+- **Before the decision**, the owner had these options:
   - **(a)** accept this AI-team recommendation as the owner decision, recorded as "owner accepted the AI recommendation without own content review";
   - **(b)** carry the human rubric review forward to P03, where human-reviewed acceptance tests are already required (MAC-APP-006 D).
 

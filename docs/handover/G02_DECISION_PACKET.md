@@ -51,11 +51,11 @@
 | CFG-04 | frozen contract | read-only snapshot with a stable hash; only live fields may change mid-run | **PASS** | — |
 | CFG-05 | credential redaction, policy-override denial | credential-like keys rejected and never echoed; all 7 security ceilings enforced in every layer | **PASS** | — |
 | INT-T01 | source coverage | provenance and hash; add-only; 8 kinds; Thai-safe coverage; 100 % of both seeded sources covered | **PASS** | one small seeded brief |
-| INT-T02 | intent, alternatives, **human rubric** | automated part: facts kept apart from hypotheses, no confidence score, alternatives required, rubric pre-check 4/4 | **NOT_RUN (human part)** | owner delegated the review to the AI team (2026-12-01): developer notes plus an independent AI reviewer; 7 label corrections adopted, 4 points kept or declined with reasons (`INT_T02_REVIEW_SHEET.md`, Review record). **AI review is not the human rubric**; the owner chooses (a) accept as owner decision or (b) carry to P03. P11/G11 also carries INT-02 |
+| INT-T02 | intent, alternatives, **human rubric** | automated part: facts kept apart from hypotheses, no confidence score, alternatives required, rubric pre-check 4/4 | **PASS by owner acceptance (MAC-APP-009)** | the owner delegated the content review to the AI team (developer plus independent AI reviewer; 7 corrections) and accepted it. **This is not an independent human domain review.** Human-reviewed acceptance tests are still required from P03; P11/G11 also carries INT-02 |
 | INT-T03 | critical questions, no repeats | Q0/Q1 always asked; tier routing; repeat suppression; re-ask on changed context; grouping | **PASS** | — |
 | INT-T04 | seeded conflicts 100 % | 3/3 found, 0 false positives, order-independent; exactly the 3 affected requirements blocked; hard limit cannot be overridden | **PASS on the AI-labelled set (corrected after independent AI review)** | the conflict set is unchanged (both reviewers agree on platform; data.location kept with an ambiguity note); typed facets only (no natural-language contradiction detection) |
 | PROJ-01 | scoped project lifecycle | owner-gated edges; HG-02 needs a ready baseline; CAS; cross-project rejection; end-to-end seeded flow to DESIGN | **PASS** | the state model is derived (`P02_STATE_MODEL.md`); promoting it into `specs/v060` needs HG-08 |
-| Approved intent (ACCEPTANCE_CRITERIA) | owner approval of the understood intent | the seeded flow shows the mechanism: owner decisions, approvals bound to version, hash and expiry | **NOT_RUN** | requires the owner's answer on the review sheet; an approval by the AI does not count |
+| Approved intent (ACCEPTANCE_CRITERIA) | owner approval of the understood intent | owner approved the corrected intent model of the synthetic brief (MAC-APP-009, fixture SHA-256 `e9bddec7…`) | **PASS (synthetic brief only)** | real briefs need their own approval; open conflicts are resolved through owner decisions in the domain |
 | AR4-03 | immutable roots, scoped DI | frozen `Roots`/`Platform`; separate platforms per root set; no cached instance (`test_composition_root`) | **PASS** | — |
 | AR4-04 | typed injected views, no config service locator | read-only typed `Section` views; nothing imports `mtac.bootstrap`; managers built only in the composition root | **PASS** | consumers beyond `platform` arrive at P03 |
 | AR4-09 | bootstrap order: roots, then config, then paths | `build_platform` order and test (WP03); bootstrap creates nothing | **PASS** | — |
@@ -64,20 +64,13 @@
 
 **WP-P02-04 composition root** is now DONE: `mtac.bootstrap`, the composition-root fitness test and the behaviour test.
 
-## Recommendation
-**The AI does not propose G02 = PASS yet.** The proposed status is **BLOCKED**, waiting on owner input, not on a technical failure. Three items need the owner:
-1. **INT-T02 human rubric.**
-   - The owner delegated the content review to the AI team. The result and the corrections are in `docs/evidence/P02/INT_T02_REVIEW_SHEET.md` (Review record).
-   - The owner chooses: **(a)** accept the AI-team recommendation as the owner decision, recorded as such; or **(b)** carry the human rubric to P03, where human-reviewed acceptance tests are already required. The AI recommends **(b)**: it keeps the RTM's human requirement honest without blocking P02 on a synthetic brief the owner did not write.
-2. **Approved intent.**
-   - Approve, or correct, the reviewed intent of the synthetic brief.
-   - The approval is recorded in the approval register and in a G02 receipt.
-3. **PATH-02 bundle resolution** is NOT_RUN until a packaged bundle exists (P12). Choose one:
-   - **(a)** carry it forward as a G02 constraint to be closed at G12, as was done for the G01 clean-machine check;
-   - **(b)** keep G02 blocked until a packaged-resource smoke exists (a PyInstaller spike from P01 could be reused).
-   - The AI recommends **(a)**: PathManager resource resolution is already typed and validated, and only the bundle layout is untested.
-
-If the owner completes items 1–2 with no label changes and chooses (a) for item 3, every mandatory row would be PASS or carry an explicit constraint. G02 could then be decided PASS by the owner.
+## Recommendation (updated after MAC-APP-009)
+- Items 1 and 2 (the INT-T02 human rubric and the approved intent) are closed by owner decision MAC-APP-009, within the limits recorded there.
+- **One item remains: PATH-02 bundle resolution** is NOT_RUN until a packaged bundle exists (P12). Choose one:
+  - **(a)** carry it forward as a G02 constraint to be closed at G12, as was done for the G01 clean-machine check;
+  - **(b)** keep G02 blocked until a packaged-resource smoke exists (a PyInstaller spike from P01 could be reused).
+  - The AI recommends **(a)**: PathManager resource resolution is already typed and validated, and only the bundle layout is untested.
+- If the owner chooses (a), every mandatory row is PASS or carries an explicit constraint, and the owner can decide G02 = PASS.
 
 **Carried forward from G01 (unchanged):**
 - supervised synthetic work only;
