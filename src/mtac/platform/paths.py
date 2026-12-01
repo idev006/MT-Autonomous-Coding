@@ -81,6 +81,26 @@ def find_tool(name):
     return Path(found) if found else None
 
 
+SHELL_LAUNCHERS = ('.cmd', '.bat')                 # run by cmd.exe: arguments would be shell-interpreted
+NPM_CODEX_NATIVE = ('node_modules', '@openai', 'codex', 'node_modules', '@openai', 'codex-win32-x64', 'vendor',
+                    'x86_64-pc-windows-msvc', 'bin', 'codex.exe')
+
+
+def native_tool(name):
+    """Like find_tool, but never a shell launcher. A `.cmd`/`.bat` on PATH would be run by cmd.exe, which
+    re-parses every argument (quotes, `&`, `|`, `%`): the prompt could be mangled or even executed (WP-P03-10 L5-1
+    finding). The npm `codex.cmd` shim is resolved to the native `codex.exe` it wraps; any other shell launcher, or a
+    shim whose native binary is missing, gives None (fail closed)."""
+    found = find_tool(name)
+    if found is None or found.suffix.lower() not in SHELL_LAUNCHERS:
+        return found
+    if name.lower() == 'codex':
+        native = found.parent.joinpath(*NPM_CODEX_NATIVE)
+        if native.is_file():
+            return native
+    return None
+
+
 def trusted_interpreter():
     """The interpreter running MTAC itself: the trusted interpreter for the protected collector (WP-P03-09)."""
     return Path(sys.executable)

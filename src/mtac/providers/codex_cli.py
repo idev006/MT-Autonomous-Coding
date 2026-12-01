@@ -198,6 +198,7 @@ class _Session:
     terminal: str = None
     cancelled: bool = False
     exit_code: int = None
+    stderr_lines: int = 0             # counted, never stored (may hold provider log text)
     lock: object = field(default_factory=threading.Lock)
     done: object = field(default_factory=threading.Event)
 
@@ -264,6 +265,7 @@ class CodexCliProvider:
                 if stream == 'eof':
                     break
                 if stream == 'stderr':
+                    s.stderr_lines += 1
                     marks = _classify(line)
                     m = PATCH_REJECTED.search(line)
                     if m:
@@ -352,5 +354,6 @@ class CodexCliProvider:
                                                  'The provider turn failed.'))
             return ProviderResult(session_id, ProviderStatus.FAILED, UsageStatus.UNKNOWN,
                                   error=_err('provider.truncated', ErrorClass.RETRYABLE,
-                                             'The provider stream ended without a final event.'))
+                                             'The provider stream ended without a final event (exit code %s, %d '
+                                             'stderr lines).' % (s.exit_code, s.stderr_lines)))
 

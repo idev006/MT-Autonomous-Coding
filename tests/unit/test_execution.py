@@ -172,6 +172,30 @@ class RunnerTests(unittest.TestCase):                                        # E
         self.assertEqual(drain(h), [('stdout', 'a & echo pwned > owned.txt')])
         self.assertFalse((self.cwd / 'owned.txt').exists())
 
+    def test_shell_launchers_are_refused(self):                     # WP-P03-10 L5-1: .cmd/.bat run via cmd.exe
+        shim = self.cwd / 'tool.cmd'
+        shim.write_text('@echo off\r\necho %*\r\n', encoding='ascii')
+        for name in ('tool.cmd', 'TOOL.CMD', 'tool.bat'):
+            with self.subTest(name), self.assertRaises(ValueError) as cm:
+                JobObjectRunner().start([str(self.cwd / name), 'x'], {}, self.cwd)
+            self.assertIn('shell launcher refused', str(cm.exception))
+
+    def test_native_tool_resolves_the_npm_codex_shim_or_fails_closed(self):
+        from mtac.platform import paths as pm
+        npm = self.cwd / 'npm'
+        npm.mkdir()
+        (npm / 'codex.CMD').write_text('@echo off\r\n', encoding='ascii')
+        (npm / 'other.cmd').write_text('@echo off\r\n', encoding='ascii')
+        with mock.patch.object(pm, 'find_tool', lambda n: npm / ('codex.CMD' if n == 'codex' else n + '.cmd')):
+            self.assertIsNone(pm.native_tool('codex'))                 # shim without its native binary: refused
+            self.assertIsNone(pm.native_tool('other'))                 # any other shell launcher: refused
+            native = npm.joinpath(*pm.NPM_CODEX_NATIVE)
+            native.parent.mkdir(parents=True)
+            native.write_bytes(b'MZ')
+            self.assertEqual(pm.native_tool('codex'), native)
+        with mock.patch.object(pm, 'find_tool', lambda n: Path(r'C:\tools\git.exe')):
+            self.assertEqual(pm.native_tool('git'), Path(r'C:\tools\git.exe'))      # a real binary is unchanged
+
 
 @unittest.skipUnless(WINDOWS, 'Windows Job Objects (ADR-026)')
 class AdapterOnRealRunnerTests(unittest.TestCase):                           # EXEC-01 + AI-05 on real processes

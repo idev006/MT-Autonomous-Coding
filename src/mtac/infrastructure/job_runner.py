@@ -10,6 +10,7 @@ A Job Object is lifecycle control, NOT a sandbox: filesystem, credential and egr
 """
 import ctypes
 import ctypes.wintypes as w
+import os
 import queue
 import subprocess
 import threading
@@ -186,6 +187,9 @@ class JobObjectRunner:
             raise ValueError('argv must be a non-empty list of strings')
         if not isinstance(env, dict):
             raise ValueError('env must be given explicitly (no inheritance)')
+        if os.path.splitext(argv[0])[1].lower() in ('.cmd', '.bat'):
+            # Windows runs these through cmd.exe, which re-parses the arguments: that is a shell (WP-P03-10 L5-1)
+            raise ValueError('shell launcher refused: %s' % os.path.basename(argv[0]))
         job = _ok(_k32.CreateJobObjectW(None, None), 'CreateJobObjectW')
         try:
             info = _ExtendedLimit()

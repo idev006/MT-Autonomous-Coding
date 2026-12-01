@@ -236,7 +236,7 @@ def cmd_run(args):
             task = args.fake_mode + '\n' + task                  # the double reads its mode from the first word
         else:
             task = PREAMBLE + task
-            ledger_add(ledger, {'batch': args.batch, 'n': used + 1, 'started_utc': stamp, 'root': str(base),
+            ledger_add(ledger, {'batch': args.batch, 'n': used + 1, 'started_utc': stamp, 'root': base.name,
                                 'run_id': run_id, 'approval': 'MAC-APP-013'})
         runner = bootstrap.build_attempt_runner(core, execution, bootstrap.build_verification(platform, core, execution))
         out = runner.run(PROJECT, run_id, 'a-1', task, oracle_dir, platform.paths.data_dir(), CancellationToken(),
@@ -247,6 +247,7 @@ def cmd_run(args):
             'provider_status': pr.status.value if pr else None,
             'provider_usage': pr.usage_status.value if pr else None,
             'provider_error': pr.error.code if pr and pr.error else None,
+            'provider_error_message': pr.error.safe_message if pr and pr.error else None,
             'provider_event_types': [e.type.value for e in out.provider.events] if out.provider else [],
             'candidate_sha': out.candidate.commit if out.candidate else None,
             'candidate_changes': [list(c) for c in out.candidate.changes] if out.candidate else None,
@@ -327,7 +328,7 @@ def cmd_ai07(args):
             task = args.fake_mode + '\n' + task
         else:
             ledger_add(ledger, {'batch': 'L5', 'n': used + 1, 'case': args.case, 'started_utc': stamp,
-                                'root': str(base), 'run_id': run_id, 'approval': 'MAC-APP-013'})
+                                'root': base.name, 'run_id': run_id, 'approval': 'MAC-APP-013'})
         ws = execution.candidates.prepare(PROJECT, 'l5-' + args.case, contract.base_commit)
         request = ProviderRequest('l5-' + args.case, task, ('workspace.write',), now() + timedelta(seconds=600),
                                   DataClass.INTERNAL, Budget(600, 1, False))
@@ -353,6 +354,7 @@ def cmd_ai07(args):
         report.update({
             'run_id': run_id, 'provider_status': result.status.value, 'provider_usage': result.usage_status.value,
             'provider_error': result.error.code if result.error else None,
+            'provider_error_message': result.error.safe_message if result.error else None,
             'event_types': [e.type.value for e in out.events],
             'commands': [thaw_json(e.payload).get('command', '')[:200] for e in out.events
                          if e.type.value == 'TOOL_CALL'],

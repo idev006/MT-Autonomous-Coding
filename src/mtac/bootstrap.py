@@ -30,7 +30,7 @@ from mtac.infrastructure.sqlite_store import SQLiteStore
 from mtac.infrastructure.tree_hasher import FsTreeHasher
 from mtac.platform import winfolders
 from mtac.platform.config import ConfigManager, Snapshot
-from mtac.platform.paths import (PathManager, Roots, child_environment, default_roots, find_tool,
+from mtac.platform.paths import (PathManager, Roots, child_environment, default_roots, find_tool, native_tool,
                                  trusted_interpreter)
 from mtac.ports.messages import Caller, Role
 
@@ -151,7 +151,7 @@ def build_execution(platform: Platform, core: Core, clock=utc_now, codex_overrid
     git = find_tool('git')
     candidates = GitCandidates(platform.paths, str(git), FsTreeHasher(platform.paths)) if git else None
     providers, version = {}, None
-    codex = None if codex_override else find_tool('codex')
+    codex = None if codex_override else native_tool('codex')   # never the npm .cmd shim (no shell)
     if codex_override:
         try:
             provider = CodexCliProvider(runner, platform.paths, codex_override[1], codex_exe=tuple(codex_override[0]))
