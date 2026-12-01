@@ -1,0 +1,213 @@
+"""CoreFacade: the ApplicationPort implementation (blueprint §4.1; MT-CP §3; COM-001, COM-012, COM-019).
+
+Dispatch order for every command (fail closed at each step, nothing written on rejection):
+1. topic allowlisted here *and* registered as a COMMAND with the same schema version;
+2. authorization from the transport-authenticated Caller: the topic's authority role and project scope
+   (an AGENT never holds a trusted role, so it can only be denied);
+3. required scope and payload validated against the registry schema;
+4. inside one store transaction: idempotency receipt lookup (same digest replays the original result, a different
+   digest is a conflict), then expected-revision check, then the handler; state, durable events and the receipt
+   commit together.
+Events are published only through `publish`, which checks the publisher's role against the topic authority; the
+`source` string is never authority. Queries are read-only snapshots.
+"""
+from dataclasses import dataclass
+
+from mtac.communication.topics import validate
+from mtac.core.errors import Rejected, deny
+from mtac.core.governor import grant_approval
+from mtac.domain.common import DomainError, canonical_hash
+from mtac.domain.run import RunRecord, RunState
+from mtac.ports.messages import (Command, CommandResult, ContractError, ErrorClass, ErrorInfo, Event, MessageType,
+                                 Query, QueryResult, ResultStatus, Role, thaw_json)
+from mtac.ports.store import Receipt, ReceiptKey
+
+
+@dataclass(frozen=True)
+class Effect:
+    result: dict
+    events: tuple = ()               # (topic, run_id, payload) durable events to append atomically
+    status: ResultStatus = ResultStatus.ACCEPTED
+
+
+def stream_of(project_id):
+    return 'project:' + project_id
+
+
+class CoreFacade:
+    def __init__(self, registry, store, clock, new_id, state_identity):
+        """`clock()` returns an aware UTC datetime; `new_id()` returns a fresh UUID string; `state_identity` is the
+        trusted Caller the core itself uses for state events (role STATE_MANAGER)."""
+        if not state_identity.has(Role.STATE_MANAGER):
+            raise ContractError('state_identity_required', 'state_identity')
+        self._reg, self._store, self._clock, self._new_id = registry, store, clock, new_id
+        self._state_identity = state_identity
+        self._commands = {'run.start': self._run_start, 'approval.submit': self._approval_submit}
+        self._queries = {'run.get_status': self._run_status, 'command.get_receipt': self._get_receipt}
+
+    # ---------------------------------------------------------------- commands
+    def dispatch(self, command):
+        if not isinstance(command, Command):
+            raise ContractError('not_a_command', 'command')
+        try:
+            topic = self._admit(command, self._commands, MessageType.COMMAND)
+            if command.idempotency_key is None or command.expected_revision is None:
+                raise Rejected('command.incomplete', ErrorClass.FATAL, 'Revision and idempotency key are required.')
+            if command.payload.get('idempotency_key') != command.idempotency_key or                     command.payload.get('expected_revision') != command.expected_revision:
+                raise Rejected('command.inconsistent', ErrorClass.FATAL,
+                               'Revision and idempotency key must match the payload.')
+            digest = canonical_hash({'topic': command.topic, 'schema_version': command.schema_version,
+                                     'project_id': command.project_id, 'run_id': command.run_id,
+                                     'payload': thaw_json(command.payload)})
+            key = ReceiptKey(command.project_id, command.caller.principal, command.topic, command.idempotency_key)
+            with self._store.transaction() as tx:
+                prior = tx.get_receipt(key)
+                if prior is not None:
+                    if prior.digest != digest:
+                        raise Rejected('idempotency.conflict', ErrorClass.FATAL,
+                                       'This idempotency key was already used for a different request.')
+                    return CommandResult(command.command_id, command.correlation_id, prior.status,
+                                         thaw_json(prior.result), receipt_id=prior.receipt_id)
+                if not tx.project_exists(command.project_id):
+                    raise Rejected('project.unknown', ErrorClass.FATAL, 'Unknown project.')
+                current = tx.project_revision(command.project_id)
+                if command.expected_revision != current:
+                    raise Rejected('revision.stale', ErrorClass.BLOCKED, 'The project changed; reload and retry.')
+                effect = self._commands[topic.name](tx, command)
+                now = self._clock()
+                for ev_topic, run_id, payload in effect.events:
+                    self._append(tx, ev_topic, command.project_id, run_id, payload, command.correlation_id,
+                                 command.command_id, now)
+                tx.set_project_revision(command.project_id, current + 1)
+                receipt = Receipt(key, digest, 'rcpt-' + self._new_id(), effect.status, effect.result, now)
+                tx.put_receipt(receipt)
+            return CommandResult(command.command_id, command.correlation_id, effect.status, effect.result,
+                                 receipt_id=receipt.receipt_id)
+        except Rejected as r:
+            return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED, error=r.error)
+        except (ContractError, DomainError) as exc:
+            return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED,
+                                 error=ErrorInfo('contract.' + exc.reason, ErrorClass.FATAL, 'Invalid request.'))
+        except Exception:                                    # noqa: BLE001 - rolled back; no internals leak out
+            return CommandResult(command.command_id, command.correlation_id, ResultStatus.FAILED,
+                                 error=ErrorInfo('internal.error', ErrorClass.FATAL,
+                                                 'The command failed and nothing was changed.'))
+
+    def _admit(self, msg, table, mtype):
+        """Steps 1-3: allowlist, registry, authorization, scope and payload. Raises Rejected."""
+        if msg.topic not in table:
+            raise Rejected('topic.unsupported', ErrorClass.FATAL, 'Unsupported topic.')
+        try:
+            topic = self._reg.get(msg.topic)
+        except ContractError:
+            raise Rejected('topic.unsupported', ErrorClass.FATAL, 'Unsupported topic.') from None
+        if topic.message_type is not mtype or msg.schema_version != topic.schema_version:
+            raise Rejected('topic.unsupported', ErrorClass.FATAL, 'Unsupported topic or schema version.')
+        if not msg.caller.has(topic.authority) or msg.project_id is None or \
+                not msg.caller.may_access(msg.project_id):
+            raise deny()
+        if 'run_id' in topic.required_scope and msg.run_id is None:
+            raise Rejected('scope.missing', ErrorClass.FATAL, 'Run scope is required.')
+        try:
+            validate(msg.payload, topic.payload_schema)
+        except ContractError as exc:
+            raise Rejected('payload.' + exc.reason, ErrorClass.FATAL, 'Invalid payload.') from None
+        return topic
+
+    def _append(self, tx, topic_name, project_id, run_id, payload, correlation_id, causation_id, now):
+        topic = self._reg.get(topic_name)
+        if not self._state_identity.has(topic.authority):
+            raise ContractError('core_lacks_authority', topic_name)
+        stream = stream_of(project_id)
+        ev = Event(topic_name, topic.schema_version, self._new_id(), self._state_identity.principal, correlation_id,
+                   causation_id, now, payload, project_id=project_id, run_id=run_id, stream_id=stream,
+                   sequence=tx.last_sequence(stream) + 1)
+        validate(ev.payload, topic.payload_schema)
+        tx.append_event(ev)
+
+    # ---------------------------------------------------------------- handlers
+    def _run_start(self, tx, command):
+        contract = command.payload['contract_hash']
+        if tx.contract_project(contract) != command.project_id:
+            raise Rejected('contract.not_approved', ErrorClass.POLICY_DENIED,
+                           'The run contract is not an approved frozen contract of this project.')
+        if tx.active_runs():                                   # one developer worker globally (blueprint §7)
+            raise Rejected('run.worker_busy', ErrorClass.BLOCKED, 'Another run is active.')
+        run = RunRecord(command.project_id, 'run-' + self._new_id()[:8], RunState.INITIALIZING, 1, contract,
+                        self._clock())
+        if tx.get_run(run.project_id, run.run_id) is not None:
+            raise Rejected('run.id_collision', ErrorClass.RETRYABLE, 'Retry with a new idempotency key.')
+        tx.put_run(run)
+        return Effect({'run_id': run.run_id, 'state': run.state.value},
+                      (('run.started', run.run_id, {'revision': 1, 'status': 'INITIALIZING',
+                                                    'contract_hash': contract}),))
+
+    def _approval_submit(self, tx, command):
+        approval = grant_approval(tx, command, self._clock(), 'apr-' + self._new_id())
+        return Effect({'approval_id': approval.approval_id},
+                      (('approval.granted', approval.run_id,
+                        {'approval_id': approval.approval_id, 'candidate_sha': approval.candidate_sha,
+                         'policy_hash': approval.policy_hash, 'expires_at': command.payload['expires_at']}),),
+                      ResultStatus.SUCCEEDED)
+
+    # ---------------------------------------------------------------- queries
+    def query(self, query):
+        if not isinstance(query, Query):
+            raise ContractError('not_a_query', 'query')
+        try:
+            topic = self._admit(query, self._queries, MessageType.QUERY)
+            with self._store.read() as r:
+                result, seq = self._queries[topic.name](r, query)
+            return QueryResult(query.query_id, query.correlation_id, ResultStatus.SUCCEEDED, result,
+                               as_of_sequence=seq)
+        except Rejected as rej:
+            return QueryResult(query.query_id, query.correlation_id, ResultStatus.REJECTED, error=rej.error)
+
+    def _run_status(self, r, query):
+        run = r.get_run(query.project_id, query.run_id)
+        if run is None:
+            raise Rejected('run.unknown', ErrorClass.FATAL, 'Unknown run.')
+        return ({'run_id': run.run_id, 'state': run.state.value, 'revision': run.revision,
+                 'contract_hash': run.contract_hash}, r.last_sequence(stream_of(query.project_id)))
+
+    def _get_receipt(self, r, query):
+        key = ReceiptKey(query.project_id, query.caller.principal, query.payload['topic'],
+                         query.payload['idempotency_key'])          # a caller can only see its own receipts
+        rec = r.get_receipt(key)
+        if rec is None:
+            raise Rejected('receipt.unknown', ErrorClass.FATAL, 'No receipt for this key.')
+        return ({'receipt_id': rec.receipt_id, 'status': rec.status.value, 'result': thaw_json(rec.result)},
+                r.last_sequence(stream_of(query.project_id)))
+
+    # ---------------------------------------------------------------- events
+    def events(self, caller, stream_id, after, limit):
+        if not isinstance(stream_id, str) or not stream_id.startswith('project:'):
+            raise ContractError('unknown_stream', 'stream_id')
+        project_id = stream_id[len('project:'):]
+        if not caller.has(Role.SCOPED_READER) or not caller.may_access(project_id):
+            raise ContractError('auth_denied', 'stream_id')
+        if type(after) is not int or after < 0 or type(limit) is not int or not 1 <= limit <= 1000:
+            raise ContractError('invalid_range', 'after')
+        with self._store.read() as r:
+            return r.events_after(stream_id, after, limit)
+
+    def publish(self, caller, topic_name, project_id, run_id, payload, correlation_id, causation_id=None):
+        """Trusted services publish durable events here. Authority is the caller's role, never `source`.
+        Returns the sequence, or raises ContractError('auth_denied') without writing anything (COM-012)."""
+        topic = self._reg.get(topic_name)
+        if topic.message_type is not MessageType.EVENT or not topic.durable:
+            raise ContractError('not_a_durable_event', topic_name)
+        if not caller.has(topic.authority) or not caller.may_access(project_id):
+            raise ContractError('auth_denied', topic_name)
+        now = self._clock()
+        with self._store.transaction() as tx:
+            stream = stream_of(project_id)
+            ev = Event(topic_name, topic.schema_version, self._new_id(), caller.principal, correlation_id,
+                       causation_id, now, payload, project_id=project_id, run_id=run_id, stream_id=stream,
+                       sequence=tx.last_sequence(stream) + 1)
+            for scope in topic.required_scope:
+                if getattr(ev, scope) is None:
+                    raise ContractError('missing_scope', scope)
+            validate(ev.payload, topic.payload_schema)
+            tx.append_event(ev)
+        return ev.sequence

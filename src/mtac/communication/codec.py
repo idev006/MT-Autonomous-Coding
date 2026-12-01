@@ -210,13 +210,13 @@ class Envelope:
             raise ContractError('not_a_command', 'message_type')
         return Command(self.topic, self.schema_version, self.message_id, self.correlation_id, caller,
                        self.project_id, self.payload, self.payload.get('expected_revision'),
-                       self.payload.get('idempotency_key'))
+                       self.payload.get('idempotency_key'), self.run_id)
 
     def to_query(self, caller):
         if self.message_type is not MessageType.QUERY:
             raise ContractError('not_a_query', 'message_type')
         return Query(self.topic, self.schema_version, self.message_id, self.correlation_id, caller,
-                     self.project_id, self.payload)
+                     self.project_id, self.payload, self.run_id)
 
     def to_event(self):
         if self.message_type is not MessageType.EVENT:
@@ -313,8 +313,7 @@ def encode_event(event, version, registry, severity=None):
     return _checked_frame(obj, registry, version)
 
 
-def encode_request(msg, version, registry, source, timestamp, causation_id=None, run_id=None, task_id=None,
-                   attempt_id=None):
+def encode_request(msg, version, registry, source, timestamp, causation_id=None, task_id=None, attempt_id=None):
     """Command or Query -> validated frame bytes. The receiver re-derives the caller from its transport."""
     if isinstance(msg, Command):
         mtype, mid = 'COMMAND', msg.command_id
@@ -323,7 +322,7 @@ def encode_request(msg, version, registry, source, timestamp, causation_id=None,
     else:
         raise ContractError('not_a_request', 'message')
     obj = {'protocol_version': version, 'message_id': mid, 'message_type': mtype, 'topic': msg.topic,
-           'schema_version': msg.schema_version, 'source': source, 'project_id': msg.project_id, 'run_id': run_id,
+           'schema_version': msg.schema_version, 'source': source, 'project_id': msg.project_id, 'run_id': msg.run_id,
            'task_id': task_id, 'attempt_id': attempt_id, 'correlation_id': msg.correlation_id,
            'causation_id': causation_id, 'timestamp': format_timestamp(timestamp), 'severity': None,
            'stream_id': None, 'sequence': None, 'payload': thaw_json(msg.payload)}

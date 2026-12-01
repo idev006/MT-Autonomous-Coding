@@ -1,0 +1,33 @@
+== run 1 (24 mutations)
+KILLED   facade.py 'if prior.digest != digest:'
+KILLED   facade.py 'return CommandResult(command.command_id, command.correlation_id, prior'
+KILLED   facade.py 'if command.expected_revision != current:'
+NOT FOUND '        if not msg.caller.has(topic.authority) or msg.project_id is No'
+KILLED   facade.py 'if not msg.caller.has(topic.authority) or msg.project_id is None'
+KILLED   facade.py 'if tx.active_runs():'
+KILLED   facade.py 'if tx.contract_project(contract) != command.project_id:'
+KILLED   facade.py 'if not caller.has(topic.authority) or not caller.may_access(project_id'
+KILLED   facade.py 'if not caller.has(Role.SCOPED_READER) or not caller.may_access(project'
+SURVIVED facade.py "command.payload.get('expected_revision') != command.expected_revision:"
+SURVIVED facade.py 'key = ReceiptKey(query.project_id, query.caller.principal, query.paylo'
+KILLED   governor.py 'if not any(a.expires_at > now for a in exact):'
+KILLED   governor.py 'exact = [a for a in bound if a.candidate_sha == candidate_sha and a.po'
+KILLED   governor.py 'bound = [a for a in approvals if a.contract_hash == run.contract_hash]'
+KILLED   governor.py 'if expires <= now:'
+KILLED   governor.py 'if not identity.has(Role.POLICY_GOVERNOR):'
+KILLED   engine_host.py 'order = self.order()                                     # cycle/missi'
+KILLED   engine_host.py 'self.stop()                                      # roll back what alre'
+KILLED   engine_host.py 'for eid in reversed(self._started):'
+KILLED   engine_host.py 't.join(timeout_s)'
+SURVIVED memory_store.py 'self._state = draft                        # only reached when the blo'
+KILLED   memory_store.py 'if event.sequence != self.last_sequence(event.stream_id) + 1:'
+KILLED   memory_store.py 'or run.contract_hash != old.contract_hash):'
+KILLED   run.py '(R.PAUSED, R.STOPPED), (R.RECOVERING, R.STOPPED),'
+20/24 killed
+
+== run 2: the 4 not killed in run 1 (2 test gaps fixed with new tests; 2 mutations corrected: a non-matching pattern and a no-op)
+KILLED   facade.py 'not msg.caller.may_access(msg.project_id):'
+KILLED   facade.py "command.payload.get('expected_revision') != command.expected_revision:"
+KILLED   facade.py 'key = ReceiptKey(query.project_id, query.caller.principal, query.paylo'
+KILLED   memory_store.py 'yield _Work(draft, True)'
+4/4 killed (re-run of the 4 not killed in run 1)

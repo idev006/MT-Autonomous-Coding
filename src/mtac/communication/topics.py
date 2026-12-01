@@ -3,7 +3,8 @@ versioned payload schema. Unregistered topics fail closed; there is no wildcard.
 
 Payload schemas use a small, strict JSON-Schema subset validated here (no third-party dependency). A schema that
 uses any keyword outside the subset is refused when the registry is built, so nothing is silently ignored.
-The initial entries mirror specs/v060/topic-registry.json (a test keeps them consistent).
+The first four entries mirror specs/v060/topic-registry.json (a test keeps them identical). The others are
+derived from the MT-CP v1.0 §3 catalog (authority and minimum payload per topic) as P03 handlers need them.
 """
 import re
 from dataclasses import dataclass
@@ -128,6 +129,11 @@ class TopicRegistry:
 
 
 _HEX64 = {'type': 'string', 'pattern': '^[0-9a-f]{64}$'}
+_SHA40 = {'type': 'string', 'pattern': '^[0-9a-f]{40}$'}
+_REV = {'type': 'integer', 'minimum': 0}
+_IDEM = {'type': 'string', 'minLength': 1, 'maxLength': 128}
+_UTC = {'type': 'string', 'pattern': r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$'}
+_REF = {'type': 'string', 'minLength': 1, 'maxLength': 128}
 CORE_TOPICS = (
     Topic('run.start', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
         'type': 'object', 'additionalProperties': False,
@@ -143,6 +149,27 @@ CORE_TOPICS = (
         'type': 'object', 'additionalProperties': False, 'required': ['candidate_sha', 'policy_hash', 'evidence_ref'],
         'properties': {'candidate_sha': {'type': 'string', 'pattern': '^[0-9a-f]{40}$'}, 'policy_hash': _HEX64,
                        'evidence_ref': {'type': 'string', 'minLength': 1, 'maxLength': 128}}}),
+    # --- derived from the MT-CP v1.0 §3 catalog ---
+    Topic('run.started', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id', 'run_id'), True, {
+        'type': 'object', 'additionalProperties': False, 'required': ['revision', 'status', 'contract_hash'],
+        'properties': {'revision': {'type': 'integer', 'minimum': 1}, 'status': {'const': 'INITIALIZING'},
+                       'contract_hash': _HEX64}}),
+    Topic('command.get_receipt', MessageType.QUERY, 1, Role.SCOPED_READER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False, 'required': ['topic', 'idempotency_key'],
+        'properties': {'topic': {'type': 'string', 'pattern': r'^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$',
+                                 'maxLength': 128}, 'idempotency_key': _IDEM}}),
+    Topic('approval.submit', MessageType.COMMAND, 1, Role.APPROVER, ('project_id', 'run_id'), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['candidate_sha', 'policy_hash', 'expires_at', 'expected_revision', 'idempotency_key'],
+        'properties': {'candidate_sha': _SHA40, 'policy_hash': _HEX64, 'expires_at': _UTC,
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('approval.granted', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id', 'run_id'), True, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['approval_id', 'candidate_sha', 'policy_hash', 'expires_at'],
+        'properties': {'approval_id': _REF, 'candidate_sha': _SHA40, 'policy_hash': _HEX64, 'expires_at': _UTC}}),
+    Topic('gate.failed', MessageType.EVENT, 1, Role.POLICY_GOVERNOR, ('project_id', 'run_id'), True, {
+        'type': 'object', 'additionalProperties': False, 'required': ['candidate_sha', 'policy_hash', 'reason'],
+        'properties': {'candidate_sha': _SHA40, 'policy_hash': _HEX64, 'reason': _REF}}),
 )
 
 

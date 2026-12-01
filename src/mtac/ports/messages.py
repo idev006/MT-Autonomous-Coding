@@ -190,6 +190,7 @@ class Command:
     payload: object
     expected_revision: int = None    # required for mutable aggregates (checked by the handler's topic schema)
     idempotency_key: str = None      # required for effects
+    run_id: str = None               # envelope scope when the topic requires it
 
     def __post_init__(self):
         check_topic(self.topic)
@@ -204,6 +205,7 @@ class Command:
         if self.idempotency_key is not None and (not isinstance(self.idempotency_key, str)
                                                  or not 1 <= len(self.idempotency_key) <= 128):
             raise ContractError('invalid_idempotency_key', 'idempotency_key')
+        check_optional_id(self.run_id, 'run_id')
 
 
 @dataclass(frozen=True)
@@ -215,6 +217,7 @@ class Query:
     caller: Caller
     project_id: str
     payload: object
+    run_id: str = None
 
     def __post_init__(self):
         check_topic(self.topic)
@@ -223,6 +226,7 @@ class Query:
         check_uuid(self.correlation_id, 'correlation_id')
         _check_caller(self.caller)
         check_optional_id(self.project_id, 'project_id')
+        check_optional_id(self.run_id, 'run_id')
         object.__setattr__(self, 'payload', _object(self.payload, 'query.payload'))
 
 

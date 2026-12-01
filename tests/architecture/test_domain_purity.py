@@ -13,6 +13,8 @@ PORTS = DOMAIN.parent / 'ports'
 PORTS_EXTRA = {'math', 'threading'}
 COMMUNICATION = DOMAIN.parent / 'communication'
 COMMUNICATION_EXTRA = {'math', 'struct'}
+CORE = DOMAIN.parent / 'core'
+CORE_EXTRA = {'threading'}
 ALLOWED = {'dataclasses', 'enum', 'hashlib', 'json', 're', 'typing', 'datetime', 'types', 'collections',
            'functools', 'unicodedata', '__future__'}
 FORBIDDEN_CALLS = {'now', 'utcnow', 'today', 'time', 'open', 'monotonic', 'perf_counter', 'getenv', 'urandom'}
@@ -57,6 +59,12 @@ class DomainPurity(unittest.TestCase):
         self.assertGreaterEqual(len(list(COMMUNICATION.glob('*.py'))), 3)
         bad = [(p.name, k, d) for p in sorted(COMMUNICATION.glob('*.py'))
                for k, d in problems(p, COMMUNICATION_EXTRA, ('mtac.domain', 'mtac.ports', 'mtac.communication'))]
+        self.assertEqual(bad, [])
+
+    def test_core_reads_no_clock_filesystem_or_environment(self):   # time and ids are injected
+        self.assertGreaterEqual(len(list(CORE.glob('*.py'))), 4)
+        own = ('mtac.domain', 'mtac.ports', 'mtac.communication', 'mtac.core')
+        bad = [(p.name, k, d) for p in sorted(CORE.glob('*.py')) for k, d in problems(p, CORE_EXTRA, own)]
         self.assertEqual(bad, [])
 
     def test_checker_detects_violations(self):                    # negative control

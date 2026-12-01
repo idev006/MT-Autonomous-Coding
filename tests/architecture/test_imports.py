@@ -63,6 +63,13 @@ class ImportRules(unittest.TestCase):
         self.assertEqual(self.check(lambda layer: ['mtac.application', 'mtac.core', 'mtac.shells']
                                     if layer == 'platform' else []), [])
 
+    def test_sources_compile_without_syntax_warnings(self):
+        import warnings
+        for p in modules():
+            with self.subTest(str(p.relative_to(SRC))), warnings.catch_warnings():
+                warnings.simplefilter('error')                      # e.g. invalid escape sequences
+                compile(p.read_text(encoding='utf-8'), str(p), 'exec')
+
     def test_rule_checker_detects_a_violation(self):                 # negative control for the checker
         import tempfile
         with tempfile.TemporaryDirectory() as d:
