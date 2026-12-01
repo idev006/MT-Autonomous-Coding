@@ -147,3 +147,7 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   2. approval of the intent;
   3. a decision on PATH-02 bundle resolution: carry it to G12, or block.
 - No merge to `main`; G01 constraints carried forward.
+- **2026-12-01, INT-T02:** the owner delegated the content review to the AI team. An independent AI reviewer was used, and 7 label corrections were adopted.
+  - **Code candidate:** `2bda38a`, tree `3a3253d`, read back from the remote. FULL product 91/90/1 skip/0 fail; mutation 12/12.
+  - **Human rubric:** still NOT_RUN. The owner chooses: (a) accept the AI recommendation as the owner decision, or (b) carry it to P03.
+  - **PATH-02 bundle:** the owner's decision is still open.
