@@ -31,6 +31,7 @@
   - The 18 lab skips are Linux-only or need a logged-in MTAC home. They are not passes.
   - The default `~/.codex` known gap FAILs as recorded (expected; MTAC never uses that home).
   - Output SHA-256: `c1213a25159ad4ee93cd7b352c66dba28cbfea91b525f8945df5725c5cc59f20`.
+- **Hash binding to the commit:** the FULL output hashes working-tree bytes. Because `core.autocrlf=true`, the code candidate `c18a3a3` (tree `116b073`, read back from the remote) stores `tests/architecture/test_composition_root.py` with LF, while the working copy has CRLF. With CRLF restored, the committed blob hashes to exactly `e0998c4b…`, the value in the output. Every other listed file matches byte for byte. Later commits that change only this packet do not change the code that was tested.
 - **Mutation check** of the domain guards: 12/12 mutations killed (`docs/evidence/P02/WP05_MUTATION_OUTPUT.txt`). `src/mtac/domain` is byte-identical to the mutation-checked commit `14aa310`.
 - **Data:** synthetic only. No live provider call was made in P02.
 
