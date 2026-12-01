@@ -1,12 +1,12 @@
 # Live traceability status — handover snapshot
 
-Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acceptance. Related feasibility evidence is PARTIAL only; no formal COM/ADV/benchmark case is closed. Update this companion using candidate-bound evidence. Baseline reproduction: 35/35 Linux tests at R4 commit c1d0fef7f1102005ca432b5a2c0aa16862803c3f; see R4_REPRODUCTION_OUTPUT.txt.
+Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acceptance, except the G02 rows (AES-002, AES-003, INT-01–04, MAC-001), which are PASS for their G02 part by owner decision MAC-APP-012 (2026-12-01, candidate ade6977). Rows with later gates stay open for those gates. Related feasibility evidence is PARTIAL only; no formal COM/ADV/benchmark case is closed. Update this companion using candidate-bound evidence. Baseline reproduction: 35/35 Linux tests at R4 commit c1d0fef7f1102005ca432b5a2c0aa16862803c3f; see R4_REPRODUCTION_OUTPUT.txt.
 
 | Requirement | Gate(s) | Full acceptance | Related probe / limitation |
 |---|---|---|---|
 | AES-001 | P03/G03, P10/G10 | NOT_RUN | No full acceptance evidence |
-| AES-002 | P02/G02, P07/G07 | NOT_RUN | Candidate evidence P02 (AI self-review; G02 not decided): PATH-01/03/04/05/06 PASS incl. long path and junction; PATH-02 PARTIAL (bundle NOT_RUN); symlink variant skipped; docs/handover/G02_DECISION_PACKET.md |
-| AES-003 | P02/G02 | NOT_RUN | Candidate evidence P02 (AI self-review; G02 not decided): CFG-01..05 PASS; multi-process contention untested; docs/handover/G02_DECISION_PACKET.md |
+| AES-002 | P02/G02, P07/G07 | PASS (G02 part; G07 open) | G02 PASS MAC-APP-012, candidate ade6977: PATH-01/03/04/05/06 PASS incl. long path and junction; PATH-02 PARTIAL (bundle NOT_RUN); symlink variant skipped; docs/handover/G02_DECISION_PACKET.md |
+| AES-003 | P02/G02 | PASS (G02) | G02 PASS MAC-APP-012, candidate ade6977: CFG-01..05 PASS; multi-process contention untested; docs/handover/G02_DECISION_PACKET.md |
 | AES-004 | P03/G03 | NOT_RUN | No full acceptance evidence |
 | AES-005 | P03/G03, P07/G07 | NOT_RUN | No full acceptance evidence |
 | AES-006 | P06/G06, P11/G11 | NOT_RUN | No full acceptance evidence |
@@ -22,10 +22,10 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | AES-016 | P06/G06,P08/G08 | NOT_RUN | SQLite replay, abrupt-exit and stale-writer probes |
 | AES-017 | P01/G01,P07/G07 | NOT_RUN | Windows named pipe DACL/anti-squat/remote-reject and real distinct-identity probes (lab/p01/ISOLATION_IPC_EVIDENCE.md); HMAC session bound to OS PID/SID, replay/expiry/forged-server/rate-limit probes (lab/p01/STEP1_OFFLINE_EVIDENCE.md) |
 | AES-018 | P06/G06,P11/G11 | NOT_RUN | Bounded buffer probe; no full flood/benchmark |
-| INT-01 | P02/G02 | NOT_RUN | Candidate evidence P02 (AI self-review; G02 not decided): INT-T01 PASS on one seeded brief; docs/handover/G02_DECISION_PACKET.md |
-| INT-02 | P02/G02, P11/G11 | NOT_RUN | Candidate evidence P02 (AI self-review; G02 not decided): INT-T02 automated part PASS; rubric accepted by owner from AI-team review (MAC-APP-009, not an independent human review); docs/handover/G02_DECISION_PACKET.md |
-| INT-03 | P02/G02 | NOT_RUN | Candidate evidence P02 (AI self-review; G02 not decided): INT-T03 PASS on seeded set; docs/handover/G02_DECISION_PACKET.md |
-| INT-04 | P02/G02 | NOT_RUN | Candidate evidence P02 (AI self-review; G02 not decided): INT-T04 3/3 seeded conflicts on AI-labelled oracle; docs/handover/G02_DECISION_PACKET.md |
+| INT-01 | P02/G02 | PASS (G02) | G02 PASS MAC-APP-012, candidate ade6977: INT-T01 PASS on one seeded brief; docs/handover/G02_DECISION_PACKET.md |
+| INT-02 | P02/G02, P11/G11 | PASS (G02 part, owner acceptance MAC-APP-009; G11 open) | G02 PASS MAC-APP-012, candidate ade6977: INT-T02 automated part PASS; rubric accepted by owner from AI-team review (MAC-APP-009, not an independent human review); docs/handover/G02_DECISION_PACKET.md |
+| INT-03 | P02/G02 | PASS (G02) | G02 PASS MAC-APP-012, candidate ade6977: INT-T03 PASS on seeded set; docs/handover/G02_DECISION_PACKET.md |
+| INT-04 | P02/G02 | PASS (G02, seeded set) | G02 PASS MAC-APP-012, candidate ade6977: INT-T04 3/3 seeded conflicts on AI-labelled oracle; docs/handover/G02_DECISION_PACKET.md |
 | INT-05 | P04/G04 | NOT_RUN | No full acceptance evidence |
 | INT-06 | P05/G05 | NOT_RUN | No full acceptance evidence |
 | INT-07 | P05/G05 | NOT_RUN | No full acceptance evidence |
@@ -34,7 +34,7 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | INT-10 | P04/G04 | NOT_RUN | No full acceptance evidence |
 | INT-11 | P04/G04 | NOT_RUN | No full acceptance evidence |
 | INT-12 | P13/G13 | NOT_RUN | No full acceptance evidence |
-| MAC-001 | P02/G02 | NOT_RUN | Candidate evidence P02 (AI self-review; G02 not decided): PROJ-01 PASS (derived state model, HG-08 pending); docs/handover/G02_DECISION_PACKET.md |
+| MAC-001 | P02/G02 | PASS (G02) | G02 PASS MAC-APP-012, candidate ade6977: PROJ-01 PASS (derived state model, HG-08 pending); docs/handover/G02_DECISION_PACKET.md |
 | MAC-002 | P03/G03 | NOT_RUN | No full acceptance evidence |
 | MAC-003 | P04/G04 | NOT_RUN | No full acceptance evidence |
 | MAC-004 | P01/G01 | NOT_RUN | Live synthetic Codex tasks: 3 tasks x 3 trials passed hidden oracle 9/9, read-only 3/3 no change, timeout stop 0 survivors (lab/p01/LIVE_L1_EVIDENCE.md); quota UNKNOWN |

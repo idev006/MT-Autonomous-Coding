@@ -163,3 +163,16 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - **Fixed:** the Thai-folder interpreter-probe crash.
   - **Limits:** no end-user program yet (CLI at P03, UI at P10); clean machine, upgrade and uninstall at G12.
   - **G02:** the owner's decision is still pending.
+
+## Update 2026-12-01 - G02 PASS (MAC-APP-012)
+- **Decision:** the owner decided G02 = PASS on candidate `ade6977` (tree `5d01902`); receipt `docs/handover/G02_RECEIPT.md`.
+- **Constraints carried forward:**
+  - PATH-02 bundle at G12;
+  - symlink and `LongPathsEnabled=0` untested;
+  - CFG-03 multi-process untested;
+  - INT-T02 accepted from AI review, with human-reviewed tests from P03;
+  - HG-08 for the state model;
+  - zips for owner-supervised testing only until G12;
+  - all G01 constraints still apply.
+- **Next:** P03 secure walking skeleton on a new phase branch from `phase/P02-discovery`, with synthetic data. Each live Codex batch needs owner approval.
+- **Not done:** `phase/P02-discovery` is not merged to `main`; merging needs the owner.

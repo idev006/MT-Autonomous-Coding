@@ -185,3 +185,6 @@ WP-P02-01..05 and the developer setup workflow are complete on `phase/P02-discov
 
 ## Packaging without PyInstaller — 2026-12-01
 MAC-APP-011: PyInstaller dropped. `package.bat` builds an allowlisted, reproducible zip with the bundled CPython 3.13.5 runtime; users extract it and run `install.bat` (verify, then setup). Thai install and packaging guides added. Fixed an interpreter-probe crash in Thai-named folders. FULL: product 95/94/1 skip/0 fail. No release; owner-supervised testing only until G12.
+
+## G02 PASS — 2026-12-01
+The owner decided G02 = PASS (MAC-APP-012) on candidate `ade6977`, with the carried-forward constraints in `docs/handover/G02_RECEIPT.md`. P03 may start on a new phase branch with synthetic data. No merge to main and no release.

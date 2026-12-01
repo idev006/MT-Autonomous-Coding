@@ -112,3 +112,23 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - Git and Codex CLI remain external prerequisites.
   - G12 still requires a clean-machine install, upgrade and uninstall test, SBOM and license notices, artifact checksums, and a code-signing decision before release.
   - Sending a zip to users is a distribution. Until G12, a zip may be used only for the owner's own supervised testing (G01 and MAC-APP-007 constraints).
+
+## MAC-APP-012 — 2026-12-01 — G02 gate decision
+- **Question:** the AI asked: "จะประกาศ G02 ผ่านพร้อมเงื่อนไขที่บันทึกไว้ หรือยังไม่ผ่านครับ?" ("Do you declare G02 passed with the recorded conditions, or not yet?").
+- **Answer:** the owner replied "G02 PASS".
+- **Recorded as:** **G02 = PASS**, on the evidence in `docs/handover/G02_DECISION_PACKET.md`:
+  - **candidate:** commit `ade6977d9836877f1c233ba1e0c27f843fac10c8` (tree `5d01902fbbde3b52143d211ef29ff4a12d10bc6b`) on `phase/P02-discovery`, confirmed on the remote branch;
+  - **source:** `src/` is identical to packet candidate `2bda38a`;
+  - **FULL** on exactly this tree (`docs/evidence/P02/PACKAGE_FULL_OUTPUT.txt`): product 95 run / 94 pass / 1 skip / 0 fail; lab 102 run / 18 skip / 0 fail; specs 24/24.
+- **G02 constraints carried forward**, binding on P03 and later:
+  - PATH-02 bundle resolution is closed at G12 (MAC-APP-010);
+  - the PATH-04 symlink variant was skipped (privilege), and long-path behaviour with `LongPathsEnabled=0` is untested;
+  - CFG-03 multi-process contention is untested;
+  - INT-T02 was accepted from AI review, not an independent human review (MAC-APP-009); human-reviewed acceptance tests are required from P03;
+  - the derived project/requirement state model needs HG-08 before it enters `specs/v060`;
+  - end-user zips are for owner-supervised testing only until G12 (MAC-APP-011).
+- **G01 constraints (MAC-APP-008) still apply.**
+- **This authorizes:**
+  - starting P03 (secure walking skeleton) on a new phase branch, with synthetic data;
+  - each live Codex batch, only with explicit owner approval.
+- **This does not authorize:** merge to main, release, deployment, purchases, unattended runs, real data, or gate bypasses.

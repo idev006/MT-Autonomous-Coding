@@ -1,5 +1,7 @@
 # G02 decision packet — P02 Discovery skeleton (Windows target host)
 
+> **Decided 2026-12-01: G02 = PASS** by the owner (MAC-APP-012) on candidate `ade6977`. See `docs/handover/G02_RECEIPT.md`.
+
 **Prepared:** 2026-12-01 by Claude Code (AI self-review, not independent human review).
 **Decision owner:** the Product Owner. Every mandatory G02 check must pass on its own; there is no averaging. This packet recommends; it does not decide.
 

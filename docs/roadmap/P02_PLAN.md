@@ -24,7 +24,7 @@ This is a derived plan, not new scope. Contracts come from the blueprint §4.1�
 | WP-P02-03 ConfigManager | AES-003 | WP-02 | typed TOML schema §4.3, precedence/provenance, schema validation, atomic CAS write, migration/rollback, frozen run hash, credential/policy override denial | CFG-01–05 | **DONE** (docs/evidence/P02/WP03_EVIDENCE.md) |
 | WP-P02-04 composition root / DI | AES-001, AES-004 | WP-02, WP-03 | `mtac.bootstrap` wiring immutable managers; no service locator | ARCH-01/02 subset | **DONE** (`tests/architecture/test_composition_root.py`; docs/handover/G02_DECISION_PACKET.md) |
 | WP-P02-05 project and discovery domain | MAC-001, INT-01–04 | WP-04 | typed domain: project lifecycle, brief source record, intent (explicit/inferred/assumed), interview questions, conflicts, approval state | PROJ-01, INT-T01–04 (synthetic, seeded) | **DONE** (INT-T02 human rubric open; docs/evidence/P02/WP05_EVIDENCE.md) |
-| WP-P02-06 G02 evidence | all of the above | WP-01–05 | full suite, traceability rows, G02 packet | G02 | **PACKET READY**; INT-T02/intent MAC-APP-009, PATH-02 bundle to G12 MAC-APP-010; awaiting owner G02 decision |
+| WP-P02-06 G02 evidence | all of the above | WP-01–05 | full suite, traceability rows, G02 packet | G02 | **PACKET READY**; **DONE**: G02 PASS (MAC-APP-012, candidate ade6977, docs/handover/G02_RECEIPT.md) |
 
 ## READY record: WP-P02-02 PathManager (example of the format)
 - **Requirements:** AES-002; RTM PATH-01–06.
