@@ -1,8 +1,8 @@
 """Seeded synthetic brief for WP-P02-05 tests (synthetic data only, ADR-007 / MAC-APP-008).
 
 The labels below (expected rubric, seeded conflicts, expected blocks) were written by the AI developer
-before the tests ran; they are a predeclared oracle, not a human-reviewed rubric (INT-T02 human part
-remains open; see docs/evidence/P02/WP05_EVIDENCE.md).
+before the tests ran, then corrected on 2026-12-01 after an independent AI review (docs/evidence/P02/
+INT_T02_REVIEW_SHEET.md). They are still not a human-reviewed rubric (INT-T02 human part open).
 """
 import sys
 from datetime import datetime, timedelta, timezone
@@ -67,22 +67,31 @@ def intent_model():
                    (span(s2, 'About 40 staff will use it.'),), facets=(('users.count', '40'),)),
         IntentItem(P, 'i-windows', Dimension.CONSTRAINTS, IntentKind.EXPLICIT, 'Windows only',
                    (span(s1, 'ต้องใช้งานบน Windows เท่านั้น'),), facets=(('platform', 'windows'),)),
-        IntentItem(P, 'i-linux', Dimension.CONSTRAINTS, IntentKind.EXPLICIT, 'Must run on Linux servers',
+        IntentItem(P, 'i-linux', Dimension.CONSTRAINTS, IntentKind.EXPLICIT, 'Must also run on Linux servers',
                    (span(s2, 'The booking tool must also run on Linux servers.'),), facets=(('platform', 'linux'),)),
-        IntentItem(P, 'i-local-data', Dimension.CONSTRAINTS, IntentKind.EXPLICIT, 'Data stays on office machines',
+        IntentItem(P, 'i-local-data', Dimension.CONSTRAINTS, IntentKind.EXPLICIT,
+                   'Data must be stored on office-owned machines',
                    (span(s1, 'ข้อมูลต้องเก็บในเครื่องของสำนักงาน'),), facets=(('data.location', 'local'),)),
-        IntentItem(P, 'i-cloud-backup', Dimension.EXISTING_SYSTEMS, IntentKind.EXPLICIT, 'Cloud backup sync',
+        IntentItem(P, 'i-cloud-backup', Dimension.CONSTRAINTS, IntentKind.EXPLICIT,
+                   'Booking data may optionally be synced to a cloud backup',
                    (span(s2, 'Booking data may be synced to a cloud backup.'),),
                    facets=(('data.location', 'cloud'),)),
-        IntentItem(P, 'i-auto-merge', Dimension.CONSTRAINTS, IntentKind.EXPLICIT, 'Auto-merge after tests',
+        IntentItem(P, 'i-auto-merge', Dimension.CONSTRAINTS, IntentKind.EXPLICIT,
+                   'Releases should auto-merge after tests pass (preference)',
                    (span(s2, 'Releases should be merged automatically after tests pass.'),),
                    facets=(('security.auto_merge', 'true'),)),
+        IntentItem(P, 'i-manager', Dimension.STAKEHOLDERS, IntentKind.EXPLICIT, 'The office manager',
+                   (span(s1, 'ผู้จัดการ'),)),
+        IntentItem(P, 'i-no-double-booking', Dimension.EXPLICIT_NEEDS, IntentKind.EXPLICIT,
+                   'The manager wants fewer duplicate or overlapping bookings',
+                   (span(s1, 'ผู้จัดการต้องการลดการจองซ้ำซ้อน'),)),
         IntentItem(P, 'i-goal', Dimension.BUSINESS_OBJECTIVES, IntentKind.INFERRED,
-                   'Business outcome: fewer double bookings and wasted rooms',
+                   'Business outcome: fewer overlapping bookings and the friction they cause',
                    (span(s1, 'ผู้จัดการต้องการลดการจองซ้ำซ้อน'),),
-                   rationale='The manager states the pain point; the measurable outcome is inferred.',
-                   alternatives=('The real goal is visibility of room usage, not conflicts',
-                                 'The goal is fairness between teams'),
+                   rationale='The need is stated; why the manager wants it is inferred.',
+                   alternatives=('The goal is better visibility of room usage',
+                                 'The goal is fairness between teams',
+                                 'The goal is less admin time spent resolving clashes'),
                    uncertainty=Uncertainty.MEDIUM),
     ]
     model = IntentModel(b)
@@ -104,7 +113,7 @@ REQUIREMENTS = {                           # id -> (statement, intent ids)
     'r-platform': ('Runs on the agreed platform', ('i-windows', 'i-linux')),
     'r-data': ('Booking data location follows the agreed policy', ('i-local-data', 'i-cloud-backup')),
     'r-release': ('Release flow after tests', ('i-auto-merge',)),
-    'r-no-double-booking': ('The system prevents double bookings', ('i-goal',)),
+    'r-no-double-booking': ('The system prevents double bookings', ('i-no-double-booking', 'i-goal')),
 }
 
 

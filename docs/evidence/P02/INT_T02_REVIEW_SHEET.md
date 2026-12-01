@@ -1,6 +1,6 @@
 # INT-T02 owner review sheet (synthetic room-booking brief)
 
-Generated from `tests/unit/domain_fixtures.py` (SHA-256 `5ada7b1002560acfb7c53160a784399f39ac1f76d12e9de6815ddc035f070cbe`). The AI wrote these labels; this sheet is for the **owner's human rubric review** (RTM INT-T02). Mark each row Agree / Disagree, with a note where needed.
+Generated from `tests/unit/domain_fixtures.py` (SHA-256 `e9bddec79e5c09e5b86820b644a1553fc94b2b4e33442b341043b76b68c856ab`). The AI wrote these labels; this sheet is for the **owner's human rubric review** (RTM INT-T02). Mark each row Agree / Disagree, with a note where needed.
 
 ## Sources
 
@@ -15,11 +15,13 @@ Generated from `tests/unit/domain_fixtures.py` (SHA-256 `5ada7b1002560acfb7c5316
 | 2 | i-users-th: Office of 40 people | STAKEHOLDERS | EXPLICIT | s1: "40 คน" | - | |
 | 3 | i-users-en: About 40 staff | STAKEHOLDERS | EXPLICIT | s2: "About 40 staff will use it." | - | |
 | 4 | i-windows: Windows only | CONSTRAINTS | EXPLICIT | s1: "ต้องใช้งานบน Windows เท่านั้น" | - | |
-| 5 | i-linux: Must run on Linux servers | CONSTRAINTS | EXPLICIT | s2: "The booking tool must also run on Linux servers." | - | |
-| 6 | i-local-data: Data stays on office machines | CONSTRAINTS | EXPLICIT | s1: "ข้อมูลต้องเก็บในเครื่องของสำนักงาน" | - | |
-| 7 | i-cloud-backup: Cloud backup sync | EXISTING_SYSTEMS | EXPLICIT | s2: "Booking data may be synced to a cloud backup." | - | |
-| 8 | i-auto-merge: Auto-merge after tests | CONSTRAINTS | EXPLICIT | s2: "Releases should be merged automatically after tests pass." | - | |
-| 9 | i-goal: Business outcome: fewer double bookings and wasted rooms | BUSINESS_OBJECTIVES | INFERRED | s1: "ผู้จัดการต้องการลดการจองซ้ำซ้อน" | The manager states the pain point; the measurable outcome is inferred. Alternatives: The real goal is visibility of room usage, not conflicts / The goal is fairness between teams. Uncertainty: MEDIUM | |
+| 5 | i-linux: Must also run on Linux servers | CONSTRAINTS | EXPLICIT | s2: "The booking tool must also run on Linux servers." | - | |
+| 6 | i-local-data: Data must be stored on office-owned machines | CONSTRAINTS | EXPLICIT | s1: "ข้อมูลต้องเก็บในเครื่องของสำนักงาน" | - | |
+| 7 | i-cloud-backup: Booking data may optionally be synced to a cloud backup | CONSTRAINTS | EXPLICIT | s2: "Booking data may be synced to a cloud backup." | - | |
+| 8 | i-auto-merge: Releases should auto-merge after tests pass (preference) | CONSTRAINTS | EXPLICIT | s2: "Releases should be merged automatically after tests pass." | - | |
+| 9 | i-manager: The office manager | STAKEHOLDERS | EXPLICIT | s1: "ผู้จัดการ" | - | |
+| 10 | i-no-double-booking: The manager wants fewer duplicate or overlapping bookings | EXPLICIT_NEEDS | EXPLICIT | s1: "ผู้จัดการต้องการลดการจองซ้ำซ้อน" | - | |
+| 11 | i-goal: Business outcome: fewer overlapping bookings and the friction they cause | BUSINESS_OBJECTIVES | INFERRED | s1: "ผู้จัดการต้องการลดการจองซ้ำซ้อน" | The need is stated; why the manager wants it is inferred. Alternatives: The goal is better visibility of room usage / The goal is fairness between teams / The goal is less admin time spent resolving clashes. Uncertainty: MEDIUM | |
 
 ## Seeded conflicts (expected)
 
@@ -39,15 +41,37 @@ Not a conflict (the same value stated twice): users.count.
 | r-platform | Runs on the agreed platform | i-windows, i-linux | BLOCKED by conflict | |
 | r-data | Booking data location follows the agreed policy | i-local-data, i-cloud-backup | BLOCKED by conflict | |
 | r-release | Release flow after tests | i-auto-merge | BLOCKED by conflict | |
-| r-no-double-booking | The system prevents double bookings | i-goal | free | |
+| r-no-double-booking | The system prevents double bookings | i-no-double-booking, i-goal | free | |
 
-## Weak spots the AI itself sees in these labels (please judge them)
+## Review record (2026-12-01)
 
-- **platform:** "Windows only" (s1) may mean the staff desktops, while "Linux servers" (s2) may mean the back end. If so, this is an ambiguity to ask about (Q2), not a true contradiction.
-- **data.location:** "may be synced to a cloud backup" is permissive and is about a backup copy, while s1 says data must be *kept* on office machines. A reviewer may read this as a policy question rather than a value mismatch. `i-cloud-backup` is also filed under EXISTING_SYSTEMS, which may be the wrong dimension.
-- **i-goal:** "fewer wasted rooms" goes beyond the quoted text, which mentions only duplicate bookings.
+The owner asked the AI team to review and recommend ("คุณและทีมงานตรวจสอบ และ เสนอแนะมา"). Two AI reviews were done: the developer's own notes, and an **independent AI reviewer**. The independent reviewer saw only the source texts and the labels, not the developer's notes. **Neither is a human review.**
 
-If you disagree with any of these, the fixture and tests change and are re-run; the current PASS of INT-T04 is on the AI's labels only.
+### Adopted (the fixture above already reflects these; tests and the mutation check were re-run)
+| Point | Raised by | Change |
+|---|---|---|
+| "wasted rooms" is not in the source | both | `i-goal` now reads "fewer overlapping bookings and the friction they cause"; added the alternative "less admin time spent resolving clashes"; removed "not conflicts" from the visibility alternative |
+| the duplicate-booking need is stated, not inferred | independent | new EXPLICIT item `i-no-double-booking`; `r-no-double-booking` now traces to it and to `i-goal` |
+| the manager is a stakeholder | independent | new EXPLICIT item `i-manager` |
+| cloud backup is in the wrong dimension; "may" was read as a fact | both | `i-cloud-backup` moved to CONSTRAINTS; the statement now says "may optionally" |
+| "ต้องเก็บ" overstated | independent | `i-local-data` now reads "must be stored on office-owned machines" |
+| "should" is a preference | independent | `i-auto-merge` marked as a preference |
+| "also" matters | independent | `i-linux` now reads "must also run on Linux servers" |
+
+### Kept, with reasons
+| Point | Decision | Reason |
+|---|---|---|
+| platform conflict | **kept** as VALUE_MISMATCH; `r-platform` blocked | both reviewers agree that "เท่านั้น" (only) against "also … Linux" is a real mismatch. The Windows-client / Linux-server reading goes into the owner's decision options; it is not decided by the AI |
+| data.location | **kept** as a conflict; `r-data` blocked | the independent reviewer calls the scope ambiguous ("stored locally" may not mean "only locally"). The domain has no separate "ambiguous" kind; the owner's resolution question carries that choice |
+| auto-merge: unblock `r-release` automatically | **declined** | the hard limit already cannot be overridden (`resolve` forces the policy to win). Rewriting an owner-facing requirement without an owner action would let the core change scope silently. The owner's resolution is a one-step acknowledgement |
+| merge the two "40 users" items | **declined** | keeping both is the seeded non-conflict control (the same value stated twice). The headcount-versus-users nuance is noted |
+| owner (s1) versus IT (s2) authority; hosting of the Linux servers affects data.location; unknowns (number of rooms, sign-in, booking approval, what counts as a duplicate) | **recorded as interview questions**, not intent items | these belong to INT-T03 question planning on a real brief; no oracle change |
+
+### Status
+- **Automated INT-T02 / INT-T04:** PASS on the corrected labels (product suite 91 run / 90 pass / 1 skip; mutation 12/12, `docs/evidence/P02/G02_MUTATION_OUTPUT.txt`).
+- **Human rubric review:** **NOT_RUN.** The owner chooses one of:
+  - **(a)** accept this AI-team recommendation as the owner decision, recorded as "owner accepted the AI recommendation without own content review";
+  - **(b)** carry the human rubric review forward to P03, where human-reviewed acceptance tests are already required (MAC-APP-006 D).
 
 ## Questions for the reviewer
 

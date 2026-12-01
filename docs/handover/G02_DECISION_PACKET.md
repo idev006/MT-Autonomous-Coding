@@ -19,7 +19,7 @@
 - **Target host** (ADR-026): Windows 11 Home Single Language x64 build 26300. `LongPathsEnabled=1`.
 - **Runtime:** repo `.venv` on CPython 3.13.5 x64 (ADR-024), created by `setup.bat`.
 - **Dependencies:** the product has no runtime dependencies. Lab and spec dependencies are hash-pinned.
-- **FULL suite:** `test-full.bat --out docs/evidence/P02/G02_FULL_OUTPUT.txt`, run 2026-12-01 00:31–00:33 UTC on base `b103763` plus the working tree listed by SHA-256 in the output. Overall exit 0.
+- **FULL suite:** `test-full.bat --out docs/evidence/P02/G02_FULL_OUTPUT.txt`, last run 2026-12-01 after the fixture corrections, on base `b3ac657` plus the working tree listed by SHA-256 in the output. Overall exit 0.
 
   | Suite | Run | Pass | Skip | Fail |
   |---|---|---|---|---|
@@ -30,9 +30,10 @@
   - The product skip is the PATH-04 symlink variant: privilege 1314, Developer Mode is off.
   - The 18 lab skips are Linux-only or need a logged-in MTAC home. They are not passes.
   - The default `~/.codex` known gap FAILs as recorded (expected; MTAC never uses that home).
-  - Output SHA-256: `c1213a25159ad4ee93cd7b352c66dba28cbfea91b525f8945df5725c5cc59f20`.
-- **Hash binding to the commit:** the FULL output hashes working-tree bytes. Because `core.autocrlf=true`, the code candidate `c18a3a3` (tree `116b073`, read back from the remote) stores `tests/architecture/test_composition_root.py` with LF, while the working copy has CRLF. With CRLF restored, the committed blob hashes to exactly `e0998c4b…`, the value in the output. `lab/p01/requirements-lab.txt` (unchanged since P01; every earlier FULL output records the same `46a0ca27…`) has mixed line endings in the working copy and is identical to its blob once CR characters are removed. The other 83 listed files match byte for byte or with CRLF restored (checked: 85 files, 0 content differences). Later commits that change only this packet do not change the code that was tested.
-- **Mutation check** of the domain guards: 12/12 mutations killed (`docs/evidence/P02/WP05_MUTATION_OUTPUT.txt`). `src/mtac/domain` is byte-identical to the mutation-checked commit `14aa310`.
+  - Output SHA-256: `ce7e6fdbddedd900277c0f3be135eb368540433559f5ad73e8eb8994c971c88e`.
+- **Hash binding to the commit:** the FULL output hashes working-tree bytes. Because `core.autocrlf=true`, the code candidate (the commit that adds the INT-T02 fixture corrections; its SHA is in PROJECT_HANDOVER.md, read back from the remote) stores `tests/architecture/test_composition_root.py` with LF, while the working copy has CRLF. With CRLF restored, the committed blob hashes to exactly `e0998c4b…`, the value in the output. `lab/p01/requirements-lab.txt` (unchanged since P01; every earlier FULL output records the same `46a0ca27…`) has mixed line endings in the working copy and is identical to its blob once CR characters are removed. The other 83 listed files match byte for byte or with CRLF restored (checked: 85 files, 0 content differences). Later commits that change only this packet do not change the code that was tested.
+- **Mutation check** of the domain guards: 12/12 mutations killed (`docs/evidence/P02/WP05_MUTATION_OUTPUT.txt`). `src/mtac/domain` is byte-identical to the mutation-checked commit `14aa310`. It was re-run after the fixture corrections: 12/12 killed (`G02_MUTATION_OUTPUT.txt`).
+- **Fixture corrections (2026-12-01):** after the INT-T02 AI-team review, `tests/unit/domain_fixtures.py` changed (statements, one dimension, 2 new explicit items, 1 extra alternative) and FULL was re-run. The FULL numbers above are from that re-run.
 - **Data:** synthetic only. No live provider call was made in P02.
 
 ## Row by row (proposed status is the AI's assessment; status words per EVIDENCE_PROTOCOL)
@@ -50,9 +51,9 @@
 | CFG-04 | frozen contract | read-only snapshot with a stable hash; only live fields may change mid-run | **PASS** | — |
 | CFG-05 | credential redaction, policy-override denial | credential-like keys rejected and never echoed; all 7 security ceilings enforced in every layer | **PASS** | — |
 | INT-T01 | source coverage | provenance and hash; add-only; 8 kinds; Thai-safe coverage; 100 % of both seeded sources covered | **PASS** | one small seeded brief |
-| INT-T02 | intent, alternatives, **human rubric** | automated part: facts kept apart from hypotheses, no confidence score, alternatives required, rubric pre-check 4/4 | **NOT_RUN (human part)** | needs the owner's rubric review: `docs/evidence/P02/INT_T02_REVIEW_SHEET.md`. The AI lists its own weak spots there. P11/G11 also carries INT-02 |
+| INT-T02 | intent, alternatives, **human rubric** | automated part: facts kept apart from hypotheses, no confidence score, alternatives required, rubric pre-check 4/4 | **NOT_RUN (human part)** | owner delegated the review to the AI team (2026-12-01): developer notes plus an independent AI reviewer; 7 label corrections adopted, 4 points kept or declined with reasons (`INT_T02_REVIEW_SHEET.md`, Review record). **AI review is not the human rubric**; the owner chooses (a) accept as owner decision or (b) carry to P03. P11/G11 also carries INT-02 |
 | INT-T03 | critical questions, no repeats | Q0/Q1 always asked; tier routing; repeat suppression; re-ask on changed context; grouping | **PASS** | — |
-| INT-T04 | seeded conflicts 100 % | 3/3 found, 0 false positives, order-independent; exactly the 3 affected requirements blocked; hard limit cannot be overridden | **PASS on the AI-labelled set** | the oracle labels themselves await the INT-T02 owner review; typed facets only (no natural-language contradiction detection) |
+| INT-T04 | seeded conflicts 100 % | 3/3 found, 0 false positives, order-independent; exactly the 3 affected requirements blocked; hard limit cannot be overridden | **PASS on the AI-labelled set (corrected after independent AI review)** | the conflict set is unchanged (both reviewers agree on platform; data.location kept with an ambiguity note); typed facets only (no natural-language contradiction detection) |
 | PROJ-01 | scoped project lifecycle | owner-gated edges; HG-02 needs a ready baseline; CAS; cross-project rejection; end-to-end seeded flow to DESIGN | **PASS** | the state model is derived (`P02_STATE_MODEL.md`); promoting it into `specs/v060` needs HG-08 |
 | Approved intent (ACCEPTANCE_CRITERIA) | owner approval of the understood intent | the seeded flow shows the mechanism: owner decisions, approvals bound to version, hash and expiry | **NOT_RUN** | requires the owner's answer on the review sheet; an approval by the AI does not count |
 | AR4-03 | immutable roots, scoped DI | frozen `Roots`/`Platform`; separate platforms per root set; no cached instance (`test_composition_root`) | **PASS** | — |
@@ -66,8 +67,8 @@
 ## Recommendation
 **The AI does not propose G02 = PASS yet.** The proposed status is **BLOCKED**, waiting on owner input, not on a technical failure. Three items need the owner:
 1. **INT-T02 human rubric.**
-   - Fill in `docs/evidence/P02/INT_T02_REVIEW_SHEET.md`: agree or disagree per row, plus the four questions.
-   - If any label changes, the fixture and tests change and FULL is re-run before the gate.
+   - The owner delegated the content review to the AI team. The result and the corrections are in `docs/evidence/P02/INT_T02_REVIEW_SHEET.md` (Review record).
+   - The owner chooses: **(a)** accept the AI-team recommendation as the owner decision, recorded as such; or **(b)** carry the human rubric to P03, where human-reviewed acceptance tests are already required. The AI recommends **(b)**: it keeps the RTM's human requirement honest without blocking P02 on a synthetic brief the owner did not write.
 2. **Approved intent.**
    - Approve, or correct, the reviewed intent of the synthetic brief.
    - The approval is recorded in the approval register and in a G02 receipt.

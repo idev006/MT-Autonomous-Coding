@@ -1,5 +1,5 @@
-P02 G02 packet FULL suite on approved runtime
-Started UTC 2026-12-01T00:31:24Z; base commit b103763a894b8fe2e9280d9d415b8e0fddd3474d + working-tree changes listed by hash below
+P02 G02 packet FULL suite on approved runtime (after INT-T02 fixture corrections)
+Started UTC 2026-12-01T00:49:21Z; base commit b3ac6579d57fb0b71c0f25f5c609bb5ba7b2db63 + working-tree changes listed by hash below
 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
 Windows-11-10.0.26300-SP0 64bit
 SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
@@ -118,7 +118,7 @@ test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.t
 test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
 test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
 test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
-Ran 102 tests in 83.479s
+Ran 102 tests in 81.827s
 OK (skipped=18)
 === Command: python -m unittest discover -s tests -t . -v  (product, P02+)  [exit 0]
 test_checker_detects_each_violation_kind (tests.architecture.test_central_paths_and_config.CentralPathsAndConfig.test_checker_detects_each_violation_kind) ... ok
@@ -212,7 +212,7 @@ test_roots_absolute_and_cwd_independent (tests.unit.test_paths.PathManagerTests.
 test_roots_on_two_drives (tests.unit.test_paths.PathManagerTests.test_roots_on_two_drives) ... ok
 test_symlink_escape_rejected_or_skipped (tests.unit.test_paths.PathManagerTests.test_symlink_escape_rejected_or_skipped) ... skipped 'symlink privilege not held (1314); junction case covers reparse escapes'
 test_toctou_swap_caught_by_handle_check (tests.unit.test_paths.PathManagerTests.test_toctou_swap_caught_by_handle_check) ... ok
-Ran 91 tests in 6.925s
+Ran 91 tests in 6.763s
 OK (skipped=1)
 === Command: python specs/v060/validate.py  [exit 0]
 test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
@@ -224,7 +224,7 @@ test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
 test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
 test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
 test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
-Ran 9 tests in 0.096s
+Ran 9 tests in 0.039s
 OK
 === Command: python specs/v060/test_persistence.py -v  [exit 0]
 test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
@@ -233,7 +233,7 @@ test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk)
 test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok
 test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
 test_schema (__main__.PersistenceChecks.test_schema) ... ok
-Ran 6 tests in 0.015s
+Ran 6 tests in 0.017s
 OK
 === Command: python specs/v060/test_studio_policy.py -v  [exit 0]
 test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok
@@ -241,7 +241,7 @@ test_fail_closed (__main__.StudioPolicyChecks.test_fail_closed) ... ok
 test_gate_and_release (__main__.StudioPolicyChecks.test_gate_and_release) ... ok
 test_ports_distinct (__main__.StudioPolicyChecks.test_ports_distinct) ... ok
 test_primary_preserved (__main__.StudioPolicyChecks.test_primary_preserved) ... ok
-Ran 5 tests in 0.000s
+Ran 5 tests in 0.001s
 OK
 === Command: python specs/v060/test_engine_boundaries.py -v  [exit 0]
 test_authority (__main__.BoundaryChecks.test_authority) ... ok
@@ -259,9 +259,9 @@ test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.S
 test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
 FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
 AssertionError: 'OPENED' == 'OPENED'
-Ran 6 tests in 2.733s
+Ran 6 tests in 2.658s
 FAILED (failures=1)
-Finished UTC 2026-12-01T00:33:05Z
+Finished UTC 2026-12-01T00:51:00Z
 
 Source SHA-256:
 116a3dde8b43360a5b99d45cd63293813213137c64b13f8b415509345491b556 *lab/p01/codex_live_probe.py
@@ -335,7 +335,7 @@ e0314b6c6b3b26c3fe92ea85d21702d4c477de97e9ab4fcfcd3ebb78c0ab465c *tests/architec
 294d4b3e9df84d47bc0ab6d097fcaa937f11e789f6ba9e4929304d39f1c8bff1 *tests/architecture/test_imports.py
 2d9d7738ac5a0725a9c04c10042ab5a31dca8e08fc1cef609b296c1c8b6f2dfa *tests/mutation_check_domain.py
 7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6 *tests/unit/__init__.py
-5ada7b1002560acfb7c53160a784399f39ac1f76d12e9de6815ddc035f070cbe *tests/unit/domain_fixtures.py
+e9bddec79e5c09e5b86820b644a1553fc94b2b4e33442b341043b76b68c856ab *tests/unit/domain_fixtures.py
 553d421b1763e31f432779fa37a1bd5c4963c71bb1545697ef98ccbf68050aa3 *tests/unit/test_config.py
 cbc797bcff8432661cd9934039b44456b872868422c00880cf473080a58daa47 *tests/unit/test_dev_tools.py
 52e163da78cdd3877e3aa98648b9a4b7a2377c8a927cd60bd0b5db7e7baa512d *tests/unit/test_domain_intake.py
