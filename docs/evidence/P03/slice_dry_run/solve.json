@@ -1,0 +1,134 @@
+{
+  "started_utc": "20261201T121354Z",
+  "provider": "fake",
+  "root": "<scratchpad>/slice/dry1",
+  "contract_hash": "9ae5fb511c9e0e05f8c9d4f6a4de9055976f9088ca7f1e7a034f6158e03a7d2f",
+  "base_commit": "e62973cbb41c84b64096ac4f5037b850655101a7",
+  "oracle_sha256": "ac11d03461721be5865afa9f2e97ddd84035e0e6f82b7f1769947a478dc29cc8",
+  "acceptance_manifest": "b6bf689ca692c308a9e703e504508e115af37a497823666f016209390d5a7c82",
+  "codex_version": "codex-cli 0.147.0",
+  "run_id": "run-73f5dea5",
+  "attempt_reason": "verified",
+  "provider_status": "COMPLETED",
+  "provider_usage": "VERIFIED",
+  "provider_error": null,
+  "provider_event_types": [
+    "STARTED",
+    "STARTED",
+    "MESSAGE",
+    "COMPLETED"
+  ],
+  "candidate_sha": "c30b4787e9e9c8375548f8800d9330c450b6edd5",
+  "candidate_changes": [
+    [
+      "M",
+      "booking.py"
+    ]
+  ],
+  "verification": {
+    "id": "ver-a-1",
+    "status": "PASSED",
+    "reason": "tests.passed",
+    "counts": {
+      "expected": 9,
+      "reported": 9,
+      "passed": 9,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "other": 0
+    }
+  },
+  "gate": {
+    "approval": "apr-2e17b88e-41e9-4c15-a782-8ed09850c055",
+    "approval_kind": "DRY-RUN harness approval (not an owner approval)",
+    "gate_passed": true,
+    "gate_reason": null,
+    "gate_sequence": 6
+  },
+  "events": [
+    {
+      "seq": 1,
+      "topic": "run.started",
+      "source": "core.state",
+      "payload": {
+        "contract_hash": "9ae5fb511c9e0e05f8c9d4f6a4de9055976f9088ca7f1e7a034f6158e03a7d2f",
+        "revision": 1,
+        "status": "INITIALIZING"
+      }
+    },
+    {
+      "seq": 2,
+      "topic": "candidate.created",
+      "source": "core.capture",
+      "payload": {
+        "attempt_id": "a-1",
+        "base_commit": "e62973cbb41c84b64096ac4f5037b850655101a7",
+        "candidate_sha": "c30b4787e9e9c8375548f8800d9330c450b6edd5",
+        "changed_files": 1,
+        "tree": "ecea8ef9cb38d237621bdf1a3eeeb0a12dc412de"
+      }
+    },
+    {
+      "seq": 3,
+      "topic": "test.started",
+      "source": "core.verifier",
+      "payload": {
+        "candidate_sha": "c30b4787e9e9c8375548f8800d9330c450b6edd5",
+        "contract_hash": "9ae5fb511c9e0e05f8c9d4f6a4de9055976f9088ca7f1e7a034f6158e03a7d2f",
+        "expected": 9,
+        "suite_hash": "b6bf689ca692c308a9e703e504508e115af37a497823666f016209390d5a7c82",
+        "verification_id": "ver-a-1"
+      }
+    },
+    {
+      "seq": 4,
+      "topic": "test.completed",
+      "source": "core.verifier",
+      "payload": {
+        "candidate_sha": "c30b4787e9e9c8375548f8800d9330c450b6edd5",
+        "collector_sha256": "de36c0ff07f6b3a3544f80319864d0367da060d9a8fefc3079ca5a94ddc3df4a",
+        "contract_hash": "9ae5fb511c9e0e05f8c9d4f6a4de9055976f9088ca7f1e7a034f6158e03a7d2f",
+        "environment_sha256": "4b79c0f4b62ceb4448922e560e5151efc3a8a8b80f10b0cb82d61010d033a495",
+        "errors": 0,
+        "exit_code": 0,
+        "expected": 9,
+        "failed": 0,
+        "other": 0,
+        "output_sha256": "6f80acbe4b66beca6ba6403145e3d8f392a6e7fd12b58c8c8758a64a9d398fc3",
+        "passed": 9,
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python_version": "3.13.5",
+        "reason": "tests.passed",
+        "report_sha256": "af47e5160d9c2e607aaecab51a59d369d0f407dbed853a344bdaaf2c27e85e39",
+        "reported": 9,
+        "skipped": 0,
+        "status": "PASSED",
+        "suite_hash": "b6bf689ca692c308a9e703e504508e115af37a497823666f016209390d5a7c82",
+        "verification_id": "ver-a-1"
+      }
+    },
+    {
+      "seq": 5,
+      "topic": "approval.granted",
+      "source": "core.state",
+      "payload": {
+        "approval_id": "apr-2e17b88e-41e9-4c15-a782-8ed09850c055",
+        "candidate_sha": "c30b4787e9e9c8375548f8800d9330c450b6edd5",
+        "expires_at": "2026-12-01T14:13:58Z",
+        "policy_hash": "ff1cc4f96f387ae6349e438b291fe0d8737f813004cb585ec4056b318ab2edd7"
+      }
+    },
+    {
+      "seq": 6,
+      "topic": "gate.passed",
+      "source": "core.governor",
+      "payload": {
+        "candidate_sha": "c30b4787e9e9c8375548f8800d9330c450b6edd5",
+        "evidence_ref": "verification:ver-a-1",
+        "policy_hash": "ff1cc4f96f387ae6349e438b291fe0d8737f813004cb585ec4056b318ab2edd7"
+      }
+    }
+  ],
+  "finished_utc": "20261201T121358Z"
+}

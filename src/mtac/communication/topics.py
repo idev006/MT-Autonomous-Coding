@@ -178,6 +178,12 @@ CORE_TOPICS = (
     Topic('gate.failed', MessageType.EVENT, 1, Role.POLICY_GOVERNOR, ('project_id', 'run_id'), True, {
         'type': 'object', 'additionalProperties': False, 'required': ['candidate_sha', 'policy_hash', 'reason'],
         'properties': {'candidate_sha': _SHA40, 'policy_hash': _HEX64, 'reason': _REF}}),
+    # trusted capture service (WP-P03-10): immutable candidate SHA, attempt ID (MT-CP §3)
+    Topic('candidate.created', MessageType.EVENT, 1, Role.TRUSTED_CAPTURE, ('project_id', 'run_id'), True, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['attempt_id', 'candidate_sha', 'base_commit', 'tree', 'changed_files'],
+        'properties': {'attempt_id': _REF, 'candidate_sha': _SHA40, 'base_commit': _SHA40, 'tree': _SHA40,
+                       'changed_files': {'type': 'integer', 'minimum': 1}}}),
     # trusted verifier (WP-P03-09): candidate/suite hash and observed result ref (MT-CP §3)
     Topic('test.started', MessageType.EVENT, 1, Role.TRUSTED_VERIFIER, ('project_id', 'run_id'), True, {
         'type': 'object', 'additionalProperties': False,

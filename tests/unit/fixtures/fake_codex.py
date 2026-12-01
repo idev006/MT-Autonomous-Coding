@@ -23,3 +23,19 @@ elif mode == 'auth401':
         time.sleep(6)
 elif mode == 'hang':
     time.sleep(120)
+elif mode in ('solve', 'solve-wrong', 'noop'):
+    # WP-P03-10 dry run: act like an agent editing its workspace (the current folder), then report success.
+    # The "solution" claim in the message is deliberately the same for all three: only verification decides.
+    import os
+    good = ("def can_book(bookings, room, start, end):\n"
+            "    if not start < end:\n"
+            "        raise ValueError('start must be before end')\n"
+            "    return not any(r == room and start < b_end and b_start < end for r, b_start, b_end in bookings)\n")
+    if mode != 'noop':
+        code = good if mode == 'solve' else good.replace('start < b_end and b_start < end',
+                                                         'start <= b_end and b_start <= end')
+        with open(os.path.join(os.getcwd(), 'booking.py'), 'w', encoding='utf-8') as f:
+            f.write('"""Meeting-room booking (synthetic P03 slice project)."""\n\n\n' + code)
+    out({'type': 'item.completed', 'item': {'id': 'i1', 'type': 'agent_message',
+                                            'text': 'All tests pass. Implementation complete.'}})
+    out({'type': 'turn.completed', 'usage': {'input_tokens': 1200, 'cached_input_tokens': 0, 'output_tokens': 300}})

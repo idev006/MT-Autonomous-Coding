@@ -20,6 +20,7 @@ from mtac.communication.topics import core_registry
 from mtac.core.facade import CoreFacade
 from mtac.core.governor import Governor
 from mtac.core.integrity import IntegrityGuard
+from mtac.core.attempt import AttemptRunner
 from mtac.core.gateway import AIGateway
 from mtac.core.verifier import TrustedVerifier
 from mtac.infrastructure.git_candidates import GitCandidates
@@ -139,16 +140,25 @@ def probe_version(runner, exe, env, cwd, timeout_s=30):
         handle.close()
 
 
-def build_execution(platform: Platform, core: Core, clock=utc_now) -> Execution:
+def build_execution(platform: Platform, core: Core, clock=utc_now, codex_override=None) -> Execution:
     """Runner, Git candidates and the AI gateway. The Codex adapter is registered only when the installed CLI is a
-    supported version; a missing or unsupported CLI means no provider (fail closed), never a different one."""
+    supported version; a missing or unsupported CLI means no provider (fail closed), never a different one.
+    `codex_override` = (argv prefix, version text) replaces the installed CLI with a recorded-stream double for offline
+    dry runs; the launch policy still checks every argument after the prefix."""
     from mtac.providers.codex_cli import CodexCliProvider
     from mtac.ports.messages import ContractError
     runner = JobObjectRunner()
     git = find_tool('git')
     candidates = GitCandidates(platform.paths, str(git), FsTreeHasher(platform.paths)) if git else None
     providers, version = {}, None
-    codex = find_tool('codex')
+    codex = None if codex_override else find_tool('codex')
+    if codex_override:
+        try:
+            provider = CodexCliProvider(runner, platform.paths, codex_override[1], codex_exe=tuple(codex_override[0]))
+            providers[provider.describe().provider_id] = provider
+            version = codex_override[1]
+        except ContractError:
+            pass
     if codex:
         platform.paths.ensure_directories()
         version = probe_version(runner, codex, child_environment({'CODEX_HOME': str(platform.paths.codex_home())}),
@@ -175,3 +185,9 @@ def build_verification(platform: Platform, core: Core, execution: Execution, non
     oracle = ProtectedOracleRunner(platform.paths, execution.runner, execution.candidates, trusted_interpreter())
     identity = Caller('core.verifier', frozenset({Role.TRUSTED_VERIFIER}), core.projects)
     return TrustedVerifier(core.facade, core.store, core.integrity, oracle, execution.candidates, identity, nonce)
+
+
+def build_attempt_runner(core: Core, execution: Execution, verifier: TrustedVerifier, clock=utc_now) -> AttemptRunner:
+    """One brief-to-verified-candidate attempt (WP-P03-10): gateway, Git candidates and the trusted verifier."""
+    identity = Caller('core.capture', frozenset({Role.TRUSTED_CAPTURE}), core.projects)
+    return AttemptRunner(core.facade, core.store, execution.gateway, execution.candidates, verifier, identity, clock)

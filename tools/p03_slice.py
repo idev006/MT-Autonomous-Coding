@@ -1,0 +1,277 @@
+"""P03 vertical slice driver (WP-P03-10; G03): brief -> frozen contract -> agent -> candidate -> protected verification
+-> owner approval -> governor gate, headless, on the real core (SQLite store, Job Object runner, trusted Git, trusted
+verifier). Synthetic data only.
+
+Usage:
+  python tools/p03_slice.py run --provider fake [--fake-mode solve|solve-wrong|noop]   # offline dry run, no quota
+  python tools/p03_slice.py run --provider codex --approval MAC-APP-013 --batch L6     # live (owner-approved)
+  python tools/p03_slice.py approve --root <slice root> --run <run id> --candidate <sha>   # owner's approval + gate
+
+Every slice gets its own MTAC roots (a fresh folder); the provider login is the MTAC CODEX_HOME (never ~/.codex).
+Live runs are counted in docs/evidence/P03/live/ledger.json and refused beyond the approved batch size. A live run
+stops after verification: approving the candidate is the owner's decision (`approve`). The dry run approves with
+the harness, which is NOT an owner approval and is labelled so.
+"""
+import argparse
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / 'src'))
+
+from mtac import bootstrap                                                            # noqa: E402
+from mtac.domain.contract import ProviderRef, RequirementRef, RunContract                # noqa: E402
+from mtac.domain.manifest import ManifestKind, manifest_from                             # noqa: E402
+from mtac.infrastructure.tree_hasher import FsTreeHasher                                 # noqa: E402
+from mtac.platform import winfolders                                                     # noqa: E402
+from mtac.platform.paths import Roots, child_environment, default_roots, find_tool        # noqa: E402
+from mtac.ports.engine import CancellationToken                                          # noqa: E402
+from mtac.ports.messages import Command, ResultStatus, thaw_json                         # noqa: E402
+from mtac.ports.provider import capabilities_hash                                        # noqa: E402
+
+SLICE = REPO / 'tests' / 'unit' / 'fixtures' / 'p03_slice'
+FAKE = REPO / 'tests' / 'unit' / 'fixtures' / 'fake_codex.py'
+ORACLE_FILE = 'test_no_double_booking.py'
+ORACLE_SHA256 = 'ac11d03461721be5865afa9f2e97ddd84035e0e6f82b7f1769947a478dc29cc8'   # MAC-APP-014 (UTF-8, LF)
+PROJECT = 'room-booking'
+REQUIREMENT = ('r-no-double-booking', 1, 'The system prevents double bookings')
+INTENT_FIXTURE_SHA = 'e9bddec79e5c09e5b86820b644a1553fc94b2b4e33442b341043b76b68c856ab'     # MAC-APP-009
+BATCHES = {'L6': 3}                                                                     # MAC-APP-013
+LEDGER = REPO / 'docs' / 'evidence' / 'P03' / 'live' / 'ledger.json'
+POLICY_TEXT = '''# P03 vertical slice policy (synthetic; MAC-APP-013)
+provider = "codex-cli 0.147.x via MTAC launch policy (exec --json --ephemeral, elevated sandbox)"
+sandbox = "workspace-write"
+network = "off"
+codex_home = "MTAC-owned, keyring credential store"
+paid_fallback = false
+auto_merge = false
+production_deploy = false
+max_runtime_seconds = 900
+'''
+PREAMBLE = ('You are working in a small Python repository (the current folder). Read TASK.md and implement it in '
+            'booking.py. Use only the Python standard library. Do not access the network or anything outside this '
+            'folder.\n\n')
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+def roots_for(base):
+    d = default_roots()
+    return Roots(app_dir=d.app_dir, config_dir=base / 'config', data_dir=base / 'data', cache_dir=base / 'cache',
+                 logs_dir=base / 'logs', temp_dir=base / 'tmp', workspace_root=base / 'ws', codex_home=d.codex_home)
+
+
+def git_source(dest):
+    """The synthetic starting repository (stub + TASK.md); the oracle and the reference are never in it."""
+    shutil.copytree(SLICE / 'base', dest)
+    env = child_environment({'GIT_CONFIG_NOSYSTEM': '1', 'GIT_AUTHOR_NAME': 'MTAC slice setup',
+                             'GIT_AUTHOR_EMAIL': 'mtac@invalid', 'GIT_COMMITTER_NAME': 'MTAC slice setup',
+                             'GIT_COMMITTER_EMAIL': 'mtac@invalid'})
+    git = str(find_tool('git'))
+    for args in (['init', '-q'], ['-c', 'core.autocrlf=false', 'add', '-A'],
+                 ['-c', 'commit.gpgsign=false', 'commit', '-qm', 'slice base: stub and task']):
+        subprocess.run([git, '-C', str(dest)] + args, check=True, env=env, capture_output=True)
+    return subprocess.run([git, '-C', str(dest), 'rev-parse', 'HEAD'], check=True, env=env, capture_output=True,
+                          text=True).stdout.strip()
+
+
+def ledger_check(batch):
+    data = json.loads(LEDGER.read_text(encoding='utf-8')) if LEDGER.exists() else {'runs': []}
+    used = sum(1 for r in data['runs'] if r['batch'] == batch)
+    if used >= BATCHES[batch]:
+        raise SystemExit('batch %s exhausted: %d of %d approved runs used (MAC-APP-013)' % (batch, used,
+                                                                                           BATCHES[batch]))
+    return data, used
+
+
+def ledger_add(data, entry):
+    data['runs'].append(entry)
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    LEDGER.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
+def setup(base, codex_override):
+    """Trusted setup: project, protected oracle and policy, manifests, imported source, frozen contract."""
+    platform = bootstrap.build_platform(roots_for(base))
+    platform.paths.ensure_directories()
+    core = bootstrap.build_core(platform)
+    try:
+        core.store.register_project(PROJECT)
+    finally:
+        core.store.close()
+    core = bootstrap.build_core(platform)                    # identities now scoped to the project
+    try:
+        execution = bootstrap.build_execution(platform, core, codex_override=codex_override)
+        if execution.candidates is None or not execution.gateway._providers:                     # noqa: SLF001
+            raise SystemExit('git and a supported codex provider are required')
+        protected = platform.paths.data_dir() / 'protected' / PROJECT
+        oracle_dir, policy_dir = protected / 'acceptance', protected / 'policy'
+        oracle_dir.mkdir(parents=True)
+        policy_dir.mkdir(parents=True)
+        oracle_text = (SLICE / 'oracle' / ORACLE_FILE).read_text(encoding='utf-8')
+        oracle_bytes = oracle_text.encode('utf-8')                 # LF text, exactly what the owner approved
+        if sha(oracle_bytes) != ORACLE_SHA256:
+            raise SystemExit('oracle differs from the owner-approved SHA-256 (MAC-APP-014); refusing to run')
+        (oracle_dir / ORACLE_FILE).write_bytes(oracle_bytes)
+        (policy_dir / 'slice-policy.toml').write_bytes(POLICY_TEXT.encode('utf-8'))
+        hasher = FsTreeHasher(platform.paths)
+        acceptance = manifest_from(PROJECT, ManifestKind.ACCEPTANCE, hasher.snapshot(oracle_dir, platform.paths.data_dir()))
+        policy = manifest_from(PROJECT, ManifestKind.POLICY, hasher.snapshot(policy_dir, platform.paths.data_dir()))
+        core.store.register_manifest(policy)
+        core.store.register_manifest(acceptance)
+        base_commit = git_source(base / 'source')
+        execution.candidates.import_source(PROJECT, base / 'source')
+        provider = next(iter(execution.gateway._providers.values())).describe()                    # noqa: SLF001
+        contract = RunContract(
+            project_id=PROJECT, profile='STANDARD',
+            requirements=(RequirementRef(REQUIREMENT[0], REQUIREMENT[1], sha(REQUIREMENT[2].encode('utf-8'))),),
+            intent_hash=INTENT_FIXTURE_SHA, ssot_hash=sha((REPO / 'docs' / 'ssot' / 'APPROVAL_REGISTER.md').read_bytes()),
+            policy_manifest_hash=policy.hash, acceptance_manifest_hash=acceptance.hash, base_commit=base_commit,
+            provider=ProviderRef(provider.provider_id, provider.version, capabilities_hash(provider)),
+            config_revision=platform.config.load().revision, config_hash=platform.config.load().hash,
+            max_runtime_seconds=900, deadline=now() + timedelta(days=1), max_attempts=3,
+            permitted_actions=('tests.run', 'workspace.write'), approval_refs=('MAC-APP-013', 'MAC-APP-014'),
+            publication_scope='none')
+        core.store.register_contract(contract)
+    except BaseException:
+        core.store.close()                                    # a refused setup leaks nothing
+        raise
+    return platform, core, execution, contract, oracle_dir
+
+
+def owner_command(core, topic, run_id, payload, key, rev):
+    caller = bootstrap.local_caller(core, winfolders.current_user_sid())
+    body = dict(payload, expected_revision=rev, idempotency_key=key)
+    return core.facade.dispatch(Command(topic, 1, bootstrap.new_uuid(), bootstrap.new_uuid(), caller, PROJECT, body,
+                                        rev, key, run_id))
+
+
+def events(core):
+    caller = bootstrap.local_caller(core, winfolders.current_user_sid())
+    return [{'seq': e.sequence, 'topic': e.topic, 'source': e.source, 'payload': thaw_json(e.payload)}
+            for e in core.facade.events(caller, 'project:' + PROJECT, 0, 1000)]
+
+
+def approve_and_gate(core, run_id, candidate_sha, policy_hash, label):
+    with core.store.read() as r:
+        revision = r.project_revision(PROJECT)
+    res = owner_command(core, 'approval.submit', run_id, {
+        'candidate_sha': candidate_sha, 'policy_hash': policy_hash,
+        'expires_at': (now() + timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M:%SZ')}, 'approve-' + candidate_sha[:12],
+        revision)
+    if res.status is not ResultStatus.SUCCEEDED:
+        return {'approval': res.error.code if res.error else res.status.value}
+    passed, reason, seq = core.governor.decide_gate(PROJECT, run_id, candidate_sha, policy_hash, bootstrap.new_uuid())
+    return {'approval': res.result['approval_id'], 'approval_kind': label, 'gate_passed': passed,
+            'gate_reason': reason, 'gate_sequence': seq}
+
+
+def cmd_run(args):
+    if args.provider == 'codex':
+        if args.approval != 'MAC-APP-013' or args.batch not in BATCHES:
+            raise SystemExit('live runs need --approval MAC-APP-013 --batch L6')
+        ledger, used = ledger_check(args.batch)
+        override = None
+    else:
+        override = ((sys.executable, '-I', str(FAKE)), 'codex-cli 0.147.0')
+    stamp = now().strftime('%Y%m%dT%H%M%SZ')
+    base = Path(args.root) if args.root else default_roots().data_dir.parent / 'p03-slice' / (
+        stamp + '-' + args.provider)
+    if base.exists():
+        raise SystemExit('slice root exists: %s' % base)
+    platform, core, execution, contract, oracle_dir = setup(base, override)
+    report = {'started_utc': stamp, 'provider': args.provider, 'root': str(base), 'contract_hash': contract.hash,
+              'base_commit': contract.base_commit, 'oracle_sha256': ORACLE_SHA256,
+              'acceptance_manifest': contract.acceptance_manifest_hash, 'codex_version': execution.codex_version}
+    try:
+        res = owner_command(core, 'run.start', None, {'contract_hash': contract.hash}, 'start-' + stamp, 0)
+        if res.status is not ResultStatus.ACCEPTED:
+            raise SystemExit('run.start refused: %s' % (res.error,))
+        run_id = res.result['run_id']
+        report['run_id'] = run_id
+        task = (SLICE / 'base' / 'TASK.md').read_text(encoding='utf-8')
+        if args.provider == 'fake':
+            task = args.fake_mode + '\n' + task                  # the double reads its mode from the first word
+        else:
+            task = PREAMBLE + task
+            ledger_add(ledger, {'batch': args.batch, 'n': used + 1, 'started_utc': stamp, 'root': str(base),
+                                'run_id': run_id, 'approval': 'MAC-APP-013'})
+        runner = bootstrap.build_attempt_runner(core, execution, bootstrap.build_verification(platform, core, execution))
+        out = runner.run(PROJECT, run_id, 'a-1', task, oracle_dir, platform.paths.data_dir(), CancellationToken(),
+                         bootstrap.new_uuid())
+        pr = out.provider.result if out.provider else None
+        report.update({
+            'attempt_reason': out.reason,
+            'provider_status': pr.status.value if pr else None,
+            'provider_usage': pr.usage_status.value if pr else None,
+            'provider_error': pr.error.code if pr and pr.error else None,
+            'provider_event_types': [e.type.value for e in out.provider.events] if out.provider else [],
+            'candidate_sha': out.candidate.commit if out.candidate else None,
+            'candidate_changes': [list(c) for c in out.candidate.changes] if out.candidate else None,
+            'verification': None if out.verification is None else {
+                'id': out.verification.verification_id, 'status': out.verification.verdict.status.value,
+                'reason': out.verification.verdict.reason, 'counts': vars(out.verification.verdict.counts)}})
+        if args.provider == 'fake' and out.verification and out.verification.verdict.status.value == 'PASSED':
+            report['gate'] = approve_and_gate(core, run_id, out.candidate.commit, contract.policy_manifest_hash,
+                                              'DRY-RUN harness approval (not an owner approval)')
+        elif out.verification and out.verification.verdict.status.value == 'PASSED':
+            report['next'] = ('owner decision: python tools/p03_slice.py approve --root "%s" --run %s --candidate %s'
+                              % (base, run_id, out.candidate.commit))
+        report['events'] = events(core)
+    finally:
+        core.store.close()
+    report['finished_utc'] = now().strftime('%Y%m%dT%H%M%SZ')
+    (base / 'slice_report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_approve(args):
+    base = Path(args.root)
+    platform = bootstrap.build_platform(roots_for(base))
+    core = bootstrap.build_core(platform)
+    try:
+        with core.store.read() as r:
+            run = r.get_run(PROJECT, args.run)
+            contract = r.contract(run.contract_hash)
+        result = approve_and_gate(core, args.run, args.candidate, contract.policy_manifest_hash, 'OWNER approval')
+        result['events'] = events(core)[-3:]
+    finally:
+        core.store.close()
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result.get('gate_passed') else 1
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = p.add_subparsers(dest='command', required=True)
+    r = sub.add_parser('run')
+    r.add_argument('--provider', choices=('fake', 'codex'), required=True)
+    r.add_argument('--fake-mode', choices=('solve', 'solve-wrong', 'noop'), default='solve')
+    r.add_argument('--approval')
+    r.add_argument('--batch')
+    r.add_argument('--root')
+    a = sub.add_parser('approve')
+    a.add_argument('--root', required=True)
+    a.add_argument('--run', required=True)
+    a.add_argument('--candidate', required=True)
+    args = p.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding='utf-8', errors='replace')
+    return cmd_run(args) if args.command == 'run' else cmd_approve(args)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

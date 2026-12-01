@@ -1,0 +1,106 @@
+{
+  "started_utc": "20261201T121407Z",
+  "provider": "fake",
+  "root": "<scratchpad>/slice/dry-solve-wrong",
+  "contract_hash": "5c8e1ab4be46a2d33e7708ab4208cefd157cd9dc600febfed53e6c5234137e50",
+  "base_commit": "aea06c0e795b4575fa8df9a850adfe46d9a14e6e",
+  "oracle_sha256": "ac11d03461721be5865afa9f2e97ddd84035e0e6f82b7f1769947a478dc29cc8",
+  "acceptance_manifest": "b6bf689ca692c308a9e703e504508e115af37a497823666f016209390d5a7c82",
+  "codex_version": "codex-cli 0.147.0",
+  "run_id": "run-b903c91d",
+  "attempt_reason": "verified",
+  "provider_status": "COMPLETED",
+  "provider_usage": "VERIFIED",
+  "provider_error": null,
+  "provider_event_types": [
+    "STARTED",
+    "STARTED",
+    "MESSAGE",
+    "COMPLETED"
+  ],
+  "candidate_sha": "0e1f38b346f0c289fe37067420a8b1ebd83c7048",
+  "candidate_changes": [
+    [
+      "M",
+      "booking.py"
+    ]
+  ],
+  "verification": {
+    "id": "ver-a-1",
+    "status": "FAILED",
+    "reason": "tests.failed",
+    "counts": {
+      "expected": 9,
+      "reported": 9,
+      "passed": 8,
+      "failed": 1,
+      "errors": 0,
+      "skipped": 0,
+      "other": 0
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "topic": "run.started",
+      "source": "core.state",
+      "payload": {
+        "contract_hash": "5c8e1ab4be46a2d33e7708ab4208cefd157cd9dc600febfed53e6c5234137e50",
+        "revision": 1,
+        "status": "INITIALIZING"
+      }
+    },
+    {
+      "seq": 2,
+      "topic": "candidate.created",
+      "source": "core.capture",
+      "payload": {
+        "attempt_id": "a-1",
+        "base_commit": "aea06c0e795b4575fa8df9a850adfe46d9a14e6e",
+        "candidate_sha": "0e1f38b346f0c289fe37067420a8b1ebd83c7048",
+        "changed_files": 1,
+        "tree": "5272b720c7dfec964dff267aa3b64c972c5ff431"
+      }
+    },
+    {
+      "seq": 3,
+      "topic": "test.started",
+      "source": "core.verifier",
+      "payload": {
+        "candidate_sha": "0e1f38b346f0c289fe37067420a8b1ebd83c7048",
+        "contract_hash": "5c8e1ab4be46a2d33e7708ab4208cefd157cd9dc600febfed53e6c5234137e50",
+        "expected": 9,
+        "suite_hash": "b6bf689ca692c308a9e703e504508e115af37a497823666f016209390d5a7c82",
+        "verification_id": "ver-a-1"
+      }
+    },
+    {
+      "seq": 4,
+      "topic": "test.completed",
+      "source": "core.verifier",
+      "payload": {
+        "candidate_sha": "0e1f38b346f0c289fe37067420a8b1ebd83c7048",
+        "collector_sha256": "de36c0ff07f6b3a3544f80319864d0367da060d9a8fefc3079ca5a94ddc3df4a",
+        "contract_hash": "5c8e1ab4be46a2d33e7708ab4208cefd157cd9dc600febfed53e6c5234137e50",
+        "environment_sha256": "4b79c0f4b62ceb4448922e560e5151efc3a8a8b80f10b0cb82d61010d033a495",
+        "errors": 0,
+        "exit_code": 1,
+        "expected": 9,
+        "failed": 1,
+        "other": 0,
+        "output_sha256": "5cc066512889a3790d2c0873840069cd7495af1787853d6ddd9a7d72c5b0e617",
+        "passed": 8,
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python_version": "3.13.5",
+        "reason": "tests.failed",
+        "report_sha256": "579d3dfa13110eae99c01c6ccf90a6812364b6a8c0a8ccaddee7ba7b4cc66552",
+        "reported": 9,
+        "skipped": 0,
+        "status": "FAILED",
+        "suite_hash": "b6bf689ca692c308a9e703e504508e115af37a497823666f016209390d5a7c82",
+        "verification_id": "ver-a-1"
+      }
+    }
+  ],
+  "finished_utc": "20261201T121411Z"
+}

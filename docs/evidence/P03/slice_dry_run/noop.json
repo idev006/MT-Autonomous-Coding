@@ -1,0 +1,37 @@
+{
+  "started_utc": "20261201T121413Z",
+  "provider": "fake",
+  "root": "<scratchpad>/slice/dry-noop",
+  "contract_hash": "2b0669814d7feb5c54e79ddb7e05df58e6cd283f1135cb6aa40e71d224556344",
+  "base_commit": "1d033907bbd559e3efe3e702621a6a5f77577ba1",
+  "oracle_sha256": "ac11d03461721be5865afa9f2e97ddd84035e0e6f82b7f1769947a478dc29cc8",
+  "acceptance_manifest": "b6bf689ca692c308a9e703e504508e115af37a497823666f016209390d5a7c82",
+  "codex_version": "codex-cli 0.147.0",
+  "run_id": "run-502fde09",
+  "attempt_reason": "candidate.empty",
+  "provider_status": "COMPLETED",
+  "provider_usage": "VERIFIED",
+  "provider_error": null,
+  "provider_event_types": [
+    "STARTED",
+    "STARTED",
+    "MESSAGE",
+    "COMPLETED"
+  ],
+  "candidate_sha": null,
+  "candidate_changes": null,
+  "verification": null,
+  "events": [
+    {
+      "seq": 1,
+      "topic": "run.started",
+      "source": "core.state",
+      "payload": {
+        "contract_hash": "2b0669814d7feb5c54e79ddb7e05df58e6cd283f1135cb6aa40e71d224556344",
+        "revision": 1,
+        "status": "INITIALIZING"
+      }
+    }
+  ],
+  "finished_utc": "20261201T121415Z"
+}
