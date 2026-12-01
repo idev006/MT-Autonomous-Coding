@@ -1,0 +1,63 @@
+WP-P03-09 mutation check (scratch copies of src/tests/specs; tests: tests.unit.test_verification tests.unit.test_core; python -W error::ResourceWarning)
+
+== Run 1
+KILLED   verification.py "if control != ctrl or results.get(ctrl) != 'failed':"
+KILLED   verification.py 'if type(exit_code) is not int or (exit_code == 0) != collector_ok:'
+KILLED   verification.py 'if set(observed) != expected:'
+KILLED   verification.py 'if counts.skipped:'
+KILLED   verification.py "if item['id'] in results:"
+KILLED   verification.py "if not doc['complete']:"
+KILLED   verification.py 'if cancelled:'
+KILLED   verification.py "if any('/'.join(parts[:i]) + '/__init__.py' not in sources for i in rang"
+KILLED   verification.py "elif not (isinstance(base, ast.Name) and base.id == 'object'):"
+KILLED   verification.py 'if loader:'
+SURVIVED oracle_collector.py 'sys.path.append(candidate)'
+KILLED   oracle_collector.py 'suite.addTest(control_case(nonce))'
+KILLED   oracle_collector.py 'for tid in planned:'
+KILLED   oracle_runner.py "exit_code = handle.wait(self._poll if item is not None and item[0] == 'e"
+KILLED   oracle_runner.py 'if self._hash_collector() != self.collector_sha256:'
+KILLED   oracle_runner.py 'if root.exists():'
+SURVIVED oracle_runner.py 'if staged.report_path.exists():'
+KILLED   verifier.py 'if manifest.hash != contract.acceptance_manifest_hash:'
+KILLED   verifier.py 'if candidate.base_commit != contract.base_commit:'
+KILLED   verifier.py 'if not self._vcs.verify(candidate):'
+KILLED   verifier.py 'if not compare(manifest, copied).ok:'
+KILLED   verifier.py 'if not after.ok:'
+KILLED   verifier.py 'if not self._vcs.verify(candidate):'
+KILLED   governor.py "if last['status'] != 'PASSED':"
+KILLED   governor.py 'last = mine[-1]'
+KILLED   governor.py "mine = [p for p in completed if p['candidate_sha'] == candidate_sha]"
+KILLED   governor.py 'reason = verification_reason('
+KILLED   topics.py "Topic('test.completed', MessageType.EVENT, 1, Role.TRUSTED_VERIFIER,"
+26/28 killed
+
+== Run 2 (after 2 gap tests: sys.path order checked directly; report planted before the run)
+KILLED   verification.py "if control != ctrl or results.get(ctrl) != 'failed':"
+KILLED   verification.py 'if type(exit_code) is not int or (exit_code == 0) != collector_ok:'
+KILLED   verification.py 'if set(observed) != expected:'
+KILLED   verification.py 'if counts.skipped:'
+KILLED   verification.py "if item['id'] in results:"
+KILLED   verification.py "if not doc['complete']:"
+KILLED   verification.py 'if cancelled:'
+KILLED   verification.py "if any('/'.join(parts[:i]) + '/__init__.py' not in sources for i in rang"
+KILLED   verification.py "elif not (isinstance(base, ast.Name) and base.id == 'object'):"
+KILLED   verification.py 'if loader:'
+KILLED   oracle_collector.py 'sys.path.append(candidate)'
+KILLED   oracle_collector.py 'suite.addTest(control_case(nonce))'
+KILLED   oracle_collector.py 'for tid in planned:'
+KILLED   oracle_runner.py "exit_code = handle.wait(self._poll if item is not None and item[0] == 'e"
+KILLED   oracle_runner.py 'if self._hash_collector() != self.collector_sha256:'
+KILLED   oracle_runner.py 'if root.exists():'
+KILLED   oracle_runner.py 'if staged.report_path.exists():'
+KILLED   verifier.py 'if manifest.hash != contract.acceptance_manifest_hash:'
+KILLED   verifier.py 'if candidate.base_commit != contract.base_commit:'
+KILLED   verifier.py 'if not self._vcs.verify(candidate):'
+KILLED   verifier.py 'if not compare(manifest, copied).ok:'
+KILLED   verifier.py 'if not after.ok:'
+KILLED   verifier.py 'if not self._vcs.verify(candidate):'
+KILLED   governor.py "if last['status'] != 'PASSED':"
+KILLED   governor.py 'last = mine[-1]'
+KILLED   governor.py "mine = [p for p in completed if p['candidate_sha'] == candidate_sha]"
+KILLED   governor.py 'reason = verification_reason('
+KILLED   topics.py "Topic('test.completed', MessageType.EVENT, 1, Role.TRUSTED_VERIFIER,"
+28/28 killed

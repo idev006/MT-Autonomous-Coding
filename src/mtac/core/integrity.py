@@ -6,7 +6,8 @@ extra file, or a tree that cannot be read safely, is a violation: the guard publ
 stop the affected work (no run start, no verification, no gate). Findings never contain file contents.
 
 Detection is the second line: the first is OS isolation (ADR-007), which keeps policy and oracle files outside the
-candidate's write reach (placement in WP-P03-09).
+candidate's write reach. WP-P03-09 places the protected suite and every verification area under the trusted data
+directory (never the workspace root), and the TrustedVerifier calls this guard before and after each run.
 """
 from mtac.domain.manifest import Findings, compare
 from mtac.ports.messages import ContractError, Role

@@ -11,6 +11,7 @@ PathManager is not a sandbox: OS isolation of untrusted processes is ADR-007's j
 import os
 import re
 import shutil
+import sys
 from contextlib import contextmanager
 from dataclasses import dataclass
 from importlib import resources
@@ -78,6 +79,11 @@ def find_tool(name):
         raise PathError('invalid_tool_name', name)
     found = shutil.which(name)
     return Path(found) if found else None
+
+
+def trusted_interpreter():
+    """The interpreter running MTAC itself: the trusted interpreter for the protected collector (WP-P03-09)."""
+    return Path(sys.executable)
 
 
 def child_environment(overrides=None, allow=CHILD_ENV_ALLOW):
@@ -176,6 +182,11 @@ class PathManager:
 
     def evidence_dir(self, run_id):
         return self._roots.data_dir / 'evidence' / self._id(run_id, 'run_id')
+
+    def verification_dir(self, project_id, verification_id):
+        """Trusted verification area (WP-P03-09): candidate export + oracle copy + report, outside the
+        workspace root, so the agent's sandbox (write-confined to its workspace, ADR-007) cannot reach it."""
+        return self._roots.data_dir / 'verification' / self._id(project_id, 'project_id') /             self._id(verification_id, 'verification_id')
 
     @staticmethod
     def _id(value, kind):

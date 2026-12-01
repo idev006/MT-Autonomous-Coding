@@ -16,7 +16,8 @@ COMMUNICATION_EXTRA = {'math', 'struct'}
 CORE = DOMAIN.parent / 'core'
 CORE_EXTRA = {'threading'}
 ALLOWED = {'dataclasses', 'enum', 'hashlib', 'json', 're', 'typing', 'datetime', 'types', 'collections',
-           'functools', 'unicodedata', '__future__'}
+           'functools', 'unicodedata', '__future__',
+           'ast'}   # WP-P03-09: parse (never import or run) protected test sources to derive the expected set
 FORBIDDEN_CALLS = {'now', 'utcnow', 'today', 'time', 'open', 'monotonic', 'perf_counter', 'getenv', 'urandom'}
 
 

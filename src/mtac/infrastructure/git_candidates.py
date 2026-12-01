@@ -132,6 +132,24 @@ class GitCandidates:
         return Candidate(workspace.project_id, run_id, workspace.attempt_id, workspace.base_commit, commit, tree,
                          ref, changes)
 
+    def export(self, candidate, dest):
+        """Check out exactly the candidate commit, from the trusted repository, into an empty trusted folder
+        (used by protected verification: tests run on the captured candidate, never on the agent's workspace)."""
+        if not self.verify(candidate):
+            raise ContractError('candidate_unverified', candidate.ref)
+        dest = self._paths.validate_path(dest, self._paths.data_dir())
+        if dest.exists() and any(dest.iterdir()):
+            raise ContractError('export_not_empty', 'dest')
+        dest.mkdir(parents=True, exist_ok=True)
+        index = self._index(candidate.project_id, 'export-' + dest.name)
+        index.parent.mkdir(parents=True, exist_ok=True)
+        bare = self._bare(candidate.project_id)
+        try:
+            self._git(['read-tree', candidate.commit], git_dir=bare, work_tree=dest, index=index)
+            self._git(['checkout-index', '--all', '--force'], git_dir=bare, work_tree=dest, index=index)
+        finally:
+            index.unlink(missing_ok=True)
+
     def verify(self, candidate):
         """The ref still names exactly this commit, with exactly this tree and parent."""
         bare = self._bare(candidate.project_id)

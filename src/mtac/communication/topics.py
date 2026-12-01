@@ -178,6 +178,26 @@ CORE_TOPICS = (
     Topic('gate.failed', MessageType.EVENT, 1, Role.POLICY_GOVERNOR, ('project_id', 'run_id'), True, {
         'type': 'object', 'additionalProperties': False, 'required': ['candidate_sha', 'policy_hash', 'reason'],
         'properties': {'candidate_sha': _SHA40, 'policy_hash': _HEX64, 'reason': _REF}}),
+    # trusted verifier (WP-P03-09): candidate/suite hash and observed result ref (MT-CP §3)
+    Topic('test.started', MessageType.EVENT, 1, Role.TRUSTED_VERIFIER, ('project_id', 'run_id'), True, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['verification_id', 'candidate_sha', 'suite_hash', 'contract_hash', 'expected'],
+        'properties': {'verification_id': _REF, 'candidate_sha': _SHA40, 'suite_hash': _HEX64,
+                       'contract_hash': _HEX64, 'expected': _REV}}),
+    Topic('test.completed', MessageType.EVENT, 1, Role.TRUSTED_VERIFIER, ('project_id', 'run_id'), True, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['verification_id', 'candidate_sha', 'suite_hash', 'contract_hash', 'status', 'reason',
+                     'exit_code', 'expected', 'reported', 'passed', 'failed', 'errors', 'skipped', 'other',
+                     'report_sha256', 'output_sha256', 'collector_sha256'],
+        'properties': {'verification_id': _REF, 'candidate_sha': _SHA40, 'suite_hash': _HEX64,
+                       'contract_hash': _HEX64,
+                       'status': {'enum': ['PASSED', 'FAILED', 'INVALID', 'TIMEOUT', 'CANCELLED']},
+                       'reason': _REF, 'exit_code': {'type': ['integer', 'null']},
+                       'expected': _REV, 'reported': _REV, 'passed': _REV, 'failed': _REV, 'errors': _REV,
+                       'skipped': _REV, 'other': _REV, 'report_sha256': {'type': ['string', 'null'],
+                                                                         'pattern': '^[0-9a-f]{64}$'},
+                       'output_sha256': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'},
+                       'collector_sha256': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'}}}),
 )
 
 

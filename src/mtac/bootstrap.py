@@ -7,9 +7,10 @@ Everything returned is immutable; callers receive the managers by injection, nev
 
 `build_core` (WP-P03-04) wires the trusted core on top: the SQLite store at PathManager.database_path(), the topic
 registry, CoreFacade, the Governor and the IntegrityGuard (filesystem tree hasher through PathManager), with the
-real clock and UUID source; run.start checks the frozen contract against the configuration as it is now. Trusted core identities are scoped to
+real clock and UUID source (`build_verification` adds the trusted verifier, WP-P03-09); run.start checks the frozen contract against the configuration as it is now. Trusted core identities are scoped to
 the projects registered in the store when the core is built.
 """
+import secrets
 import uuid
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
@@ -20,13 +21,16 @@ from mtac.core.facade import CoreFacade
 from mtac.core.governor import Governor
 from mtac.core.integrity import IntegrityGuard
 from mtac.core.gateway import AIGateway
+from mtac.core.verifier import TrustedVerifier
 from mtac.infrastructure.git_candidates import GitCandidates
 from mtac.infrastructure.job_runner import JobObjectRunner
+from mtac.infrastructure.oracle_runner import ProtectedOracleRunner
 from mtac.infrastructure.sqlite_store import SQLiteStore
 from mtac.infrastructure.tree_hasher import FsTreeHasher
 from mtac.platform import winfolders
 from mtac.platform.config import ConfigManager, Snapshot
-from mtac.platform.paths import PathManager, Roots, child_environment, default_roots, find_tool
+from mtac.platform.paths import (PathManager, Roots, child_environment, default_roots, find_tool,
+                                 trusted_interpreter)
 from mtac.ports.messages import Caller, Role
 
 
@@ -156,3 +160,18 @@ def build_execution(platform: Platform, core: Core, clock=utc_now) -> Execution:
             pass                                        # unsupported version: registered nowhere
     gateway_id = Caller('core.gateway', frozenset({Role.GATEWAY}), core.projects)
     return Execution(runner, candidates, AIGateway(providers, core.facade, gateway_id, clock), version)
+
+
+def new_nonce():
+    return secrets.token_hex(16)
+
+
+def build_verification(platform: Platform, core: Core, execution: Execution, nonce=new_nonce) -> TrustedVerifier:
+    """Protected verification (WP-P03-09): the trusted verifier over the oracle runner. The collector runs on the
+    interpreter that runs MTAC itself. Git is mandatory: without it there is no candidate to verify (fail closed)."""
+    from mtac.ports.messages import ContractError
+    if execution.candidates is None:
+        raise ContractError('git_required', 'git')
+    oracle = ProtectedOracleRunner(platform.paths, execution.runner, execution.candidates, trusted_interpreter())
+    identity = Caller('core.verifier', frozenset({Role.TRUSTED_VERIFIER}), core.projects)
+    return TrustedVerifier(core.facade, core.store, core.integrity, oracle, execution.candidates, identity, nonce)

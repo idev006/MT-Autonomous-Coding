@@ -34,6 +34,15 @@ OUTSIDER = Caller('owner-other', frozenset({Role.OPERATOR, Role.SCOPED_READER}),
 AGENT = Caller('dev-agent', frozenset({Role.AGENT}), frozenset({'demo'}))
 STATE = Caller('core.state', frozenset({Role.STATE_MANAGER}), frozenset({'demo'}))
 GOVERNOR = Caller('core.governor', frozenset({Role.POLICY_GOVERNOR}), frozenset({'demo'}))
+VERIFIER = Caller('core.verifier', frozenset({Role.TRUSTED_VERIFIER}), frozenset({'demo'}))
+
+
+def completed(sha, status='PASSED', vid='ver-1', contract=H, suite=None):
+    """A test.completed payload as the trusted verifier publishes it (WP-P03-09)."""
+    return {'verification_id': vid, 'candidate_sha': sha, 'suite_hash': suite or cf.acceptance_manifest('demo').hash,
+            'contract_hash': contract, 'status': status, 'reason': 'tests.passed' if status == 'PASSED' else 'x',
+            'exit_code': 0, 'expected': 1, 'reported': 1, 'passed': 1, 'failed': 0, 'errors': 0, 'skipped': 0,
+            'other': 0, 'report_sha256': 'c' * 64, 'output_sha256': 'd' * 64, 'collector_sha256': 'e' * 64}
 
 
 class Clock:
@@ -79,6 +88,9 @@ class Rig:
 
     def snapshot(self):
         return self._snapshot(self.store)
+
+    def verified(self, run_id, sha=SHA_A, status='PASSED', caller=VERIFIER, **kw):
+        return self.core.publish(caller, 'test.completed', 'demo', run_id, completed(sha, status, **kw), self.ids())
 
     def approve(self, run_id, sha=SHA_A, policy=P1, hours=1, rev=1, key='apr-1', caller=OWNER):
         exp = (self.clock.now + timedelta(hours=hours)).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -244,13 +256,44 @@ class ApprovalBindingTests(RigFactory, unittest.TestCase):                      
         self.assertEqual(res.status, ResultStatus.SUCCEEDED)
 
     def gate(self, sha=SHA_A, policy=P1, run_id=None):
-        return self.r.governor.decide_gate('demo', run_id or self.run_id, sha, policy, 'ev:1', self.r.ids())
+        return self.r.governor.decide_gate('demo', run_id or self.run_id, sha, policy, self.r.ids())
 
     def test_exact_approval_passes(self):
+        self.r.verified(self.run_id)
         passed, reason, seq = self.gate()
         self.assertEqual((passed, reason), (True, None))
         ev = self.r.core.events(OWNER, 'project:demo', seq - 1, 1)[0]
         self.assertEqual((ev.topic, ev.source), ('gate.passed', 'core.governor'))
+        self.assertEqual(thaw_json(ev.payload)['evidence_ref'], 'verification:ver-1')   # named by the governor
+
+    def test_gate_needs_passed_verification_of_this_exact_candidate(self):          # QA-01
+        self.assertEqual(self.gate()[:2], (False, 'verification.missing'))          # approval alone is not enough
+        self.r.verified(self.run_id, sha=SHA_B)                                     # another candidate's PASS
+        self.assertEqual(self.gate()[1], 'verification.missing')
+        self.r.verified(self.run_id, status='FAILED', vid='ver-2')
+        self.assertEqual(self.gate()[1], 'verification.not_passed')
+        self.r.verified(self.run_id, vid='ver-3')
+        self.assertEqual(self.gate()[:2], (True, None))
+        self.r.verified(self.run_id, status='INVALID', vid='ver-4')                 # a later bad result wins
+        self.assertEqual(self.gate()[1], 'verification.not_passed')
+
+    def test_stale_verification_is_refused(self):
+        self.r.verified(self.run_id, suite='9' * 64)                                # another suite version
+        self.assertEqual(self.gate()[1], 'verification.stale')
+        self.r.verified(self.run_id, contract=H2, vid='ver-2')                      # another contract
+        self.assertEqual(self.gate()[1], 'verification.stale')
+        self.r.verified(self.run_id, vid='ver-3')
+        self.assertEqual(self.gate()[1], None)
+        from mtac.domain.manifest import ManifestKind, Manifest
+        self.r.store.register_manifest(Manifest('demo', ManifestKind.ACCEPTANCE, (('tests/x.py', 'a' * 64),)))
+        self.assertEqual(self.gate()[1], 'verification.stale')                      # suite replaced since
+
+    def test_only_the_trusted_verifier_may_publish_results(self):
+        for caller in (AGENT, OWNER, GOVERNOR, STATE):
+            with self.assertRaises(ContractError) as cm:
+                self.r.verified(self.run_id, caller=caller)
+            self.assertEqual(cm.exception.reason, 'auth_denied')
+        self.assertEqual(self.gate()[1], 'verification.missing')
 
     def test_post_qa_mutation_invalidates(self):                            # ADV-16
         self.assertEqual(self.gate(sha=SHA_B)[:2], (False, 'approval.candidate_mismatch'))

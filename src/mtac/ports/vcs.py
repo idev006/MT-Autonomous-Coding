@@ -60,3 +60,6 @@ class VcsPort(Protocol):
     def capture(self, workspace, run_id, when) -> Candidate: ...
 
     def verify(self, candidate) -> bool: ...
+
+    def export(self, candidate, dest) -> None:
+        """Write exactly the candidate commit's files into the empty folder `dest` (no Git metadata)."""
