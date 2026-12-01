@@ -39,7 +39,7 @@
   - An agent can neither publish nor forge that event.
 - **Composition root:** `build_core` wires the IntegrityGuard and the live config hash. The composition-root rule now also covers `IntegrityGuard` and `FsTreeHasher`.
 
-## Tests (`tests/unit/test_contract_integrity.py`, 25 tests)
+## Tests (`tests/unit/test_contract_integrity.py`, 20 tests, including the 3 preflight tests re-run on SQLite)
 - **Contract:**
   - the canonical hash is order-insensitive and round-trips;
   - an unknown hash scheme or a malformed stored form is refused;
