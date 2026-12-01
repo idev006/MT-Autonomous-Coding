@@ -1,0 +1,367 @@
+"""Durable trusted state store: SQLite behind StorePort (blueprint §7; MT-CP §4; WP-P03-04).
+
+- WAL journal, synchronous=FULL, foreign keys on; every write is one `BEGIN IMMEDIATE` transaction, so state,
+  durable events and the receipt commit together or not at all (also across a process crash).
+- Single writer: one connection per store, serialized by a lock, and a single *owner process* per database,
+  enforced by an exclusive OS lock on `<db>.lock` held for the store's lifetime (blueprint §4.1 single-instance).
+- Append-only history in the database itself: triggers refuse UPDATE/DELETE on events, receipts and approvals,
+  and any change of a run's contract hash.
+- Schema is derived from specs/v060/persistence.sql (project, run, stream_head, event_journal, command_receipt),
+  extended only with what the StorePort needs: full event envelope columns for replay, receipt metadata, approved
+  frozen contracts, approvals and a meta table. A newer on-disk schema version is refused (no silent downgrade).
+"""
+import json
+import msvcrt
+import os
+import sqlite3
+import threading
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from mtac.domain.common import check_id
+from mtac.domain.run import RunRecord, RunState
+from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
+from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
+
+SCHEMA_VERSION = 1
+_HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
+SCHEMA = """
+CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
+CREATE TABLE project (
+  id TEXT PRIMARY KEY NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 0 CHECK(revision>=0),
+  state TEXT NOT NULL CHECK(state IN ('DISCOVERY','DESIGN','APPROVED','DEVELOPMENT','RELEASED'))
+) STRICT;
+CREATE TABLE approved_contract (
+  contract_hash TEXT PRIMARY KEY NOT NULL {hex_contract},
+  project_id TEXT NOT NULL REFERENCES project(id)
+) STRICT;
+CREATE TABLE run (
+  project_id TEXT NOT NULL REFERENCES project(id), id TEXT NOT NULL,
+  contract_hash TEXT NOT NULL {hex_contract},
+  revision INTEGER NOT NULL CHECK(revision>=1),
+  state TEXT NOT NULL CHECK(state IN ('INITIALIZING','RUNNING','PAUSED','RECOVERING','COMPLETED','STOPPED')),
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(project_id,id)
+) STRICT;
+CREATE TABLE stream_head (
+  project_id TEXT NOT NULL REFERENCES project(id), stream_id TEXT NOT NULL, epoch TEXT NOT NULL,
+  last_seq INTEGER NOT NULL DEFAULT 0 CHECK(last_seq>=0), PRIMARY KEY(project_id,stream_id,epoch)
+) STRICT;
+CREATE TABLE event_journal (
+  project_id TEXT NOT NULL, stream_id TEXT NOT NULL, epoch TEXT NOT NULL, seq INTEGER NOT NULL CHECK(seq>0),
+  event_id TEXT NOT NULL UNIQUE, topic TEXT NOT NULL, payload_json TEXT NOT NULL CHECK(json_valid(payload_json)),
+  schema_version INTEGER NOT NULL, source TEXT NOT NULL, correlation_id TEXT NOT NULL, causation_id TEXT,
+  occurred_at TEXT NOT NULL, run_id TEXT, task_id TEXT, attempt_id TEXT,
+  PRIMARY KEY(project_id,stream_id,epoch,seq),
+  FOREIGN KEY(project_id,stream_id,epoch) REFERENCES stream_head(project_id,stream_id,epoch)
+) STRICT;
+CREATE TABLE command_receipt (
+  project_id TEXT NOT NULL REFERENCES project(id), principal_id TEXT NOT NULL, scope_key TEXT NOT NULL,
+  idem_key TEXT NOT NULL, digest TEXT NOT NULL {hex_digest},
+  result_json TEXT NOT NULL CHECK(json_valid(result_json)),
+  receipt_id TEXT NOT NULL UNIQUE, status TEXT NOT NULL CHECK(status IN ('ACCEPTED','SUCCEEDED')),
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(project_id,principal_id,scope_key,idem_key)
+) STRICT;
+CREATE TABLE run_approval (
+  approval_id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, run_id TEXT NOT NULL,
+  contract_hash TEXT NOT NULL {hex_contract}, candidate_sha TEXT NOT NULL CHECK(length(candidate_sha)=40),
+  policy_hash TEXT NOT NULL {hex_policy}, expires_at TEXT NOT NULL, approver TEXT NOT NULL,
+  granted_at TEXT NOT NULL,
+  FOREIGN KEY(project_id,run_id) REFERENCES run(project_id,id)
+) STRICT;
+CREATE TRIGGER event_journal_append_only_u BEFORE UPDATE ON event_journal
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER event_journal_append_only_d BEFORE DELETE ON event_journal
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER command_receipt_write_once_u BEFORE UPDATE ON command_receipt
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER command_receipt_write_once_d BEFORE DELETE ON command_receipt
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER run_approval_append_only_u BEFORE UPDATE ON run_approval
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER run_approval_append_only_d BEFORE DELETE ON run_approval
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER run_contract_immutable BEFORE UPDATE OF contract_hash, project_id, id ON run
+  BEGIN SELECT RAISE(ABORT,'run_identity_immutable'); END;
+""".format(hex_contract=_HEX.format('contract_hash'), hex_digest=_HEX.format('digest'),
+           hex_policy=_HEX.format('policy_hash'))
+
+
+def _ts(dt):
+    return dt.astimezone(timezone.utc).isoformat()
+
+
+def _dt(text):
+    return datetime.fromisoformat(text)
+
+
+def _json(obj):
+    return json.dumps(thaw_json(obj), ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
+
+
+class _Work:
+    def __init__(self, conn, writable, epoch):
+        self._c, self._w, self._epoch = conn, writable, epoch
+
+    def _write(self):
+        if not self._w:
+            raise ContractError('read_only', 'store')
+
+    def _one(self, sql, args=()):
+        return self._c.execute(sql, args).fetchone()
+
+    def project_exists(self, project_id):
+        return self._one('SELECT 1 FROM project WHERE id=?', (project_id,)) is not None
+
+    def project_revision(self, project_id):
+        row = self._one('SELECT revision FROM project WHERE id=?', (project_id,))
+        if row is None:
+            raise ContractError('unknown_project', 'project_id')
+        return row[0]
+
+    def set_project_revision(self, project_id, revision):
+        self._write()
+        cur = self._c.execute('UPDATE project SET revision=? WHERE id=? AND revision=?',
+                              (revision, project_id, revision - 1))
+        if cur.rowcount != 1:
+            raise ContractError('revision_not_monotonic', 'project_id')
+
+    def contract_project(self, contract_hash):
+        row = self._one('SELECT project_id FROM approved_contract WHERE contract_hash=?', (contract_hash,))
+        return row[0] if row else None
+
+    @staticmethod
+    def _run(row):
+        return RunRecord(row[0], row[1], RunState(row[4]), row[3], row[2], _dt(row[5]))
+
+    def get_run(self, project_id, run_id):
+        row = self._one('SELECT project_id,id,contract_hash,revision,state,created_at FROM run '
+                        'WHERE project_id=? AND id=?', (project_id, run_id))
+        return self._run(row) if row else None
+
+    def put_run(self, run):
+        self._write()
+        if not isinstance(run, RunRecord):
+            raise ContractError('not_a_run', 'run')
+        old = self.get_run(run.project_id, run.run_id)
+        if old is None:
+            if run.revision != 1:
+                raise ContractError('run_write_rejected', 'run')
+            self._c.execute('INSERT INTO run(project_id,id,contract_hash,revision,state,created_at) '
+                            'VALUES (?,?,?,?,?,?)', (run.project_id, run.run_id, run.contract_hash, run.revision,
+                                                     run.state.value, _ts(run.created_at)))
+            return
+        if run.revision != old.revision + 1 or run.contract_hash != old.contract_hash:
+            raise ContractError('run_write_rejected', 'run')
+        self._c.execute('UPDATE run SET revision=?, state=? WHERE project_id=? AND id=? AND revision=?',
+                        (run.revision, run.state.value, run.project_id, run.run_id, old.revision))
+
+    def active_runs(self):
+        rows = self._c.execute("SELECT project_id,id,contract_hash,revision,state,created_at FROM run "
+                               "WHERE state NOT IN ('COMPLETED','STOPPED') ORDER BY project_id,id").fetchall()
+        return tuple(self._run(r) for r in rows)
+
+    def get_receipt(self, key):
+        row = self._one('SELECT digest,receipt_id,status,result_json,created_at FROM command_receipt WHERE '
+                        'project_id=? AND principal_id=? AND scope_key=? AND idem_key=?',
+                        (key.project_id, key.principal, key.scope_key, key.idempotency_key))
+        if row is None:
+            return None
+        return Receipt(key, row[0], row[1], ResultStatus(row[2]), json.loads(row[3]), _dt(row[4]))
+
+    def put_receipt(self, receipt):
+        self._write()
+        if not isinstance(receipt, Receipt):
+            raise ContractError('not_a_receipt', 'receipt')
+        k = receipt.key
+        try:
+            self._c.execute('INSERT INTO command_receipt VALUES (?,?,?,?,?,?,?,?,?)',
+                            (k.project_id, k.principal, k.scope_key, k.idempotency_key, receipt.digest,
+                             _json(receipt.result), receipt.receipt_id, receipt.status.value,
+                             _ts(receipt.created_at)))
+        except sqlite3.IntegrityError:
+            raise ContractError('receipt_exists', 'receipt') from None
+
+    def last_sequence(self, stream_id):
+        row = self._one('SELECT last_seq FROM stream_head WHERE stream_id=? AND epoch=?', (stream_id, self._epoch))
+        return row[0] if row else 0
+
+    def append_event(self, event):
+        self._write()
+        if not isinstance(event, Event) or not event.durable or event.project_id is None:
+            raise ContractError('not_a_durable_event', 'event')
+        last = self.last_sequence(event.stream_id)
+        if event.sequence != last + 1:
+            raise ContractError('sequence_gap', 'sequence')
+        if last == 0:
+            self._c.execute('INSERT INTO stream_head(project_id,stream_id,epoch,last_seq) VALUES (?,?,?,0)',
+                            (event.project_id, event.stream_id, self._epoch))
+        cur = self._c.execute('UPDATE stream_head SET last_seq=? WHERE project_id=? AND stream_id=? AND epoch=? '
+                              'AND last_seq=?', (event.sequence, event.project_id, event.stream_id, self._epoch, last))
+        if cur.rowcount != 1:
+            raise ContractError('stream_project_mismatch', 'stream_id')
+        try:
+            self._c.execute('INSERT INTO event_journal VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                            (event.project_id, event.stream_id, self._epoch, event.sequence, event.event_id,
+                             event.topic, _json(event.payload), event.schema_version, event.source,
+                             event.correlation_id, event.causation_id, _ts(event.timestamp), event.run_id,
+                             event.task_id, event.attempt_id))
+        except sqlite3.IntegrityError:
+            raise ContractError('duplicate_event', 'event_id') from None
+
+    def events_after(self, stream_id, after, limit):
+        rows = self._c.execute(
+            'SELECT topic,schema_version,event_id,source,correlation_id,causation_id,occurred_at,payload_json,'
+            'project_id,run_id,task_id,attempt_id,stream_id,seq FROM event_journal WHERE stream_id=? AND epoch=? '
+            'AND seq>? ORDER BY seq LIMIT ?', (stream_id, self._epoch, after, limit)).fetchall()
+        return tuple(Event(r[0], r[1], r[2], r[3], r[4], r[5], _dt(r[6]), json.loads(r[7]), project_id=r[8],
+                           run_id=r[9], task_id=r[10], attempt_id=r[11], stream_id=r[12], sequence=r[13])
+                     for r in rows)
+
+    def add_approval(self, approval):
+        self._write()
+        if not isinstance(approval, ApprovalRecord):
+            raise ContractError('not_an_approval', 'approval')
+        a = approval
+        try:
+            self._c.execute('INSERT INTO run_approval VALUES (?,?,?,?,?,?,?,?,?)',
+                            (a.approval_id, a.project_id, a.run_id, a.contract_hash, a.candidate_sha, a.policy_hash,
+                             _ts(a.expires_at), a.approver, _ts(a.granted_at)))
+        except sqlite3.IntegrityError:
+            raise ContractError('approval_rejected', 'approval') from None
+
+    def approvals(self, project_id, run_id):
+        rows = self._c.execute('SELECT approval_id,project_id,run_id,contract_hash,candidate_sha,policy_hash,'
+                               'expires_at,approver,granted_at FROM run_approval WHERE project_id=? AND run_id=? '
+                               'ORDER BY granted_at,approval_id', (project_id, run_id)).fetchall()
+        return tuple(ApprovalRecord(r[0], r[1], r[2], r[3], r[4], r[5], _dt(r[6]), r[7], _dt(r[8])) for r in rows)
+
+
+class SQLiteStore:
+    def __init__(self, path, busy_timeout_ms=5000):
+        path = Path(path)
+        if not path.is_absolute() or path.suffix != '.sqlite3':
+            raise ContractError('invalid_database_path', 'path')
+        self.path = path
+        self._lock = threading.RLock()
+        self._lockfile = self._acquire_owner_lock(path.with_name(path.name + '.lock'))
+        try:
+            self._conn = sqlite3.connect(str(path), isolation_level=None, timeout=busy_timeout_ms / 1000,
+                                         check_same_thread=False)
+            self._configure()
+            self._epoch = self._migrate()
+        except BaseException:
+            self._release_owner_lock()
+            raise
+
+    # --- single owner process (OS lock held for the store's lifetime) ---
+    @staticmethod
+    def _acquire_owner_lock(lock_path):
+        fd = os.open(str(lock_path), os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        except OSError:
+            os.close(fd)
+            raise ContractError('store_locked', 'path') from None
+        return fd
+
+    def _release_owner_lock(self):
+        if self._lockfile is not None:
+            try:
+                os.lseek(self._lockfile, 0, 0)
+                msvcrt.locking(self._lockfile, msvcrt.LK_UNLCK, 1)
+            finally:
+                os.close(self._lockfile)
+                self._lockfile = None
+
+    def _configure(self):
+        mode = self._conn.execute('PRAGMA journal_mode=WAL').fetchone()[0]
+        if mode.lower() != 'wal':
+            raise ContractError('wal_unavailable', 'path')
+        self._conn.execute('PRAGMA synchronous=FULL')
+        self._conn.execute('PRAGMA foreign_keys=ON')
+
+    def _migrate(self):
+        version = self._conn.execute('PRAGMA user_version').fetchone()[0]
+        if version > SCHEMA_VERSION:
+            raise ContractError('schema_too_new', 'user_version')
+        if version == 0:
+            if self._conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table'").fetchone()[0]:
+                raise ContractError('unknown_database', 'path')        # never adopt a foreign database
+            epoch = 'epoch-' + os.urandom(8).hex()
+            self._conn.execute('BEGIN IMMEDIATE')             # whole schema in one transaction
+            try:
+                for stmt in (s for s in SCHEMA.split(';\n') if s.strip()):
+                    self._conn.execute(stmt)
+                self._conn.execute("INSERT INTO store_meta VALUES ('epoch',?)", (epoch,))
+                self._conn.execute('PRAGMA user_version=%d' % SCHEMA_VERSION)
+                self._conn.execute('COMMIT')
+            except BaseException:
+                self._conn.execute('ROLLBACK')
+                raise
+            return epoch
+        return self._conn.execute("SELECT value FROM store_meta WHERE key='epoch'").fetchone()[0]
+
+    def close(self):
+        with self._lock:
+            if self._conn is not None:
+                self._conn.close()
+                self._conn = None
+            self._release_owner_lock()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    @contextmanager
+    def transaction(self):
+        with self._lock:
+            if self._conn is None:
+                raise ContractError('store_closed', 'store')
+            self._conn.execute('BEGIN IMMEDIATE')
+            try:
+                yield _Work(self._conn, True, self._epoch)
+            except BaseException:
+                self._conn.execute('ROLLBACK')
+                raise
+            self._conn.execute('COMMIT')
+
+    @contextmanager
+    def read(self):
+        with self._lock:
+            if self._conn is None:
+                raise ContractError('store_closed', 'store')
+            self._conn.execute('BEGIN')                        # one consistent snapshot for the whole read
+            try:
+                yield _Work(self._conn, False, self._epoch)
+            finally:
+                self._conn.execute('COMMIT')
+
+    # --- trusted setup (composition root / tests; not reachable through commands) ---
+    def register_project(self, project_id):
+        check_id(project_id, 'project_id')
+        with self.transaction() as tx:
+            try:
+                tx._c.execute("INSERT INTO project(id,state) VALUES (?,'DISCOVERY')", (project_id,))
+            except sqlite3.IntegrityError:
+                raise ContractError('duplicate_project', 'project_id') from None
+
+    def register_contract(self, project_id, contract_hash):
+        with self.transaction() as tx:
+            if not tx.project_exists(project_id):
+                raise ContractError('unknown_project', 'project_id')
+            tx._c.execute('INSERT OR IGNORE INTO approved_contract VALUES (?,?)', (contract_hash, project_id))
+
+    def project_ids(self):
+        with self.read() as r:
+            return tuple(row[0] for row in r._c.execute('SELECT id FROM project ORDER BY id'))
+
+    def integrity_check(self):
+        with self._lock:
+            return (self._conn.execute('PRAGMA integrity_check').fetchone()[0],
+                    self._conn.execute('PRAGMA foreign_key_check').fetchall())

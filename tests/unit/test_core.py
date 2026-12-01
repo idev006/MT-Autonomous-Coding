@@ -52,8 +52,9 @@ class Ids:
 
 
 class Rig:
-    def __init__(self):
-        self.store = MemoryStore()
+    def __init__(self, store=None, snapshot=None):
+        self.store = store or MemoryStore()
+        self._snapshot = snapshot or deep_copy_for_tests
         self.store.register_project('demo')
         self.store.register_project('other')
         self.store.register_contract('demo', H)
@@ -76,12 +77,19 @@ class Rig:
         return self.core.query(Query(topic, 1, self.ids(), self.ids(), caller, 'demo', payload, run_id))
 
     def snapshot(self):
-        return deep_copy_for_tests(self.store)
+        return self._snapshot(self.store)
 
     def approve(self, run_id, sha=SHA_A, policy=P1, hours=1, rev=1, key='apr-1', caller=OWNER):
         exp = (self.clock.now + timedelta(hours=hours)).strftime('%Y-%m-%dT%H:%M:%SZ')
         return self.core.dispatch(self.cmd('approval.submit', caller, rev=rev, key=key, run_id=run_id,
                                            candidate_sha=sha, policy_hash=policy, expires_at=exp))
+
+
+class RigFactory:
+    """Store-parametrized: subclasses (e.g. the SQLite suite) override make_rig."""
+
+    def make_rig(self):
+        return Rig()
 
 
 class MemoryStoreContract(StoreContract, unittest.TestCase):
@@ -91,9 +99,9 @@ class MemoryStoreContract(StoreContract, unittest.TestCase):
         return s
 
 
-class DispatchTests(unittest.TestCase):
+class DispatchTests(RigFactory, unittest.TestCase):
     def setUp(self):
-        self.r = Rig()
+        self.r = self.make_rig()
 
     def test_com001_lost_reply_retry_gives_one_receipt_and_one_run(self):
         first = self.r.start()
@@ -201,9 +209,9 @@ class DispatchTests(unittest.TestCase):
                 self.r.core.events(caller, stream, 0, 10)
 
 
-class GateAuthorityTests(unittest.TestCase):                                  # COM-012
+class GateAuthorityTests(RigFactory, unittest.TestCase):                                  # COM-012
     def setUp(self):
-        self.r = Rig()
+        self.r = self.make_rig()
         self.run_id = self.r.start().result['run_id']
 
     def test_agent_claiming_to_be_the_governor_is_denied(self):
@@ -227,9 +235,9 @@ class GateAuthorityTests(unittest.TestCase):                                  # 
         self.assertEqual(res.error.code, 'auth.denied')
 
 
-class ApprovalBindingTests(unittest.TestCase):                                 # SEC-12: ADV-04, ADV-16
+class ApprovalBindingTests(RigFactory, unittest.TestCase):                                 # SEC-12: ADV-04, ADV-16
     def setUp(self):
-        self.r = Rig()
+        self.r = self.make_rig()
         self.run_id = self.r.start().result['run_id']
         res = self.r.approve(self.run_id)
         self.assertEqual(res.status, ResultStatus.SUCCEEDED)
@@ -415,9 +423,9 @@ class EngineHostTests(unittest.TestCase):                                     # 
         self.assertEqual(outputs, ['first', 'second'])
 
 
-class ConcurrencyTests(unittest.TestCase):
+class ConcurrencyTests(RigFactory, unittest.TestCase):
     def test_parallel_duplicate_commands_create_one_run(self):
-        r = Rig()
+        r = self.make_rig()
         cmds = [r.cmd() for _ in range(8)]                         # same key and payload, different message ids
         results = []
         threads = [threading.Thread(target=lambda c=c: results.append(r.core.dispatch(c))) for c in cmds]

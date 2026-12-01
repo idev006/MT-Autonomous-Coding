@@ -19,7 +19,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / 'src' / 'mtac'
-MANAGERS = {'PathManager', 'ConfigManager'}
+MANAGERS = {'PathManager', 'ConfigManager', 'SQLiteStore', 'CoreFacade', 'Governor'}
 ROOT_FACTORIES = MANAGERS | {'build_platform', 'default_roots', 'known_folder'}
 COMPOSITION_ROOT = 'mtac.bootstrap'
 INNER = ('mtac.domain', 'mtac.ports', 'mtac.communication', 'mtac.core')

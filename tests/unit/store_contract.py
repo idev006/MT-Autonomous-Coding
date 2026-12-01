@@ -16,7 +16,8 @@ U = '00000000-0000-4000-8000-0000000000%02d'
 
 
 def event(seq, stream='project:demo', n=1):
-    return Event('run.started', 1, U % (seq + n * 10), 'core', U % 1, None, T0,
+    return Event('run.started', 1, U % (seq + n * 10 + (50 if stream != 'project:demo' else 0)), 'core', U % 1, None,
+                 T0,
                  {'revision': 1, 'status': 'INITIALIZING', 'contract_hash': H}, project_id='demo', run_id='run-1',
                  stream_id=stream, sequence=seq)
 
@@ -66,6 +67,11 @@ class StoreContract:
                 tx.append_event(event(1, n=2))
             tx.append_event(event(2))
             tx.append_event(event(1, stream='project:other'))       # streams are independent
+            dup = event(2, stream='project:other')
+            dup = Event(dup.topic, 1, event(1).event_id, 'core', U % 1, None, T0, dup.payload, project_id='demo',
+                        run_id='run-1', stream_id='project:other', sequence=2)
+            with self.assertRaises(ContractError):                  # event ids are globally unique
+                tx.append_event(dup)
         with self.store.read() as r:
             self.assertEqual([e.sequence for e in r.events_after('project:demo', 1, 10)], [2])
             self.assertEqual(len(r.events_after('project:demo', 0, 1)), 1)
@@ -104,7 +110,12 @@ class StoreContract:
     def test_approvals(self):
         a = ApprovalRecord('apr-1', 'demo', 'run-1', H, 'a' * 40, H, T0 + timedelta(hours=1), 'owner', T0)
         with self.store.transaction() as tx:
+            with self.assertRaises(ContractError):                  # only for an existing run
+                tx.add_approval(a)
+            tx.put_run(run())
             tx.add_approval(a)
+            with self.assertRaises(ContractError):                  # approval ids are unique
+                tx.add_approval(a)
         with self.store.read() as r:
             self.assertEqual(r.approvals('demo', 'run-1'), (a,))
             self.assertEqual(r.approvals('demo', 'run-2'), ())

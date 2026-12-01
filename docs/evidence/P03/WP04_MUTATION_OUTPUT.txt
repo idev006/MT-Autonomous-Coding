@@ -1,0 +1,23 @@
+== run 1 (16 mutations, tests.unit.test_sqlite_store)
+KILLED   "self._conn.execute('PRAGMA synchronous=FULL')"
+KILLED   "mode = self._conn.execute('PRAGMA journal_mode=WAL').fetchone()[0]"
+KILLED   "self._conn.execute('PRAGMA foreign_keys=ON')"
+SURVIVED "self._conn.execute('BEGIN IMMEDIATE')"
+KILLED   'except BaseException:'
+KILLED   'msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)'
+KILLED   'if version > SCHEMA_VERSION:'
+KILLED   'if self._conn.execute("SELECT count(*) FROM sqlite_master WHERE type=\'table\'").f'
+KILLED   'CREATE TRIGGER event_journal_append_only_d BEFORE DELETE ON event_journal'
+KILLED   'CREATE TRIGGER run_contract_immutable BEFORE UPDATE OF contract_hash, project_id'
+KILLED   'if run.revision != old.revision + 1 or run.contract_hash != old.contract_hash:'
+KILLED   'if event.sequence != last + 1:'
+KILLED   'if not self._w:'
+KILLED   "if not path.is_absolute() or path.suffix != '.sqlite3':"
+SURVIVED 'self._release_owner_lock()'
+KILLED   "cur = self._c.execute('UPDATE project SET revision=? WHERE id=? AND revision=?',"
+14/16 killed
+
+== run 2: the 2 survivors after adding tests (write lock reserved up front; owner lock released after a failed open of the same file)
+KILLED   "self._conn.execute('BEGIN IMMEDIATE')"
+KILLED   'self._release_owner_lock()'
+2/2 killed (re-run of the 2 survivors; mutation 1 restated as a plain deferred BEGIN)

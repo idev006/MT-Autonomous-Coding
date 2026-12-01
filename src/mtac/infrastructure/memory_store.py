@@ -82,6 +82,8 @@ class _Work:
             raise ContractError('not_a_durable_event', 'event')
         if event.sequence != self.last_sequence(event.stream_id) + 1:
             raise ContractError('sequence_gap', 'sequence')
+        if any(e.event_id == event.event_id for evs in self._s.streams.values() for e in evs):
+            raise ContractError('duplicate_event', 'event_id')
         self._s.streams.setdefault(event.stream_id, []).append(event)
 
     def events_after(self, stream_id, after, limit):
@@ -91,6 +93,9 @@ class _Work:
         self._write()
         if not isinstance(approval, ApprovalRecord):
             raise ContractError('not_an_approval', 'approval')
+        if (approval.project_id, approval.run_id) not in self._s.runs or any(
+                a.approval_id == approval.approval_id for lst in self._s.approvals.values() for a in lst):
+            raise ContractError('approval_rejected', 'approval')
         self._s.approvals.setdefault((approval.project_id, approval.run_id), []).append(approval)
 
     def approvals(self, project_id, run_id):

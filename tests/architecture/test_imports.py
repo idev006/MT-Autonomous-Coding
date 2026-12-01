@@ -59,6 +59,10 @@ class ImportRules(unittest.TestCase):
         self.assertEqual(self.check(lambda layer: ['sqlite3', 'PySide6', 'mtac.providers', 'mtac.infrastructure',
                                                    'mtac.engines', 'mtac.shells'] if layer in inner else []), [])
 
+    def test_infrastructure_depends_on_ports_not_core(self):        # adapters sit behind ports
+        self.assertEqual(self.check(lambda layer: ['mtac.core', 'mtac.application', 'mtac.shells', 'mtac.engines',
+                                                   'mtac.bootstrap'] if layer == 'infrastructure' else []), [])
+
     def test_platform_has_no_upward_dependency(self):
         self.assertEqual(self.check(lambda layer: ['mtac.application', 'mtac.core', 'mtac.shells']
                                     if layer == 'platform' else []), [])
