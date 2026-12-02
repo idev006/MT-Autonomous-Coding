@@ -2,7 +2,7 @@
 
 **This file is LIVE evidence**, kept separate from offline and mock evidence. It covers supervised synthetic runs only: the owner was present, data was synthetic, and one run ran at a time. All live runs are listed in `ledger.json`.
 
-## L6 run 1 — **candidate PASSED protected verification 9/9; owner approval pending** (2026-12-01T23:55:25Z)
+## L6 run 1 — **candidate PASSED protected verification 9/9; owner approved; GATE PASSED** (2026-12-01T23:55:25Z)
 - **Approval:** MAC-APP-013, batch L6, run 1 of 3. The owner said "Start L6".
   - The driver was at commit `6678c6d`.
   - Slice root: `%USERPROFILE%\.mtac\p03-slice\20261201T235525Z-codex`.
@@ -37,3 +37,20 @@
 ### Follow-up (not done here)
 - **Candidate hygiene:** exclude interpreter caches (`__pycache__/`, `*.pyc`) from capture, or refuse candidates that contain them, through a reviewed capture policy.
 - **Sandbox interpreter:** the agent's sandbox PATH exposes a Python 3.10 that is not the trusted 3.13.5. This is acceptable because verification never uses it, but it is recorded.
+
+### Owner approval and gate (2026-12-02, about 00:13Z)
+- **Decision:** the owner reviewed the candidate summary and the `booking.py` diff, and said "Approve candidate".
+- **Command:** `p03_slice.py approve --root <slice root> --run run-3cfce0ee --candidate e4e440a945dd6fcbfc57a47c44796bf87f9350c8`, run by the agent on the owner's instruction.
+  - The approval is the owner's. It is labelled `OWNER approval`, not a harness approval.
+- **Output:** `L6-1_owner_approval_gate.json`.
+- **Events:**
+  - seq 5 `approval.granted` (core.state): approval `apr-a0a06ed8-c85d-4c45-a4fb-d1c32728afb0`, bound to candidate `e4e440a9…` and policy `ff1cc4f9…6edd7`, expiring 2026-12-02T02:13:14Z.
+  - seq 6 **`gate.passed`** (core.governor): `evidence_ref` `verification:ver-a-1`.
+  - The governor accepted only because the latest PASSED `test.completed` (seq 4) matches the exact candidate, the run's contract hash and the frozen, still-active suite hash.
+- **Result:** the full headless vertical slice has passed **live**, on the real core:
+  brief → frozen contract → Codex agent → trusted capture → protected verification → owner approval → governor gate.
+- **What this is NOT:**
+  - not a merge, release or deployment;
+  - not the G03 decision itself, which is a separate decision packet for the owner;
+  - the candidate exists only in the slice's trusted repository.
+- **L6 budget:** 1 of 3 runs used. No further L6 run is needed for this evidence.

@@ -1,0 +1,57 @@
+﻿{
+  "approval": "apr-a0a06ed8-c85d-4c45-a4fb-d1c32728afb0",
+  "approval_kind": "OWNER approval",
+  "gate_passed": true,
+  "gate_reason": null,
+  "gate_sequence": 6,
+  "events": [
+    {
+      "seq": 4,
+      "topic": "test.completed",
+      "source": "core.verifier",
+      "payload": {
+        "candidate_sha": "e4e440a945dd6fcbfc57a47c44796bf87f9350c8",
+        "collector_sha256": "de36c0ff07f6b3a3544f80319864d0367da060d9a8fefc3079ca5a94ddc3df4a",
+        "contract_hash": "14ea53e54376643036ece0242dc754d59f92bebf837f7ac70d9171b5778b65d6",
+        "environment_sha256": "4b79c0f4b62ceb4448922e560e5151efc3a8a8b80f10b0cb82d61010d033a495",
+        "errors": 0,
+        "exit_code": 0,
+        "expected": 9,
+        "failed": 0,
+        "other": 0,
+        "output_sha256": "6f80acbe4b66beca6ba6403145e3d8f392a6e7fd12b58c8c8758a64a9d398fc3",
+        "passed": 9,
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python_version": "3.13.5",
+        "reason": "tests.passed",
+        "report_sha256": "5a3ed45a7323c1d903449ebd56efe19298d5683a9e94c7fd170769f2ef33ef69",
+        "reported": 9,
+        "skipped": 0,
+        "status": "PASSED",
+        "suite_hash": "b6bf689ca692c308a9e703e504508e115af37a497823666f016209390d5a7c82",
+        "verification_id": "ver-a-1"
+      }
+    },
+    {
+      "seq": 5,
+      "topic": "approval.granted",
+      "source": "core.state",
+      "payload": {
+        "approval_id": "apr-a0a06ed8-c85d-4c45-a4fb-d1c32728afb0",
+        "candidate_sha": "e4e440a945dd6fcbfc57a47c44796bf87f9350c8",
+        "expires_at": "2026-12-02T02:13:14Z",
+        "policy_hash": "ff1cc4f96f387ae6349e438b291fe0d8737f813004cb585ec4056b318ab2edd7"
+      }
+    },
+    {
+      "seq": 6,
+      "topic": "gate.passed",
+      "source": "core.governor",
+      "payload": {
+        "candidate_sha": "e4e440a945dd6fcbfc57a47c44796bf87f9350c8",
+        "evidence_ref": "verification:ver-a-1",
+        "policy_hash": "ff1cc4f96f387ae6349e438b291fe0d8737f813004cb585ec4056b318ab2edd7"
+      }
+    }
+  ]
+}
