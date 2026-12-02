@@ -18,6 +18,9 @@ SQLite schema v3 and v4 tables, behind `ResearchStorePort`, in the trusted store
   - refused outbound text and research actions are stored as denials, by the hash of the refused text.
 
   Flags are a second layer: they never change a finding's support and never grant anything.
+- **Fetch provenance (v6, WP-P04-04):** a fetched source is stored with its provenance (requested and final URL,
+  redirect chain, status, header subset, transport mode) in one transaction. The provenance must match the source;
+  a database trigger refuses a row that does not, and the row is write-once.
 - **Full-text search** (FTS5, trigram): source text that decodes as UTF-8, finding claims and knowledge
   statements.
   - The query is always one quoted phrase, so FTS syntax in user text is inert.
@@ -29,6 +32,7 @@ import sqlite3
 from datetime import datetime, timezone
 
 from mtac.domain.common import DomainError, check_aware, check_id
+from mtac.domain.fetch import FetchMode, FetchProvenance, Hop
 from mtac.domain.research import (Finding, FindingKind, KnowledgeApproval, KnowledgeRecord, KnowledgeState,
                                   Origin, ResearchBudget, ResearchQuestion, SourceClass, SourceRecord, Span,
                                   check_content, support_class)
@@ -110,24 +114,59 @@ class SQLiteResearchStore:
             raise ContractError('not_a_source', 'source')
         check_content(source, content)
         with self._store.transaction() as tx:
-            self._project(tx, source.project_id)
-            if tx._c.execute('SELECT 1 FROM research_question WHERE project_id=? AND id=?',
-                             (source.project_id, source.question_id)).fetchone() is None:
-                raise ContractError('unknown_question', 'source.question_id')
-            tx._c.execute('INSERT OR IGNORE INTO research_blob VALUES (?,?,?,?)',
-                          (source.project_id, source.content_sha256, source.content_length, bytes(content)))
-            self._insert(tx, 'INSERT INTO research_source VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                         (source.project_id, source.id, source.question_id, source.origin.value, source.locator,
-                          source.final_locator, _ts(source.retrieved_at), source.content_sha256,
-                          source.content_length, source.source_class.value, source.license, source.version,
-                          source.declared_ref), 'duplicate_source')
-            text = _text_of(content)
-            if text is not None:
-                self._index(tx, text, source.project_id, 'source', source.id, 0)
-            for seq, f in enumerate(scan_content(source, content), 1):
-                tx._c.execute('INSERT INTO research_flag VALUES (?,?,?,?,?,?,?,?)',
-                              (source.project_id, source.id, seq, f.kind.value, f.start, f.end, f.sha256,
-                               f.detector))
+            self._put_source(tx, source, content)
+
+    @_domain
+    def add_fetched_source(self, source, content, provenance):
+        """Store a fetched source, its content and its fetch provenance together (write-once, one transaction).
+        The provenance must describe exactly this source: URLs, hash, length and retrieval time (schema v6)."""
+        if not isinstance(source, SourceRecord):
+            raise ContractError('not_a_source', 'source')
+        if not isinstance(provenance, FetchProvenance):
+            raise ContractError('not_provenance', 'provenance')
+        check_content(source, content)
+        if not provenance.matches(source):
+            raise ContractError('provenance_mismatch', 'provenance')
+        with self._store.transaction() as tx:
+            self._put_source(tx, source, content)
+            self._insert(tx, 'INSERT INTO research_fetch VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                         (provenance.project_id, provenance.source_id, provenance.mode.value,
+                          provenance.requested_url, provenance.final_url,
+                          _j([[h.url, h.status, h.location] for h in provenance.redirects]), provenance.status,
+                          _j([list(h) for h in provenance.headers]), provenance.content_sha256,
+                          provenance.content_length, _ts(provenance.retrieved_at)), 'duplicate_fetch')
+
+    @_domain
+    def fetch_provenance(self, project_id, source_id):
+        """The fetch provenance of a fetched source, or None."""
+        with self._store.read() as r:
+            row = r._c.execute('SELECT * FROM research_fetch WHERE project_id=? AND source_id=?',
+                               (check_id(project_id, 'project_id'), check_id(source_id, 'source_id'))).fetchone()
+        if row is None:
+            return None
+        return FetchProvenance(row[0], row[1], FetchMode(row[2]), row[3], row[4],
+                               tuple(Hop(u, st, loc) for u, st, loc in json.loads(row[5])), row[6],
+                               tuple(tuple(h) for h in json.loads(row[7])), row[8], row[9], _dt(row[10]))
+
+    def _put_source(self, tx, source, content):
+        self._project(tx, source.project_id)
+        if tx._c.execute('SELECT 1 FROM research_question WHERE project_id=? AND id=?',
+                         (source.project_id, source.question_id)).fetchone() is None:
+            raise ContractError('unknown_question', 'source.question_id')
+        tx._c.execute('INSERT OR IGNORE INTO research_blob VALUES (?,?,?,?)',
+                      (source.project_id, source.content_sha256, source.content_length, bytes(content)))
+        self._insert(tx, 'INSERT INTO research_source VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                     (source.project_id, source.id, source.question_id, source.origin.value, source.locator,
+                      source.final_locator, _ts(source.retrieved_at), source.content_sha256,
+                      source.content_length, source.source_class.value, source.license, source.version,
+                      source.declared_ref), 'duplicate_source')
+        text = _text_of(content)
+        if text is not None:
+            self._index(tx, text, source.project_id, 'source', source.id, 0)
+        for seq, f in enumerate(scan_content(source, content), 1):
+            tx._c.execute('INSERT INTO research_flag VALUES (?,?,?,?,?,?,?,?)',
+                          (source.project_id, source.id, seq, f.kind.value, f.start, f.end, f.sha256,
+                           f.detector))
 
     @_domain
     def source(self, project_id, source_id):

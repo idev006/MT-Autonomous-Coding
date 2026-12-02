@@ -283,3 +283,18 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - Mutation check: 55/57 on the first pass (two real gaps, fixed; one fix is a configuration pin), then 57/57.
 - **Process note:** the new store briefly overwrote `memory_store.py`. The post-edit hook caught it, the file was restored from Git and nothing was committed in between.
 - **Next:** WP-P04-04, the trusted fetcher (live fetching needs owner decision 2), then WP-06, lessons and verified promotion.
+
+## Update 2026-12-02 - WP-P04-04 trusted fetcher done (offline replay only)
+- **Rules** (`domain/fetch.py`): host allowlist, outbound check on every hop, redirect resolution, response bounds (status 200, content type, size, Content-Length, no encoding), a fixed header subset, and a provenance chain.
+- **Core fetcher** (`core/fetcher.py`):
+  - it follows redirects itself and checks each target before requesting it;
+  - a refusal is stored as a URL denial, by hash only;
+  - the class comes from the final host's rule, never from content;
+  - any transport that is not REPLAY is refused.
+- **Replay transport** (`infrastructure/replay_transport.py`): a hash-checked cassette. A URL that is not in it is refused. There is no network code.
+- **Schema v6** `research_fetch`: provenance is stored with the source in one transaction. It is write-once, and a trigger checks it against the source.
+- **Architecture rule:** no product module imports a network client until owner decision 2.
+- **Evidence:** `docs/evidence/P04/WP04_EVIDENCE.md`.
+  - FULL run 2 exited 0 (product 502 tests).
+  - Mutation check: 46/49 on the first pass (two real gaps, fixed). The second pass got 48/49; the remaining survivor is an equivalent mutant.
+- **Next:** WP-P04-06, lessons and verified promotion. Live fetching stays blocked until owner decision 2 (WP-08).

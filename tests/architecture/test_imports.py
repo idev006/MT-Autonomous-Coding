@@ -80,6 +80,10 @@ class ImportRules(unittest.TestCase):
         self.assertEqual(self.check(lambda layer: ['mtac.application', 'mtac.core', 'mtac.shells']
                                     if layer == 'platform' else []), [])
 
+    def test_no_network_client_until_live_egress_is_approved(self):     # WP-P04-04; owner decision 2 (WP-08)
+        self.assertEqual(self.check(lambda layer: ['socket', 'ssl', 'http', 'urllib', 'requests', 'httpx', 'aiohttp',
+                                                   'urllib3', 'ftplib', 'smtplib', 'websocket', 'websockets']), [])
+
     def test_sources_compile_without_syntax_warnings(self):
         import warnings
         for p in modules():

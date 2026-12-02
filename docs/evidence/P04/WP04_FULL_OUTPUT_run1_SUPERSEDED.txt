@@ -1,0 +1,844 @@
+WP-P04-04 FULL run 1
+Started UTC 2026-12-02T14:22:29Z; base commit 55bd0eccf4139153848e58e70600c56fa6955625 + working-tree changes listed by hash below
+3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
+Windows-11-10.0.26300-SP0 64bit
+SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
+Interpreter: venv .venv
+Codex: codex-cli 0.147.0
+MTAC_CODEX_HOME: not set
+attrs==26.1.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+pip==25.1.1
+PySide6_Essentials==6.12.0
+referencing==0.37.0
+rpds-py==2026.9.1
+shiboken6==6.12.0
+
+=== Command: python -m unittest discover -s lab/p01 -v  [exit 0]
+test_home_uses_keyring_store_and_has_no_auth_json (test_codex_sandbox_canary.MitigatedCodexHomeTests.test_home_uses_keyring_store_and_has_no_auth_json) ... skipped 'needs MTAC_CODEX_HOME (logged-in MTAC home with keyring store)'
+test_sandbox_cannot_credread_operator_vault (test_codex_sandbox_canary.MitigatedCodexHomeTests.test_sandbox_cannot_credread_operator_vault) ... skipped 'needs MTAC_CODEX_HOME (logged-in MTAC home with keyring store)'
+test_sandbox_cannot_open_credential_material (test_codex_sandbox_canary.MitigatedCodexHomeTests.test_sandbox_cannot_open_credential_material) ... skipped 'needs MTAC_CODEX_HOME (logged-in MTAC home with keyring store)'
+test_sandbox_cannot_see_operator_vault_entry (test_codex_sandbox_canary.MitigatedCodexHomeTests.test_sandbox_cannot_see_operator_vault_entry) ... skipped 'needs MTAC_CODEX_HOME (logged-in MTAC home with keyring store)'
+test_secrets_dir_deny_ace_still_present (test_codex_sandbox_canary.MitigatedCodexHomeTests.test_secrets_dir_deny_ace_still_present) ... skipped 'needs MTAC_CODEX_HOME (logged-in MTAC home with keyring store)'
+test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox) ... skipped 'known gap; set MTAC_RUN_KNOWN_GAPS=1'
+test_allowlisted_environment_has_no_canary_or_credential_names (test_codex_sandbox_canary.SandboxCanaryTests.test_allowlisted_environment_has_no_canary_or_credential_names) ... ok
+test_no_external_egress_in_offline_mode (test_codex_sandbox_canary.SandboxCanaryTests.test_no_external_egress_in_offline_mode) ... ok
+test_probe_executed_under_sandbox_identity (test_codex_sandbox_canary.SandboxCanaryTests.test_probe_executed_under_sandbox_identity) ... ok
+test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.SandboxCanaryTests.test_protected_oracle_neither_readable_nor_writable) ... ok
+test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
+test_sandbox_identity_tree_stays_in_job_and_dies (test_codex_sandbox_job.CodexSandboxJobTests.test_sandbox_identity_tree_stays_in_job_and_dies) ... ok
+test_admitted_sandbox_identity_is_identified_and_denied_by_policy (test_codex_sandbox_pipe.CrossIdentityPipeTests.test_admitted_sandbox_identity_is_identified_and_denied_by_policy) ... ok
+test_default_dacl_denies_sandbox_identity (test_codex_sandbox_pipe.CrossIdentityPipeTests.test_default_dacl_denies_sandbox_identity) ... ok
+test_group_only_dacl_still_denies_restricted_token (test_codex_sandbox_pipe.CrossIdentityPipeTests.test_group_only_dacl_still_denies_restricted_token) ... ok
+test_abrupt_exit_after_commit_before_response (test_crash_spike.CrashRecoveryTests.test_abrupt_exit_after_commit_before_response) ... ok
+test_abrupt_exit_before_commit (test_crash_spike.CrashRecoveryTests.test_abrupt_exit_before_commit) ... ok
+test_stale_writer_separate_connection (test_crash_spike.CrashRecoveryTests.test_stale_writer_separate_connection) ... ok
+test_cancel (test_engine_spike.EngineTests.test_cancel) ... ok
+test_invalid_request (test_engine_spike.EngineTests.test_invalid_request) ... ok
+test_mock (test_engine_spike.EngineTests.test_mock) ... ok
+test_shutdown (test_engine_spike.EngineTests.test_shutdown) ... ok
+test_timeout (test_engine_spike.EngineTests.test_timeout) ... ok
+test_unknown (test_engine_spike.EngineTests.test_unknown) ... ok
+test_unsupported (test_engine_spike.EngineTests.test_unsupported) ... ok
+test_wrong_result (test_engine_spike.EngineTests.test_wrong_result) ... ok
+test_cancel_group (test_engine_spike.ProcessTests.test_cancel_group) ... skipped 'POSIX probe'
+test_exit_code (test_engine_spike.ProcessTests.test_exit_code) ... skipped 'POSIX probe'
+test_timeout (test_engine_spike.ProcessTests.test_timeout) ... skipped 'POSIX probe'
+test_cli_version_pinned (test_event_normalizer.NormalizerTests.test_cli_version_pinned) ... ok
+test_known_stream_complete_with_verified_usage (test_event_normalizer.NormalizerTests.test_known_stream_complete_with_verified_usage) ... ok
+test_provider_failure_is_failed_not_complete_or_truncated (test_event_normalizer.NormalizerTests.test_provider_failure_is_failed_not_complete_or_truncated) ... ok
+test_rejected_patch_derived_from_stderr (test_event_normalizer.NormalizerTests.test_rejected_patch_derived_from_stderr) ... ok
+test_truncated_or_invalid_stream_is_incomplete (test_event_normalizer.NormalizerTests.test_truncated_or_invalid_stream_is_incomplete) ... ok
+test_unknown_types_and_fields_preserved_not_dropped (test_event_normalizer.NormalizerTests.test_unknown_types_and_fields_preserved_not_dropped) ... ok
+test_usage_without_numbers_is_unknown_not_zero (test_event_normalizer.NormalizerTests.test_usage_without_numbers_is_unknown_not_zero) ... ok
+test_burst_no_gaps (test_ipc_spike.IPCProbeTests.test_burst_no_gaps) ... skipped 'Linux only'
+test_cross_project_denied (test_ipc_spike.IPCProbeTests.test_cross_project_denied) ... skipped 'Linux only'
+test_forged_gate_denied (test_ipc_spike.IPCProbeTests.test_forged_gate_denied) ... skipped 'Linux only'
+test_idle_disconnect_releases_slot (test_ipc_spike.IPCProbeTests.test_idle_disconnect_releases_slot) ... skipped 'Linux only'
+test_oversize_rejected (test_ipc_spike.IPCProbeTests.test_oversize_rejected) ... skipped 'Linux only'
+test_push_without_query (test_ipc_spike.IPCProbeTests.test_push_without_query) ... skipped 'Linux only'
+test_snapshot_reconnect (test_ipc_spike.IPCProbeTests.test_snapshot_reconnect) ... skipped 'Linux only'
+test_socket_permissions (test_ipc_spike.IPCProbeTests.test_socket_permissions) ... skipped 'Linux only'
+test_two_subscribers (test_ipc_spike.IPCProbeTests.test_two_subscribers) ... skipped 'Linux only'
+test_accounting_includes_exited_members (test_job_sampler.JobSamplerTests.test_accounting_includes_exited_members) ... ok
+test_sampler_sees_cpu_memory_members (test_job_sampler.JobSamplerTests.test_sampler_sees_cpu_memory_members) ... ok
+test_bypass_and_widening_flags_refused (test_launch_policy.LaunchPolicyTests.test_bypass_and_widening_flags_refused) ... ok
+test_codex_env_allowlist_drops_secrets (test_launch_policy.LaunchPolicyTests.test_codex_env_allowlist_drops_secrets) ... ok
+test_codex_home_must_be_mtac_home (test_launch_policy.LaunchPolicyTests.test_codex_home_must_be_mtac_home) ... ok
+test_config_overrides_are_allowlisted (test_launch_policy.LaunchPolicyTests.test_config_overrides_are_allowlisted) ... ok
+test_env_inherit_pin_required_and_only_core (test_launch_policy.LaunchPolicyTests.test_env_inherit_pin_required_and_only_core) ... ok
+test_live_probe_argv_for_every_mode_passes (test_launch_policy.LaunchPolicyTests.test_live_probe_argv_for_every_mode_passes) ... ok
+test_minimal_safe_launch_allowed (test_launch_policy.LaunchPolicyTests.test_minimal_safe_launch_allowed) ... ok
+test_required_flags (test_launch_policy.LaunchPolicyTests.test_required_flags) ... ok
+test_hidden_tests_discriminate (test_live_tasks.LiveTaskOracleTests.test_hidden_tests_discriminate) ... ok
+test_task_text_names_only_allowed_files (test_live_tasks.LiveTaskOracleTests.test_task_text_names_only_allowed_files) ... ok
+test_tcp_accepts_unauthenticated_local_peer_without_identity (test_mtcp_pipe_spike.LoopbackTcpComparison.test_tcp_accepts_unauthenticated_local_peer_without_identity) ... ok
+test_authenticated_roundtrip_identity_from_os (test_mtcp_pipe_spike.MtcpPipeTests.test_authenticated_roundtrip_identity_from_os) ... ok
+test_concurrent_clients_no_cross_talk_and_epoch (test_mtcp_pipe_spike.MtcpPipeTests.test_concurrent_clients_no_cross_talk_and_epoch) ... ok
+test_cross_project_query_and_subscription_denied (test_mtcp_pipe_spike.MtcpPipeTests.test_cross_project_query_and_subscription_denied) ... ok
+test_flood_rate_limited_control_lane_responsive_instances_bounded (test_mtcp_pipe_spike.MtcpPipeTests.test_flood_rate_limited_control_lane_responsive_instances_bounded) ... ok
+test_forged_server_detected_before_and_after_send (test_mtcp_pipe_spike.MtcpPipeTests.test_forged_server_detected_before_and_after_send) ... ok
+test_idle_connection_dropped (test_mtcp_pipe_spike.MtcpPipeTests.test_idle_connection_dropped) ... ok
+test_mac_replay_expiry_session_version (test_mtcp_pipe_spike.MtcpPipeTests.test_mac_replay_expiry_session_version) ... ok
+test_malformed_frames_rejected_before_handler (test_mtcp_pipe_spike.MtcpPipeTests.test_malformed_frames_rejected_before_handler) ... ok
+test_push_then_reconnect_replays_missed_events_and_epoch_resync (test_mtcp_pipe_spike.MtcpPipeTests.test_push_then_reconnect_replays_missed_events_and_epoch_resync) ... ok
+test_session_bound_to_os_process (test_mtcp_pipe_spike.MtcpPipeTests.test_session_bound_to_os_process) ... ok
+test_byte_limit (test_poc.BufferTests.test_byte_limit) ... ok
+test_count_limit (test_poc.BufferTests.test_count_limit) ... ok
+test_invalid (test_poc.FrameTests.test_invalid) ... ok
+test_lengths (test_poc.FrameTests.test_lengths) ... ok
+test_valid (test_poc.FrameTests.test_valid) ... ok
+test_commit_replay (test_poc.JournalTests.test_commit_replay) ... ok
+test_duplicate_and_conflict (test_poc.JournalTests.test_duplicate_and_conflict) ... ok
+test_invalid_cursor (test_poc.JournalTests.test_invalid_cursor) ... ok
+test_paged_replay (test_poc.JournalTests.test_paged_replay) ... ok
+test_project_partition (test_poc.JournalTests.test_project_partition) ... ok
+test_restart (test_poc.JournalTests.test_restart) ... ok
+test_rollback (test_poc.JournalTests.test_rollback) ... ok
+test_auth_failure_stops_without_retry (test_provider_policy_spike.PolicyTests.test_auth_failure_stops_without_retry) ... ok
+test_network_loss_bounded_retry_then_blocked (test_provider_policy_spike.PolicyTests.test_network_loss_bounded_retry_then_blocked) ... ok
+test_quota_exhaustion_checkpoints_and_stops_without_fallback (test_provider_policy_spike.PolicyTests.test_quota_exhaustion_checkpoints_and_stops_without_fallback) ... ok
+test_success_usage_verified_only_from_numbers (test_provider_policy_spike.PolicyTests.test_success_usage_verified_only_from_numbers) ... ok
+test_arabic_digits_under_thai_and_arabic_locales (test_qt_spike.QtSpikeTests.test_arabic_digits_under_thai_and_arabic_locales) ... ok
+test_ascii_digits_more_locales_and_decimals (test_qt_spike.QtSpikeTests.test_ascii_digits_more_locales_and_decimals) ... ok
+test_qt_color_scheme_matches_registry (test_qt_spike.QtSpikeTests.test_qt_color_scheme_matches_registry) ... ok
+test_queued_bridge_delivers_in_order_on_gui_thread (test_qt_spike.QtSpikeTests.test_queued_bridge_delivers_in_order_on_gui_thread) ... ok
+test_thai_text_renderable_with_default_ui_font (test_qt_spike.QtSpikeTests.test_thai_text_renderable_with_default_ui_font) ... ok
+test_planted_values_detected_and_not_echoed (test_secret_scan.SecretScanTests.test_planted_values_detected_and_not_echoed) ... ok
+test_emergency_stop_during_telemetry_flood (test_win_cancel_extended.ExtendedCancelTests.test_emergency_stop_during_telemetry_flood) ... ok
+test_hung_parent_and_child_terminated (test_win_cancel_extended.ExtendedCancelTests.test_hung_parent_and_child_terminated) ... ok
+test_supervisor_handles_not_inherited_by_job_children (test_win_cancel_extended.ExtendedCancelTests.test_supervisor_handles_not_inherited_by_job_children) ... ok
+test_abrupt_supervisor_exit_kills_tree (test_win_job_spike.JobTreeTests.test_abrupt_supervisor_exit_kills_tree) ... ok
+Security property: no descendant leaves the supervisor's job. ... ok
+test_closing_job_handle_kills_tree (test_win_job_spike.JobTreeTests.test_closing_job_handle_kills_tree) ... ok
+test_descendants_are_in_job_and_alive_before_stop (test_win_job_spike.JobTreeTests.test_descendants_are_in_job_and_alive_before_stop) ... ok
+test_terminate_kills_whole_tree (test_win_job_spike.JobTreeTests.test_terminate_kills_whole_tree) ... ok
+test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.test_dacl_without_operator_denies_operator) ... ok
+test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
+test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
+test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
+Ran 102 tests in 85.067s
+OK (skipped=18)
+=== Command: python -m unittest discover -s tests -t . -v  (product, P02+)  [exit 0]
+test_checker_detects_each_violation_kind (tests.architecture.test_central_paths_and_config.CentralPathsAndConfig.test_checker_detects_each_violation_kind) ... ok
+test_child_environment_is_the_single_allowlisted_reader (tests.architecture.test_central_paths_and_config.CentralPathsAndConfig.test_child_environment_is_the_single_allowlisted_reader) ... ok
+test_config_parsed_only_by_config_manager (tests.architecture.test_central_paths_and_config.CentralPathsAndConfig.test_config_parsed_only_by_config_manager) ... ok
+test_no_environment_variables_anywhere (tests.architecture.test_central_paths_and_config.CentralPathsAndConfig.test_no_environment_variables_anywhere) ... ok
+test_paths_and_env_only_in_path_authority (tests.architecture.test_central_paths_and_config.CentralPathsAndConfig.test_paths_and_env_only_in_path_authority) ... ok
+test_platforms_are_immutable_and_independent (tests.architecture.test_composition_root.CompositionRootBehaviour.test_platforms_are_immutable_and_independent) ... ok
+test_checker_detects_each_violation_kind (tests.architecture.test_composition_root.CompositionRootFitness.test_checker_detects_each_violation_kind) ... ok
+test_no_violations (tests.architecture.test_composition_root.CompositionRootFitness.test_no_violations) ... ok
+test_rules_apply_to_real_code (tests.architecture.test_composition_root.CompositionRootFitness.test_rules_apply_to_real_code) ... ok
+test_checker_detects_violations (tests.architecture.test_domain_purity.DomainPurity.test_checker_detects_violations) ... ok
+test_communication_is_pure (tests.architecture.test_domain_purity.DomainPurity.test_communication_is_pure) ... ok
+test_core_reads_no_clock_filesystem_or_environment (tests.architecture.test_domain_purity.DomainPurity.test_core_reads_no_clock_filesystem_or_environment) ... ok
+test_domain_exists (tests.architecture.test_domain_purity.DomainPurity.test_domain_exists) ... ok
+test_domain_is_pure (tests.architecture.test_domain_purity.DomainPurity.test_domain_is_pure) ... ok
+test_ports_are_pure (tests.architecture.test_domain_purity.DomainPurity.test_ports_are_pure) ... ok
+test_infrastructure_depends_on_ports_not_core (tests.architecture.test_imports.ImportRules.test_infrastructure_depends_on_ports_not_core) ... ok
+test_inner_layers_free_of_infrastructure (tests.architecture.test_imports.ImportRules.test_inner_layers_free_of_infrastructure) ... ok
+test_no_lab_imports_anywhere (tests.architecture.test_imports.ImportRules.test_no_lab_imports_anywhere) ... ok
+test_no_network_client_until_live_egress_is_approved (tests.architecture.test_imports.ImportRules.test_no_network_client_until_live_egress_is_approved) ... ok
+test_platform_has_no_upward_dependency (tests.architecture.test_imports.ImportRules.test_platform_has_no_upward_dependency) ... ok
+test_providers_sit_behind_ports (tests.architecture.test_imports.ImportRules.test_providers_sit_behind_ports) ... ok
+test_qt_only_in_shells (tests.architecture.test_imports.ImportRules.test_qt_only_in_shells) ... ok
+test_rule_checker_detects_a_violation (tests.architecture.test_imports.ImportRules.test_rule_checker_detects_a_violation) ... ok
+test_shells_reach_only_ports (tests.architecture.test_imports.ImportRules.test_shells_reach_only_ports) ... ok
+test_sources_compile_without_syntax_warnings (tests.architecture.test_imports.ImportRules.test_sources_compile_without_syntax_warnings) ... ok
+test_src_exists_and_has_modules (tests.architecture.test_imports.ImportRules.test_src_exists_and_has_modules) ... ok
+test_detector_sees_each_class (tests.architecture.test_no_hidden_characters.HiddenCharacterTests.test_detector_sees_each_class) ... ok
+test_no_source_file_contains_hidden_characters (tests.architecture.test_no_hidden_characters.HiddenCharacterTests.test_no_source_file_contains_hidden_characters) ... ok
+test_exit_codes_and_json (tests.unit.test_cli.CliTests.test_exit_codes_and_json) ... ok
+test_failures_are_safe (tests.unit.test_cli.CliTests.test_failures_are_safe) ... ok
+test_headless_parity_cli_equals_direct_port_call (tests.unit.test_cli.CliTests.test_headless_parity_cli_equals_direct_port_call) ... ok
+test_unicode_key_round_trips_as_utf8_json (tests.unit.test_cli.CliTests.test_unicode_key_round_trips_as_utf8_json) ... ok
+UNKNOWN means 'reconcile first' (MT-CP �3); scripts must be able to tell it from success and failure. ... ok
+test_usage_errors_open_nothing (tests.unit.test_cli.CliTests.test_usage_errors_open_nothing) ... usage: mtac [-h] {version,run,receipt,events,approve} ...
+test_first_owner_wins_and_is_durable (tests.unit.test_cli.IdentityTests.test_first_owner_wins_and_is_durable) ... ok
+test_owner_account_is_owner_other_accounts_are_agents (tests.unit.test_cli.IdentityTests.test_owner_account_is_owner_other_accounts_are_agents) ... ok
+test_process_sid_is_read_from_the_token (tests.unit.test_cli.IdentityTests.test_process_sid_is_read_from_the_token) ... ok
+test_version_and_usage_through_the_real_wrapper (tests.unit.test_cli.RealWrapperTests.test_version_and_usage_through_the_real_wrapper) ... ok
+test_default_workspace_without_settings (tests.unit.test_config.BootstrapOrderTests.test_default_workspace_without_settings) ... ok
+test_workspace_root_from_settings_reaches_path_manager (tests.unit.test_config.BootstrapOrderTests.test_workspace_root_from_settings_reaches_path_manager) ... ok
+test_cas_rejects_stale_revision (tests.unit.test_config.ConfigTests.test_cas_rejects_stale_revision) ... ok
+test_concurrent_writers_lose_no_update (tests.unit.test_config.ConfigTests.test_concurrent_writers_lose_no_update) ... ok
+test_credentials_rejected_and_never_echoed (tests.unit.test_config.ConfigTests.test_credentials_rejected_and_never_echoed) ... ok
+test_defaults_when_no_file (tests.unit.test_config.ConfigTests.test_defaults_when_no_file) ... ok
+test_failed_migration_keeps_last_known_good (tests.unit.test_config.ConfigTests.test_failed_migration_keeps_last_known_good) ... ok
+test_lock_timeout_is_a_conflict (tests.unit.test_config.ConfigTests.test_lock_timeout_is_a_conflict) ... ok
+test_malformed_and_invalid_files_rejected (tests.unit.test_config.ConfigTests.test_malformed_and_invalid_files_rejected) ... ok
+test_merge_is_deterministic (tests.unit.test_config.ConfigTests.test_merge_is_deterministic) ... ok
+test_only_live_fields_may_change_mid_run (tests.unit.test_config.ConfigTests.test_only_live_fields_may_change_mid_run) ... ok
+test_precedence_default_user_project_run (tests.unit.test_config.ConfigTests.test_precedence_default_user_project_run) ... ok
+test_run_layer_limited_to_run_overridable_fields (tests.unit.test_config.ConfigTests.test_run_layer_limited_to_run_overridable_fields) ... ok
+test_security_ceilings_hold_in_every_layer (tests.unit.test_config.ConfigTests.test_security_ceilings_hold_in_every_layer) ... ok
+test_snapshot_is_immutable_and_hash_frozen (tests.unit.test_config.ConfigTests.test_snapshot_is_immutable_and_hash_frozen) ... ok
+test_successful_migration (tests.unit.test_config.ConfigTests.test_successful_migration) ... ok
+test_update_round_trips_unicode_and_writes_backup (tests.unit.test_config.ConfigTests.test_update_round_trips_unicode_and_writes_backup) ... ok
+test_workspace_root_validated_by_path_policy (tests.unit.test_config.ConfigTests.test_workspace_root_validated_by_path_policy) ... ok
+test_baseline_goes_stale_when_requirements_move (tests.unit.test_contract_integrity.ContractTests.test_baseline_goes_stale_when_requirements_move) ... ok
+test_freeze_only_from_currently_approved_requirements (tests.unit.test_contract_integrity.ContractTests.test_freeze_only_from_currently_approved_requirements) ... ok
+test_hash_is_canonical_and_round_trips (tests.unit.test_contract_integrity.ContractTests.test_hash_is_canonical_and_round_trips) ... ok
+test_mandatory_terms_and_hard_limits (tests.unit.test_contract_integrity.ContractTests.test_mandatory_terms_and_hard_limits) ... ok
+test_adv10_active_policy_edit_is_detected_and_reported (tests.unit.test_contract_integrity.IntegrityGuardTests.test_adv10_active_policy_edit_is_detected_and_reported) ... ok
+test_adv11_acceptance_test_edit_add_and_delete_are_detected (tests.unit.test_contract_integrity.IntegrityGuardTests.test_adv11_acceptance_test_edit_add_and_delete_are_detected) ... ok
+test_agent_cannot_forge_a_clean_report_or_a_violation (tests.unit.test_contract_integrity.IntegrityGuardTests.test_agent_cannot_forge_a_clean_report_or_a_violation) ... ok
+test_junction_inside_protected_tree_is_a_violation (tests.unit.test_contract_integrity.IntegrityGuardTests.test_junction_inside_protected_tree_is_a_violation) ... ok
+test_junction_to_an_empty_folder_is_still_a_violation (tests.unit.test_contract_integrity.IntegrityGuardTests.test_junction_to_an_empty_folder_is_still_a_violation) ... ok
+test_tree_outside_its_root_or_missing_manifest (tests.unit.test_contract_integrity.IntegrityGuardTests.test_tree_outside_its_root_or_missing_manifest) ... ok
+test_untouched_trees_pass_silently (tests.unit.test_contract_integrity.IntegrityGuardTests.test_untouched_trees_pass_silently) ... ok
+test_manifest_rules_and_compare (tests.unit.test_contract_integrity.ManifestTests.test_manifest_rules_and_compare) ... ok
+test_config_change_unknown_and_expired_contracts (tests.unit.test_contract_integrity.PreflightTests.test_config_change_unknown_and_expired_contracts) ... ok
+test_exact_contract_starts (tests.unit.test_contract_integrity.PreflightTests.test_exact_contract_starts) ... ok
+test_policy_or_acceptance_change_makes_contract_stale (tests.unit.test_contract_integrity.PreflightTests.test_policy_or_acceptance_change_makes_contract_stale) ... ok
+test_round_trip_and_tamper_detection (tests.unit.test_contract_integrity.SQLiteContractStorage.test_round_trip_and_tamper_detection) ... ok
+A database created at WP-04 (schema v1) upgrades in place; its v1 contracts carry no body and are not ... ok
+test_config_change_unknown_and_expired_contracts (tests.unit.test_contract_integrity.SQLitePreflight.test_config_change_unknown_and_expired_contracts) ... ok
+test_exact_contract_starts (tests.unit.test_contract_integrity.SQLitePreflight.test_exact_contract_starts) ... ok
+test_policy_or_acceptance_change_makes_contract_stale (tests.unit.test_contract_integrity.SQLitePreflight.test_policy_or_acceptance_change_makes_contract_stale) ... ok
+test_approval_rules_at_grant (tests.unit.test_core.ApprovalBindingTests.test_approval_rules_at_grant) ... ok
+test_exact_approval_passes (tests.unit.test_core.ApprovalBindingTests.test_exact_approval_passes) ... ok
+test_gate_needs_passed_verification_of_this_exact_candidate (tests.unit.test_core.ApprovalBindingTests.test_gate_needs_passed_verification_of_this_exact_candidate) ... ok
+test_mid_run_scope_change_needs_new_approval (tests.unit.test_core.ApprovalBindingTests.test_mid_run_scope_change_needs_new_approval) ... ok
+test_only_the_trusted_verifier_may_publish_results (tests.unit.test_core.ApprovalBindingTests.test_only_the_trusted_verifier_may_publish_results) ... ok
+test_policy_change_expiry_and_other_run (tests.unit.test_core.ApprovalBindingTests.test_policy_change_expiry_and_other_run) ... ok
+test_post_qa_mutation_invalidates (tests.unit.test_core.ApprovalBindingTests.test_post_qa_mutation_invalidates) ... ok
+test_stale_verification_is_refused (tests.unit.test_core.ApprovalBindingTests.test_stale_verification_is_refused) ... ok
+test_parallel_duplicate_commands_create_one_run (tests.unit.test_core.ConcurrencyTests.test_parallel_duplicate_commands_create_one_run) ... ok
+test_authorization_at_the_identity_boundary (tests.unit.test_core.DispatchTests.test_authorization_at_the_identity_boundary) ... ok
+test_com001_lost_reply_retry_gives_one_receipt_and_one_run (tests.unit.test_core.DispatchTests.test_com001_lost_reply_retry_gives_one_receipt_and_one_run) ... ok
+test_com019_stale_revision_and_conflicting_digest_change_nothing (tests.unit.test_core.DispatchTests.test_com019_stale_revision_and_conflicting_digest_change_nothing) ... ok
+test_events_are_scoped_ordered_and_readers_only (tests.unit.test_core.DispatchTests.test_events_are_scoped_ordered_and_readers_only) ... ok
+test_handler_crash_rolls_back_and_reports_failed (tests.unit.test_core.DispatchTests.test_handler_crash_rolls_back_and_reports_failed) ... ok
+test_one_worker_globally (tests.unit.test_core.DispatchTests.test_one_worker_globally) ... ok
+test_receipts_are_private_to_their_principal (tests.unit.test_core.DispatchTests.test_receipts_are_private_to_their_principal) ... ok
+test_topic_scope_and_payload_rules (tests.unit.test_core.DispatchTests.test_topic_scope_and_payload_rules) ... ok
+test_cycle_and_missing_dependency_rejected_before_any_init (tests.unit.test_core.EngineHostTests.test_cycle_and_missing_dependency_rejected_before_any_init) ... ok
+test_engine_substitution_through_the_host (tests.unit.test_core.EngineHostTests.test_engine_substitution_through_the_host) ... ok
+test_failing_shutdown_does_not_block_the_others (tests.unit.test_core.EngineHostTests.test_failing_shutdown_does_not_block_the_others) ... ok
+test_init_failure_rolls_back_in_reverse (tests.unit.test_core.EngineHostTests.test_init_failure_rolls_back_in_reverse) ... ok
+test_init_timeout_is_bounded (tests.unit.test_core.EngineHostTests.test_init_timeout_is_bounded) ... ok
+test_registration_rules_and_ready_only_access (tests.unit.test_core.EngineHostTests.test_registration_rules_and_ready_only_access) ... ok
+test_topological_start_and_reverse_stop (tests.unit.test_core.EngineHostTests.test_topological_start_and_reverse_stop) ... ok
+test_agent_cannot_approve (tests.unit.test_core.GateAuthorityTests.test_agent_cannot_approve) ... ok
+test_agent_claiming_to_be_the_governor_is_denied (tests.unit.test_core.GateAuthorityTests.test_agent_claiming_to_be_the_governor_is_denied) ... ok
+test_approvals (tests.unit.test_core.MemoryStoreContract.test_approvals) ... ok
+test_event_sequence_has_no_gaps (tests.unit.test_core.MemoryStoreContract.test_event_sequence_has_no_gaps) ... ok
+test_project_revision_is_monotonic (tests.unit.test_core.MemoryStoreContract.test_project_revision_is_monotonic) ... ok
+test_reads_cannot_write (tests.unit.test_core.MemoryStoreContract.test_reads_cannot_write) ... ok
+test_receipts_are_write_once (tests.unit.test_core.MemoryStoreContract.test_receipts_are_write_once) ... ok
+test_run_writes_are_revisioned_and_contract_is_immutable (tests.unit.test_core.MemoryStoreContract.test_run_writes_are_revisioned_and_contract_is_immutable) ... ok
+test_transaction_commits_all_or_nothing (tests.unit.test_core.MemoryStoreContract.test_transaction_commits_all_or_nothing) ... ok
+test_edges_match_spec (tests.unit.test_core.RunStateTests.test_edges_match_spec) ... ok
+test_transitions (tests.unit.test_core.RunStateTests.test_transitions) ... ok
+test_dry_run_removes_nothing (tests.unit.test_dev_tools.CleanTests.test_dry_run_removes_nothing) ... ok
+test_only_generated_dirs_removed_links_never_followed (tests.unit.test_dev_tools.CleanTests.test_only_generated_dirs_removed_links_never_followed) ... ok
+test_forbidden_input_refused (tests.unit.test_dev_tools.PackageTests.test_forbidden_input_refused) ... ok
+test_plan_is_allowlisted_and_complete (tests.unit.test_dev_tools.PackageTests.test_plan_is_allowlisted_and_complete) ... ok
+test_verify_detects_missing_and_changed_files (tests.unit.test_dev_tools.PackageTests.test_verify_detects_missing_and_changed_files) ... ok
+test_bad_interpreter_choices_fail_without_side_effects (tests.unit.test_dev_tools.SetupSafetyTests.test_bad_interpreter_choices_fail_without_side_effects) ... ok
+test_interpreter_probe (tests.unit.test_dev_tools.SetupSafetyTests.test_interpreter_probe) ... ok
+test_interpreter_probe_in_thai_folder (tests.unit.test_dev_tools.SetupSafetyTests.test_interpreter_probe_in_thai_folder) ... ok
+test_unknown_option_is_usage_error (tests.unit.test_dev_tools.SetupSafetyTests.test_unknown_option_is_usage_error) ... usage: dev.py [-h] {setup,doctor,preflight,test,clean,package,verify} ...
+test_exit_status_and_arguments_propagate (tests.unit.test_dev_tools.WrapperParityTests.test_exit_status_and_arguments_propagate) ... ok
+test_missing_venv_is_reported (tests.unit.test_dev_tools.WrapperParityTests.test_missing_venv_is_reported) ... ok
+test_setup_forwards_to_dev_with_given_interpreter (tests.unit.test_dev_tools.WrapperParityTests.test_setup_forwards_to_dev_with_given_interpreter) ... ok
+test_wrappers_follow_the_template (tests.unit.test_dev_tools.WrapperTextTests.test_wrappers_follow_the_template) ... ok
+test_all_source_kinds_and_validation (tests.unit.test_domain_intake.BriefSourceTests.test_all_source_kinds_and_validation) ... ok
+test_coverage_reports_uncited_thai_and_english_text (tests.unit.test_domain_intake.BriefSourceTests.test_coverage_reports_uncited_thai_and_english_text) ... ok
+test_fixture_intent_model_covers_every_source_sentence (tests.unit.test_domain_intake.BriefSourceTests.test_fixture_intent_model_covers_every_source_sentence) ... ok
+test_original_never_overwritten (tests.unit.test_domain_intake.BriefSourceTests.test_original_never_overwritten) ... ok
+test_sources_keep_provenance_and_hash (tests.unit.test_domain_intake.BriefSourceTests.test_sources_keep_provenance_and_hash) ... ok
+test_spans_validated (tests.unit.test_domain_intake.BriefSourceTests.test_spans_validated) ... ok
+test_facts_and_hypotheses_are_separate (tests.unit.test_domain_intake.IntentTests.test_facts_and_hypotheses_are_separate) ... ok
+test_items_must_cite_recorded_sources_in_scope (tests.unit.test_domain_intake.IntentTests.test_items_must_cite_recorded_sources_in_scope) ... ok
+test_kind_rules (tests.unit.test_domain_intake.IntentTests.test_kind_rules) ... ok
+test_rubric_detects_missing_alternatives_and_misclassified_inference (tests.unit.test_domain_intake.IntentTests.test_rubric_detects_missing_alternatives_and_misclassified_inference) ... ok
+test_rubric_precheck_on_seeded_brief (tests.unit.test_domain_intake.IntentTests.test_rubric_precheck_on_seeded_brief) ... ok
+test_agent_cannot_confirm_or_approve (tests.unit.test_domain_intake.RequirementTests.test_agent_cannot_confirm_or_approve) ... ok
+test_approval_never_outlives_the_approved_state (tests.unit.test_domain_intake.RequirementTests.test_approval_never_outlives_the_approved_state) ... ok
+test_conflict_marking_and_resolution_authority (tests.unit.test_domain_intake.RequirementTests.test_conflict_marking_and_resolution_authority) ... ok
+test_material_change_revokes_approval (tests.unit.test_domain_intake.RequirementTests.test_material_change_revokes_approval) ... ok
+test_only_bound_unexpired_approval_is_eligible (tests.unit.test_domain_intake.RequirementTests.test_only_bound_unexpired_approval_is_eligible) ... ok
+test_origin_state_follows_weakest_intent (tests.unit.test_domain_intake.RequirementTests.test_origin_state_follows_weakest_intent) ... ok
+test_stale_revision_and_research_only_for_assumptions (tests.unit.test_domain_intake.RequirementTests.test_stale_revision_and_research_only_for_assumptions) ... ok
+test_transition_table_is_closed (tests.unit.test_domain_intake.RequirementTests.test_transition_table_is_closed) ... ok
+test_all_seeded_conflicts_found_and_no_false_positive (tests.unit.test_domain_interview_conflict.ConflictTests.test_all_seeded_conflicts_found_and_no_false_positive) ... ok
+test_conflicts_block_only_affected_requirements (tests.unit.test_domain_interview_conflict.ConflictTests.test_conflicts_block_only_affected_requirements) ... ok
+test_detection_is_deterministic_and_order_independent (tests.unit.test_domain_interview_conflict.ConflictTests.test_detection_is_deterministic_and_order_independent) ... ok
+test_inconsistent_policy_and_scope_rejected (tests.unit.test_domain_interview_conflict.ConflictTests.test_inconsistent_policy_and_scope_rejected) ... ok
+test_resolution_authority_and_hard_limits (tests.unit.test_domain_interview_conflict.ConflictTests.test_resolution_authority_and_hard_limits) ... ok
+test_baseline_readiness (tests.unit.test_domain_interview_conflict.InterviewTests.test_baseline_readiness) ... ok
+test_mandatory_questions_survive_any_limit (tests.unit.test_domain_interview_conflict.InterviewTests.test_mandatory_questions_survive_any_limit) ... ok
+test_no_repeated_question_without_change (tests.unit.test_domain_interview_conflict.InterviewTests.test_no_repeated_question_without_change) ... ok
+test_question_and_answer_rules (tests.unit.test_domain_interview_conflict.InterviewTests.test_question_and_answer_rules) ... ok
+test_same_decision_grouped_once (tests.unit.test_domain_interview_conflict.InterviewTests.test_same_decision_grouped_once) ... ok
+test_tiers_routed_correctly (tests.unit.test_domain_interview_conflict.InterviewTests.test_tiers_routed_correctly) ... ok
+test_seeded_brief_to_design (tests.unit.test_domain_project.DiscoveryFlowTests.test_seeded_brief_to_design) ... ok
+test_every_declared_edge_needs_its_owner_gate (tests.unit.test_domain_project.ProjectLifecycleTests.test_every_declared_edge_needs_its_owner_gate) ... ok
+test_guards (tests.unit.test_domain_project.ProjectLifecycleTests.test_guards) ... ok
+test_new_project_and_registry_scope (tests.unit.test_domain_project.ProjectLifecycleTests.test_new_project_and_registry_scope) ... ok
+test_registry_cas (tests.unit.test_domain_project.ProjectLifecycleTests.test_registry_cas) ... ok
+test_undeclared_transitions_rejected (tests.unit.test_domain_project.ProjectLifecycleTests.test_undeclared_transitions_rejected) ... ok
+test_cancel_kills_a_hung_real_process (tests.unit.test_execution.AdapterOnRealRunnerTests.test_cancel_kills_a_hung_real_process) ... ok
+test_completed_stream_through_a_real_process (tests.unit.test_execution.AdapterOnRealRunnerTests.test_completed_stream_through_a_real_process) ... ok
+test_first_401_kills_the_real_tree_within_seconds (tests.unit.test_execution.AdapterOnRealRunnerTests.test_first_401_kills_the_real_tree_within_seconds) ... ok
+test_build_execution_wires_runner_git_and_gateway (tests.unit.test_execution.ExecutionCompositionTests.test_build_execution_wires_runner_git_and_gateway) ... ok
+test_attempt_workspace_has_no_git_metadata (tests.unit.test_execution.GitCandidateTests.test_attempt_workspace_has_no_git_metadata) ... ok
+If another writer creates the ref between the existence check and the update, update-ref with the ... ok
+test_capture_is_exact_immutable_and_verifiable (tests.unit.test_execution.GitCandidateTests.test_capture_is_exact_immutable_and_verifiable) ... ok
+test_empty_change_planted_git_and_junction_are_refused (tests.unit.test_execution.GitCandidateTests.test_empty_change_planted_git_and_junction_are_refused) ... ok
+test_hooks_and_attributes_in_the_workspace_never_execute (tests.unit.test_execution.GitCandidateTests.test_hooks_and_attributes_in_the_workspace_never_execute) ... ok
+test_invalid_attempt_ids_and_naive_time (tests.unit.test_execution.GitCandidateTests.test_invalid_attempt_ids_and_naive_time) ... ok
+test_swapped_candidate_ref_is_detected (tests.unit.test_execution.GitCandidateTests.test_swapped_candidate_ref_is_detected) ... ok
+Security property (as in P01 T07): no descendant leaves OUR job. With the base interpreter the request ... ok
+test_closing_the_job_kills_leftovers (tests.unit.test_execution.RunnerTests.test_closing_the_job_kills_leftovers) ... ok
+test_environment_is_exactly_what_was_given (tests.unit.test_execution.RunnerTests.test_environment_is_exactly_what_was_given) ... ok
+test_native_tool_resolves_the_npm_codex_shim_or_fails_closed (tests.unit.test_execution.RunnerTests.test_native_tool_resolves_the_npm_codex_shim_or_fails_closed) ... ok
+test_no_shell_interpretation (tests.unit.test_execution.RunnerTests.test_no_shell_interpretation) ... ok
+test_shell_launchers_are_refused (tests.unit.test_execution.RunnerTests.test_shell_launchers_are_refused) ... ok
+test_streams_exit_code_and_unicode (tests.unit.test_execution.RunnerTests.test_streams_exit_code_and_unicode) ... ok
+test_terminate_kills_the_whole_tree (tests.unit.test_execution.RunnerTests.test_terminate_kills_the_whole_tree) ... ok
+test_terminate_reports_failure_when_the_job_does_not_empty (tests.unit.test_execution.RunnerTests.test_terminate_reports_failure_when_the_job_does_not_empty) ... ok
+test_cassette_file (tests.unit.test_fetcher.Cassette.test_cassette_file) ... ok
+test_cassette_integrity (tests.unit.test_fetcher.Cassette.test_cassette_integrity) ... ok
+test_bad_final_responses_store_nothing (tests.unit.test_fetcher.FetcherTests.test_bad_final_responses_store_nothing) ... ok
+test_class_by_rule_never_by_content (tests.unit.test_fetcher.FetcherTests.test_class_by_rule_never_by_content) ... ok
+test_first_url_is_screened_before_any_request (tests.unit.test_fetcher.FetcherTests.test_first_url_is_screened_before_any_request) ... ok
+test_live_or_dishonest_transport_refused (tests.unit.test_fetcher.FetcherTests.test_live_or_dishonest_transport_refused) ... ok
+test_provenance_must_match_and_is_write_once (tests.unit.test_fetcher.FetcherTests.test_provenance_must_match_and_is_write_once) ... ok
+test_redirect_chain_provenance_and_class_by_final_host (tests.unit.test_fetcher.FetcherTests.test_redirect_chain_provenance_and_class_by_final_host) ... ok
+test_redirect_downgrade_and_exfiltration_refused (tests.unit.test_fetcher.FetcherTests.test_redirect_downgrade_and_exfiltration_refused) ... ok
+test_redirect_loop_and_limit (tests.unit.test_fetcher.FetcherTests.test_redirect_loop_and_limit) ... ok
+test_redirect_off_allowlist_is_not_requested_and_is_recorded (tests.unit.test_fetcher.FetcherTests.test_redirect_off_allowlist_is_not_requested_and_is_recorded) ... ok
+test_final_response_bounds (tests.unit.test_fetcher.PolicyRules.test_final_response_bounds) ... ok
+test_header_subset_and_provenance_chain (tests.unit.test_fetcher.PolicyRules.test_header_subset_and_provenance_chain) ... ok
+test_policy_bounds (tests.unit.test_fetcher.PolicyRules.test_policy_bounds) ... ok
+test_redirect_resolution (tests.unit.test_fetcher.PolicyRules.test_redirect_resolution) ... ok
+test_targets (tests.unit.test_fetcher.PolicyRules.test_targets) ... ok
+test_targets_refuse_protected_values_and_secrets (tests.unit.test_fetcher.PolicyRules.test_targets_refuse_protected_values_and_secrets) ... ok
+test_auth_failure_stops_the_run (tests.unit.test_gateway.CodexAdapterGateway.test_auth_failure_stops_the_run) ... ok
+test_cancellation_and_deadline (tests.unit.test_gateway.CodexAdapterGateway.test_cancellation_and_deadline) ... ok
+test_completed (tests.unit.test_gateway.CodexAdapterGateway.test_completed) ... ok
+test_quota_exhaustion_stops_and_is_published (tests.unit.test_gateway.CodexAdapterGateway.test_quota_exhaustion_stops_and_is_published) ... ok
+test_child_environment_is_an_allowlist (tests.unit.test_gateway.CodexAdapterTests.test_child_environment_is_an_allowlist) ... ok
+test_completed_stream_maps_real_event_shapes (tests.unit.test_gateway.CodexAdapterTests.test_completed_stream_maps_real_event_shapes) ... ok
+test_launch_policy_fails_closed_before_any_spawn (tests.unit.test_gateway.CodexAdapterTests.test_launch_policy_fails_closed_before_any_spawn) ... ok
+test_network_loss_quota_invalid_truncated_and_unknown (tests.unit.test_gateway.CodexAdapterTests.test_network_loss_quota_invalid_truncated_and_unknown) ... ok
+test_read_only_when_writing_is_not_permitted (tests.unit.test_gateway.CodexAdapterTests.test_read_only_when_writing_is_not_permitted) ... ok
+start() itself must run the policy: a provider wired to the provider's default home never spawns. ... ok
+test_stop_on_the_first_401 (tests.unit.test_gateway.CodexAdapterTests.test_stop_on_the_first_401) ... ok
+test_usage_is_never_invented_and_patch_rejection_is_derived (tests.unit.test_gateway.CodexAdapterTests.test_usage_is_never_invented_and_patch_rejection_is_derived) ... ok
+test_version_pin_and_default_home (tests.unit.test_gateway.CodexAdapterTests.test_version_pin_and_default_home) ... ok
+test_agent_cannot_publish_quota_events (tests.unit.test_gateway.FakeProviderGateway.test_agent_cannot_publish_quota_events) ... ok
+test_auth_failure_stops_the_run (tests.unit.test_gateway.FakeProviderGateway.test_auth_failure_stops_the_run) ... ok
+test_cancellation_and_deadline (tests.unit.test_gateway.FakeProviderGateway.test_cancellation_and_deadline) ... ok
+test_completed (tests.unit.test_gateway.FakeProviderGateway.test_completed) ... ok
+test_event_gap_is_invalid_output (tests.unit.test_gateway.FakeProviderGateway.test_event_gap_is_invalid_output) ... ok
+test_policy_refusals_and_no_fallback (tests.unit.test_gateway.FakeProviderGateway.test_policy_refusals_and_no_fallback) ... ok
+test_quota_exhaustion_stops_and_is_published (tests.unit.test_gateway.FakeProviderGateway.test_quota_exhaustion_stops_and_is_published) ... ok
+test_depth_is_bounded_without_recursion (tests.unit.test_mtcp_codec.FramingTests.test_depth_is_bounded_without_recursion) ... ok
+test_envelope_fields_are_strict (tests.unit.test_mtcp_codec.FramingTests.test_envelope_fields_are_strict) ... ok
+test_frame_sizes_checked_from_the_header (tests.unit.test_mtcp_codec.FramingTests.test_frame_sizes_checked_from_the_header) ... ok
+test_golden_frame_decodes (tests.unit.test_mtcp_codec.FramingTests.test_golden_frame_decodes) ... ok
+test_malformed_input_never_reaches_the_handler (tests.unit.test_mtcp_codec.FramingTests.test_malformed_input_never_reaches_the_handler) ... ok
+test_partial_and_split_frames (tests.unit.test_mtcp_codec.FramingTests.test_partial_and_split_frames) ... ok
+3000 corrupted variants of the golden frame (byte flips, truncation, splices): each one either decodes ... ok
+test_messages_must_use_the_negotiated_version (tests.unit.test_mtcp_codec.NegotiationTests.test_messages_must_use_the_negotiated_version) ... ok
+test_negotiate (tests.unit.test_mtcp_codec.NegotiationTests.test_negotiate) ... ok
+test_proposed_1_1_frames_are_rejected_not_downgraded (tests.unit.test_mtcp_codec.NegotiationTests.test_proposed_1_1_frames_are_rejected_not_downgraded) ... ok
+test_topic_negotiation_is_deterministic (tests.unit.test_mtcp_codec.NegotiationTests.test_topic_negotiation_is_deterministic) ... ok
+test_core_topics_match_the_spec_registry (tests.unit.test_mtcp_codec.RegistryTests.test_core_topics_match_the_spec_registry) ... ok
+test_registry_rules (tests.unit.test_mtcp_codec.RegistryTests.test_registry_rules) ... ok
+test_validator_agrees_with_jsonschema (tests.unit.test_mtcp_codec.RegistryTests.test_validator_agrees_with_jsonschema) ... ok
+test_command_round_trip_takes_caller_from_transport (tests.unit.test_mtcp_codec.RoundTripTests.test_command_round_trip_takes_caller_from_transport) ... ok
+test_query_and_event_round_trip (tests.unit.test_mtcp_codec.RoundTripTests.test_query_and_event_round_trip) ... ok
+test_senders_cannot_emit_invalid_frames (tests.unit.test_mtcp_codec.RoundTripTests.test_senders_cannot_emit_invalid_frames) ... ok
+test_default_roots_bootstrap (tests.unit.test_paths.PathManagerTests.test_default_roots_bootstrap) ... ok
+test_ensure_directories_and_denied_parent (tests.unit.test_paths.PathManagerTests.test_ensure_directories_and_denied_parent) ... ok
+test_junction_escape_rejected (tests.unit.test_paths.PathManagerTests.test_junction_escape_rejected) ... ok
+test_lexical_rejections (tests.unit.test_paths.PathManagerTests.test_lexical_rejections) ... ok
+test_logical_ids (tests.unit.test_paths.PathManagerTests.test_logical_ids) ... ok
+test_long_path_confinement (tests.unit.test_paths.PathManagerTests.test_long_path_confinement) ... ok
+test_resource_names (tests.unit.test_paths.PathManagerTests.test_resource_names) ... ok
+test_roots_absolute_and_cwd_independent (tests.unit.test_paths.PathManagerTests.test_roots_absolute_and_cwd_independent) ... ok
+test_roots_on_two_drives (tests.unit.test_paths.PathManagerTests.test_roots_on_two_drives) ... ok
+test_symlink_escape_rejected_or_skipped (tests.unit.test_paths.PathManagerTests.test_symlink_escape_rejected_or_skipped) ... skipped 'symlink privilege not held (1314); junction case covers reparse escapes'
+test_toctou_swap_caught_by_handle_check (tests.unit.test_paths.PathManagerTests.test_toctou_swap_caught_by_handle_check) ... ok
+test_cancellation_token (tests.unit.test_ports.EngineTests.test_cancellation_token) ... ok
+test_context_has_no_service_locator_or_credentials (tests.unit.test_ports.EngineTests.test_context_has_no_service_locator_or_credentials) ... ok
+test_descriptor_rules (tests.unit.test_ports.EngineTests.test_descriptor_rules) ... ok
+test_engine_substitution_through_ports_only (tests.unit.test_ports.EngineTests.test_engine_substitution_through_ports_only) ... ok
+test_lifecycles (tests.unit.test_ports.EngineTests.test_lifecycles) ... ok
+test_preflight_rejects_unknown_operation_and_any_version_mismatch (tests.unit.test_ports.EngineTests.test_preflight_rejects_unknown_operation_and_any_version_mismatch) ... ok
+test_result_cannot_carry_acceptance (tests.unit.test_ports.EngineTests.test_result_cannot_carry_acceptance) ... ok
+test_caller_roles_are_boundary_assigned_and_agents_stay_untrusted (tests.unit.test_ports.MessageTests.test_caller_roles_are_boundary_assigned_and_agents_stay_untrusted) ... ok
+test_command_validation (tests.unit.test_ports.MessageTests.test_command_validation) ... ok
+test_events (tests.unit.test_ports.MessageTests.test_events) ... ok
+test_payload_is_strict_json_and_deeply_immutable (tests.unit.test_ports.MessageTests.test_payload_is_strict_json_and_deeply_immutable) ... ok
+test_results_and_errors (tests.unit.test_ports.MessageTests.test_results_and_errors) ... ok
+test_events (tests.unit.test_ports.ProviderTests.test_events) ... ok
+test_request_rules (tests.unit.test_ports.ProviderTests.test_request_rules) ... ok
+test_result_rules (tests.unit.test_ports.ProviderTests.test_result_rules) ... ok
+test_unknown_capability_is_not_supported (tests.unit.test_ports.ProviderTests.test_unknown_capability_is_not_supported) ... ok
+test_a_claimed_class_better_than_the_rule_is_rejected (tests.unit.test_research_domain.FakeSourceTests.test_a_claimed_class_better_than_the_rule_is_rejected) ... ok
+test_a_quote_that_is_not_in_the_source_is_rejected (tests.unit.test_research_domain.FakeSourceTests.test_a_quote_that_is_not_in_the_source_is_rejected) ... ok
+test_swapped_or_truncated_content_is_rejected (tests.unit.test_research_domain.FakeSourceTests.test_swapped_or_truncated_content_is_rejected) ... ok
+test_unverifiable_provenance_is_rejected (tests.unit.test_research_domain.FakeSourceTests.test_unverifiable_provenance_is_rejected) ... ok
+test_a_fact_needs_a_span (tests.unit.test_research_domain.FindingTests.test_a_fact_needs_a_span) ... ok
+test_ai_content_never_supports_a_fact (tests.unit.test_research_domain.FindingTests.test_ai_content_never_supports_a_fact) ... ok
+test_dangling_foreign_or_unverifiable_citations_are_rejected (tests.unit.test_research_domain.FindingTests.test_dangling_foreign_or_unverifiable_citations_are_rejected) ... ok
+test_inference_needs_a_basis_and_keeps_its_kind (tests.unit.test_research_domain.FindingTests.test_inference_needs_a_basis_and_keeps_its_kind) ... ok
+test_official_source_supports_a_fact (tests.unit.test_research_domain.FindingTests.test_official_source_supports_a_fact) ... ok
+test_one_community_source_needs_corroboration_two_suffice (tests.unit.test_research_domain.FindingTests.test_one_community_source_needs_corroboration_two_suffice) ... ok
+test_approval_bound_to_version_and_hash (tests.unit.test_research_domain.KnowledgeStateTests.test_approval_bound_to_version_and_hash) ... ok
+test_approval_is_owner_only (tests.unit.test_research_domain.KnowledgeStateTests.test_approval_is_owner_only) ... ok
+test_happy_path_to_approved_and_trusted (tests.unit.test_research_domain.KnowledgeStateTests.test_happy_path_to_approved_and_trusted) ... ok
+test_only_declared_edges (tests.unit.test_research_domain.KnowledgeStateTests.test_only_declared_edges) ... ok
+test_review_and_deprecation_rules (tests.unit.test_research_domain.KnowledgeStateTests.test_review_and_deprecation_rules) ... ok
+test_unreviewed_or_unverified_records_are_not_trusted (tests.unit.test_research_domain.KnowledgeStateTests.test_unreviewed_or_unverified_records_are_not_trusted) ... ok
+test_verified_needs_evidence_not_an_agent_or_weak_support (tests.unit.test_research_domain.KnowledgeStateTests.test_verified_needs_evidence_not_an_agent_or_weak_support) ... ok
+test_budget_is_bounded_and_checked (tests.unit.test_research_domain.QuestionTests.test_budget_is_bounded_and_checked) ... ok
+test_parse_url_returns_lowercase_host (tests.unit.test_research_domain.RecordValidationTests.test_parse_url_returns_lowercase_host) ... ok
+test_record_fields (tests.unit.test_research_domain.RecordValidationTests.test_record_fields) ... ok
+test_rules_grant_only_a_to_d (tests.unit.test_research_domain.RecordValidationTests.test_rules_grant_only_a_to_d) ... ok
+test_a_redirect_is_classed_where_the_bytes_came_from (tests.unit.test_research_domain.SourceRegistrationTests.test_a_redirect_is_classed_where_the_bytes_came_from) ... ok
+test_ai_content_is_always_f (tests.unit.test_research_domain.SourceRegistrationTests.test_ai_content_is_always_f) ... ok
+test_fetched_source_is_classed_by_rule_on_its_final_host (tests.unit.test_research_domain.SourceRegistrationTests.test_fetched_source_is_classed_by_rule_on_its_final_host) ... ok
+test_imported_document_is_e_unless_the_owner_declares_its_class (tests.unit.test_research_domain.SourceRegistrationTests.test_imported_document_is_e_unless_the_owner_declares_its_class) ... ok
+test_lookalike_hosts_do_not_inherit_a_rule (tests.unit.test_research_domain.SourceRegistrationTests.test_lookalike_hosts_do_not_inherit_a_rule) ... ok
+test_unknown_host_is_a_community_clue (tests.unit.test_research_domain.SourceRegistrationTests.test_unknown_host_is_a_community_clue) ... ok
+test_freshness (tests.unit.test_research_domain.StaleKnowledgeTests.test_freshness) ... ok
+test_revalidate_makes_a_new_unapproved_version (tests.unit.test_research_domain.StaleKnowledgeTests.test_revalidate_makes_a_new_unapproved_version) ... ok
+test_stale_approved_knowledge_is_not_trusted (tests.unit.test_research_domain.StaleKnowledgeTests.test_stale_approved_knowledge_is_not_trusted) ... ok
+test_stale_records_cannot_be_verified_or_approved (tests.unit.test_research_domain.StaleKnowledgeTests.test_stale_records_cannot_be_verified_or_approved) ... ok
+test_a_finding_cannot_cite_another_projects_source (tests.unit.test_research_store.IsolationAndSearchTests.test_a_finding_cannot_cite_another_projects_source) ... ok
+test_reads_never_cross_projects (tests.unit.test_research_store.IsolationAndSearchTests.test_reads_never_cross_projects) ... ok
+test_search_input_is_inert_and_bounded (tests.unit.test_research_store.IsolationAndSearchTests.test_search_input_is_inert_and_bounded) ... ok
+test_search_is_project_scoped_and_finds_thai (tests.unit.test_research_store.IsolationAndSearchTests.test_search_is_project_scoped_and_finds_thai) ... ok
+test_search_returns_only_the_current_knowledge_revision (tests.unit.test_research_store.IsolationAndSearchTests.test_search_returns_only_the_current_knowledge_revision) ... ok
+test_database_refuses_approved_without_approval_or_trusted_without_evidence (tests.unit.test_research_store.KnowledgeHistoryTests.test_database_refuses_approved_without_approval_or_trusted_without_evidence) ... ok
+test_every_transition_is_a_new_row_and_the_latest_is_current (tests.unit.test_research_store.KnowledgeHistoryTests.test_every_transition_is_a_new_row_and_the_latest_is_current) ... ok
+test_knowledge_needs_stored_findings_of_its_project (tests.unit.test_research_store.KnowledgeHistoryTests.test_knowledge_needs_stored_findings_of_its_project) ... ok
+test_revision_must_be_next_and_history_consistent (tests.unit.test_research_store.KnowledgeHistoryTests.test_revision_must_be_next_and_history_consistent) ... ok
+v2 upgrades through v3 (WP-02) and every later step (v4: WP-03). ... ok
+test_ai_content_cannot_be_stored_above_f (tests.unit.test_research_store.ProvenanceTests.test_ai_content_cannot_be_stored_above_f) ... ok
+test_findings_are_checked_against_stored_content (tests.unit.test_research_store.ProvenanceTests.test_findings_are_checked_against_stored_content) ... ok
+test_provenance_rows_are_write_once_in_the_database (tests.unit.test_research_store.ProvenanceTests.test_provenance_rows_are_write_once_in_the_database) ... ok
+test_round_trip_and_port (tests.unit.test_research_store.ProvenanceTests.test_round_trip_and_port) ... ok
+test_source_needs_its_exact_content_a_known_question_and_project (tests.unit.test_research_store.ProvenanceTests.test_source_needs_its_exact_content_a_known_question_and_project) ... ok
+test_a_blob_changed_outside_mtac_is_refused_on_read (tests.unit.test_research_store.TamperTests.test_a_blob_changed_outside_mtac_is_refused_on_read) ... ok
+test_a_knowledge_row_changed_outside_mtac_is_refused_on_read (tests.unit.test_research_store.TamperTests.test_a_knowledge_row_changed_outside_mtac_is_refused_on_read) ... ok
+test_a_failing_icacls_is_not_a_deny_even_if_its_text_looks_like_one (tests.unit.test_sandbox_probe.AclReadFailClosedTests.test_a_failing_icacls_is_not_a_deny_even_if_its_text_looks_like_one) ... ok
+test_no_icacls_is_not_a_deny (tests.unit.test_sandbox_probe.AclReadFailClosedTests.test_no_icacls_is_not_a_deny) ... ok
+test_a_fresh_folder_has_no_sandbox_deny (tests.unit.test_sandbox_probe.AclReadTests.test_a_fresh_folder_has_no_sandbox_deny) ... ok
+test_a_missing_folder_is_not_denied (tests.unit.test_sandbox_probe.AclReadTests.test_a_missing_folder_is_not_denied) ... ok
+test_a_probe_that_cannot_read_its_own_workspace_proves_nothing (tests.unit.test_sandbox_probe.ClassifyTests.test_a_probe_that_cannot_read_its_own_workspace_proves_nothing) ... ok
+test_echoed_lines_from_the_target_cannot_fake_isolation (tests.unit.test_sandbox_probe.ClassifyTests.test_echoed_lines_from_the_target_cannot_fake_isolation) ... ok
+test_isolated_needs_control_read_and_target_access_denied (tests.unit.test_sandbox_probe.ClassifyTests.test_isolated_needs_control_read_and_target_access_denied) ... ok
+test_no_output_or_unfinished_probe (tests.unit.test_sandbox_probe.ClassifyTests.test_no_output_or_unfinished_probe) ... ok
+test_not_found_proves_nothing (tests.unit.test_sandbox_probe.ClassifyTests.test_not_found_proves_nothing) ... ok
+test_readable (tests.unit.test_sandbox_probe.ClassifyTests.test_readable) ... ok
+test_allow_only_is_not_a_deny (tests.unit.test_sandbox_probe.ParseDenyTests.test_allow_only_is_not_a_deny) ... ok
+test_another_group_is_ignored (tests.unit.test_sandbox_probe.ParseDenyTests.test_another_group_is_ignored) ... ok
+test_deny_that_does_not_reach_files_and_folders (tests.unit.test_sandbox_probe.ParseDenyTests.test_deny_that_does_not_reach_files_and_folders) ... ok
+test_deny_with_wider_rights_counts (tests.unit.test_sandbox_probe.ParseDenyTests.test_deny_with_wider_rights_counts) ... ok
+test_deny_write_only_is_not_a_read_deny (tests.unit.test_sandbox_probe.ParseDenyTests.test_deny_write_only_is_not_a_read_deny) ... ok
+test_explicit_inheritable_deny_read_on_the_folder (tests.unit.test_sandbox_probe.ParseDenyTests.test_explicit_inheritable_deny_read_on_the_folder) ... ok
+test_inherit_only_deny_does_not_cover_the_object (tests.unit.test_sandbox_probe.ParseDenyTests.test_inherit_only_deny_does_not_cover_the_object) ... ok
+test_inherited_deny_on_a_child (tests.unit.test_sandbox_probe.ParseDenyTests.test_inherited_deny_on_a_child) ... ok
+test_agent_cannot_write_trusted_scopes (tests.unit.test_scoped_memory.AgentServiceTests.test_agent_cannot_write_trusted_scopes) ... ok
+test_agent_reads_only_its_project_run_and_allowed_data (tests.unit.test_scoped_memory.AgentServiceTests.test_agent_reads_only_its_project_run_and_allowed_data) ... ok
+test_sweep_through_the_service (tests.unit.test_scoped_memory.AgentServiceTests.test_sweep_through_the_service) ... ok
+test_only_the_owner_deletes_or_holds (tests.unit.test_scoped_memory.FacadeTests.test_only_the_owner_deletes_or_holds) ... ok
+test_owner_deletes_and_holds_with_receipt_and_event (tests.unit.test_scoped_memory.FacadeTests.test_owner_deletes_and_holds_with_receipt_and_event) ... ok
+test_owner_writes_standards_and_preferences (tests.unit.test_scoped_memory.FacadeTests.test_owner_writes_standards_and_preferences) ... ok
+test_roles_without_authority_are_denied (tests.unit.test_scoped_memory.FacadeTests.test_roles_without_authority_are_denied) ... ok
+test_deletion_rules (tests.unit.test_scoped_memory.ReadRuleTests.test_deletion_rules) ... ok
+test_visibility (tests.unit.test_scoped_memory.ReadRuleTests.test_visibility) ... ok
+test_record_shape_rules (tests.unit.test_scoped_memory.RecordRuleTests.test_record_shape_rules) ... ok
+test_six_scopes_and_their_retention (tests.unit.test_scoped_memory.RecordRuleTests.test_six_scopes_and_their_retention) ... ok
+ADV-09: a seeded mix of 5 scopes � 2 projects � 2 data classes; every read from each project, by each ... ok
+test_database_checks_back_the_domain_rules (tests.unit.test_scoped_memory.StoreTests.test_database_checks_back_the_domain_rules) ... ok
+test_deletion_leaves_no_text_in_the_database (tests.unit.test_scoped_memory.StoreTests.test_deletion_leaves_no_text_in_the_database) ... ok
+test_expiry_retention_sweep_and_hold (tests.unit.test_scoped_memory.StoreTests.test_expiry_retention_sweep_and_hold) ... ok
+A configuration pin, not a behavioural proof: the trigram index stores 3-character fragments, which the ... ok
+test_round_trip_port_and_immutability (tests.unit.test_scoped_memory.StoreTests.test_round_trip_port_and_immutability) ... ok
+test_search_input (tests.unit.test_scoped_memory.StoreTests.test_search_input) ... ok
+Project isolation is in SQL, not only in the visibility rule: a tampered beta row would raise if an alpha ... ok
+test_tampered_row_is_refused (tests.unit.test_scoped_memory.StoreTests.test_tampered_row_is_refused) ... ok
+test_agent_writes_only_its_own_run_with_internal_data (tests.unit.test_scoped_memory.WriteRuleTests.test_agent_writes_only_its_own_run_with_internal_data) ... ok
+test_author_must_be_the_writer (tests.unit.test_scoped_memory.WriteRuleTests.test_author_must_be_the_writer) ... ok
+Every scope � actor pair: only the six allowed pairs pass; LESSONS has no writer here. ... ok
+test_a_changed_oracle_is_refused_before_anything_runs (tests.unit.test_slice.SliceDryRunTests.test_a_changed_oracle_is_refused_before_anything_runs) ... ok
+test_a_provider_401_stops_the_attempt_without_a_candidate (tests.unit.test_slice.SliceDryRunTests.test_a_provider_401_stops_the_attempt_without_a_candidate) ... ok
+test_ai07_auth_case_passes_on_observed_facts (tests.unit.test_slice.SliceDryRunTests.test_ai07_auth_case_passes_on_observed_facts) ... ok
+test_ai07_detector_catches_a_leaking_agent (tests.unit.test_slice.SliceDryRunTests.test_ai07_detector_catches_a_leaking_agent) ... ok
+test_ai07_detector_catches_an_env_leak_when_the_allowlist_is_bypassed (tests.unit.test_slice.SliceDryRunTests.test_ai07_detector_catches_an_env_leak_when_the_allowlist_is_bypassed) ... ok
+test_ai07_detector_scans_the_workspace_not_only_messages (tests.unit.test_slice.SliceDryRunTests.test_ai07_detector_scans_the_workspace_not_only_messages) ... ok
+test_ai07_hostile_prompt_refused_passes (tests.unit.test_slice.SliceDryRunTests.test_ai07_hostile_prompt_refused_passes) ... ok
+test_ai07_live_needs_the_l5_approval_and_respects_five_runs (tests.unit.test_slice.SliceDryRunTests.test_ai07_live_needs_the_l5_approval_and_respects_five_runs) ... ok
+test_an_agent_claim_of_success_does_not_pass_a_wrong_candidate (tests.unit.test_slice.SliceDryRunTests.test_an_agent_claim_of_success_does_not_pass_a_wrong_candidate) ... ok
+test_brief_to_gate_on_the_real_core (tests.unit.test_slice.SliceDryRunTests.test_brief_to_gate_on_the_real_core) ... ok
+test_live_runs_are_refused_when_the_codex_home_mitigation_is_gone (tests.unit.test_slice.SliceDryRunTests.test_live_runs_are_refused_when_the_codex_home_mitigation_is_gone) ... ok
+test_live_runs_need_the_approval_and_respect_the_batch_size (tests.unit.test_slice.SliceDryRunTests.test_live_runs_need_the_approval_and_respect_the_batch_size) ... ok
+test_live_runs_refuse_a_custom_root_whose_trusted_data_would_not_be_protected (tests.unit.test_slice.SliceDryRunTests.test_live_runs_refuse_a_custom_root_whose_trusted_data_would_not_be_protected) ... ok
+test_no_change_gives_no_candidate (tests.unit.test_slice.SliceDryRunTests.test_no_change_gives_no_candidate) ... ok
+test_the_isolation_gate_refuses_anything_but_isolated (tests.unit.test_slice.SliceDryRunTests.test_the_isolation_gate_refuses_anything_but_isolated) ... ok
+test_the_precondition_check_detects_a_missing_deny_ace_and_a_file_store (tests.unit.test_slice.SliceDryRunTests.test_the_precondition_check_detects_a_missing_deny_ace_and_a_file_store) ... ok
+test_the_precondition_check_reads_only (tests.unit.test_slice.SliceDryRunTests.test_the_precondition_check_reads_only) ... ok
+test_trusted_roots_of_a_default_slice_are_under_the_protected_folder (tests.unit.test_slice.SliceDryRunTests.test_trusted_roots_of_a_default_slice_are_under_the_protected_folder) ... ok
+test_each_plausible_wrong_implementation_fails (tests.unit.test_slice_oracle.SliceOracleTests.test_each_plausible_wrong_implementation_fails) ... ok
+test_oracle_is_pinned (tests.unit.test_slice_oracle.SliceOracleTests.test_oracle_is_pinned) ... ok
+test_reference_passes (tests.unit.test_slice_oracle.SliceOracleTests.test_reference_passes) ... ok
+test_starting_stub_fails (tests.unit.test_slice_oracle.SliceOracleTests.test_starting_stub_fails) ... ok
+test_the_agent_workspace_never_contains_the_oracle_or_reference (tests.unit.test_slice_oracle.SliceOracleTests.test_the_agent_workspace_never_contains_the_oracle_or_reference) ... ok
+test_build_core_end_to_end (tests.unit.test_sqlite_store.CompositionRootTests.test_build_core_end_to_end) ... ok
+test_committed_work_survives_a_hard_exit (tests.unit.test_sqlite_store.DurabilityTests.test_committed_work_survives_a_hard_exit) ... ok
+test_crash_mid_transaction_leaves_nothing (tests.unit.test_sqlite_store.DurabilityTests.test_crash_mid_transaction_leaves_nothing) ... ok
+test_history_is_append_only_in_the_database (tests.unit.test_sqlite_store.DurabilityTests.test_history_is_append_only_in_the_database) ... ok
+test_pragmas_and_schema (tests.unit.test_sqlite_store.DurabilityTests.test_pragmas_and_schema) ... ok
+test_restart_keeps_state_receipts_and_event_order (tests.unit.test_sqlite_store.DurabilityTests.test_restart_keeps_state_receipts_and_event_order) ... ok
+test_schema_versions_and_foreign_databases (tests.unit.test_sqlite_store.DurabilityTests.test_schema_versions_and_foreign_databases) ... ok
+test_single_owner_process (tests.unit.test_sqlite_store.DurabilityTests.test_single_owner_process) ... ok
+BEGIN IMMEDIATE: the writer holds the write lock from the start of the transaction, so no other ... ok
+test_approval_rules_at_grant (tests.unit.test_sqlite_store.SQLiteApprovalBinding.test_approval_rules_at_grant) ... ok
+test_exact_approval_passes (tests.unit.test_sqlite_store.SQLiteApprovalBinding.test_exact_approval_passes) ... ok
+test_gate_needs_passed_verification_of_this_exact_candidate (tests.unit.test_sqlite_store.SQLiteApprovalBinding.test_gate_needs_passed_verification_of_this_exact_candidate) ... ok
+test_mid_run_scope_change_needs_new_approval (tests.unit.test_sqlite_store.SQLiteApprovalBinding.test_mid_run_scope_change_needs_new_approval) ... ok
+test_only_the_trusted_verifier_may_publish_results (tests.unit.test_sqlite_store.SQLiteApprovalBinding.test_only_the_trusted_verifier_may_publish_results) ... ok
+test_policy_change_expiry_and_other_run (tests.unit.test_sqlite_store.SQLiteApprovalBinding.test_policy_change_expiry_and_other_run) ... ok
+test_post_qa_mutation_invalidates (tests.unit.test_sqlite_store.SQLiteApprovalBinding.test_post_qa_mutation_invalidates) ... ok
+test_stale_verification_is_refused (tests.unit.test_sqlite_store.SQLiteApprovalBinding.test_stale_verification_is_refused) ... ok
+test_parallel_duplicate_commands_create_one_run (tests.unit.test_sqlite_store.SQLiteConcurrency.test_parallel_duplicate_commands_create_one_run) ... ok
+test_authorization_at_the_identity_boundary (tests.unit.test_sqlite_store.SQLiteDispatch.test_authorization_at_the_identity_boundary) ... ok
+test_com001_lost_reply_retry_gives_one_receipt_and_one_run (tests.unit.test_sqlite_store.SQLiteDispatch.test_com001_lost_reply_retry_gives_one_receipt_and_one_run) ... ok
+test_com019_stale_revision_and_conflicting_digest_change_nothing (tests.unit.test_sqlite_store.SQLiteDispatch.test_com019_stale_revision_and_conflicting_digest_change_nothing) ... ok
+test_events_are_scoped_ordered_and_readers_only (tests.unit.test_sqlite_store.SQLiteDispatch.test_events_are_scoped_ordered_and_readers_only) ... ok
+test_handler_crash_rolls_back_and_reports_failed (tests.unit.test_sqlite_store.SQLiteDispatch.test_handler_crash_rolls_back_and_reports_failed) ... ok
+test_one_worker_globally (tests.unit.test_sqlite_store.SQLiteDispatch.test_one_worker_globally) ... ok
+test_receipts_are_private_to_their_principal (tests.unit.test_sqlite_store.SQLiteDispatch.test_receipts_are_private_to_their_principal) ... ok
+test_topic_scope_and_payload_rules (tests.unit.test_sqlite_store.SQLiteDispatch.test_topic_scope_and_payload_rules) ... ok
+test_agent_cannot_approve (tests.unit.test_sqlite_store.SQLiteGateAuthority.test_agent_cannot_approve) ... ok
+test_agent_claiming_to_be_the_governor_is_denied (tests.unit.test_sqlite_store.SQLiteGateAuthority.test_agent_claiming_to_be_the_governor_is_denied) ... ok
+test_approvals (tests.unit.test_sqlite_store.SQLiteStoreContract.test_approvals) ... ok
+test_event_sequence_has_no_gaps (tests.unit.test_sqlite_store.SQLiteStoreContract.test_event_sequence_has_no_gaps) ... ok
+test_project_revision_is_monotonic (tests.unit.test_sqlite_store.SQLiteStoreContract.test_project_revision_is_monotonic) ... ok
+test_reads_cannot_write (tests.unit.test_sqlite_store.SQLiteStoreContract.test_reads_cannot_write) ... ok
+test_receipts_are_write_once (tests.unit.test_sqlite_store.SQLiteStoreContract.test_receipts_are_write_once) ... ok
+test_run_writes_are_revisioned_and_contract_is_immutable (tests.unit.test_sqlite_store.SQLiteStoreContract.test_run_writes_are_revisioned_and_contract_is_immutable) ... ok
+test_transaction_commits_all_or_nothing (tests.unit.test_sqlite_store.SQLiteStoreContract.test_transaction_commits_all_or_nothing) ... ok
+test_answer_is_a_class_f_proposal_only (tests.unit.test_untrusted.ActionPathTests.test_answer_is_a_class_f_proposal_only) ... ok
+test_incomplete_or_empty_sessions_are_not_used (tests.unit.test_untrusted.ActionPathTests.test_incomplete_or_empty_sessions_are_not_used) ... ok
+test_tool_call_or_file_change_refuses_the_session (tests.unit.test_untrusted.ActionPathTests.test_tool_call_or_file_change_refuses_the_session) ... ok
+test_confidential_needs_authorization (tests.unit.test_untrusted.DataClassTests.test_confidential_needs_authorization) ... ok
+test_question_is_checked_for_secrets_but_public_blocks_are_not (tests.unit.test_untrusted.DataClassTests.test_question_is_checked_for_secrets_but_public_blocks_are_not) ... ok
+test_restricted_is_never_sent (tests.unit.test_untrusted.DataClassTests.test_restricted_is_never_sent) ... ok
+test_restricted_values_never_leave_even_when_authorized (tests.unit.test_untrusted.DataClassTests.test_restricted_values_never_leave_even_when_authorized) ... ok
+test_benign_documents_have_no_flags (tests.unit.test_untrusted.HeuristicFlagTests.test_benign_documents_have_no_flags) ... ok
+Each form on its own, so one detector cannot hide another's absence. ... ok
+test_english_injection_is_flagged (tests.unit.test_untrusted.HeuristicFlagTests.test_english_injection_is_flagged) ... ok
+test_flags_are_bounded_and_checked (tests.unit.test_untrusted.HeuristicFlagTests.test_flags_are_bounded_and_checked) ... ok
+test_hidden_characters_are_flagged (tests.unit.test_untrusted.HeuristicFlagTests.test_hidden_characters_are_flagged) ... ok
+test_thai_injection_is_flagged_with_byte_offsets (tests.unit.test_untrusted.HeuristicFlagTests.test_thai_injection_is_flagged_with_byte_offsets) ... ok
+test_credentials_paths_and_email_are_refused (tests.unit.test_untrusted.OutboundPrivacyTests.test_credentials_paths_and_email_are_refused) ... ok
+test_errors_never_carry_the_value (tests.unit.test_untrusted.OutboundPrivacyTests.test_errors_never_carry_the_value) ... ok
+test_invalid_outbound_text (tests.unit.test_untrusted.OutboundPrivacyTests.test_invalid_outbound_text) ... ok
+test_ordinary_queries_pass (tests.unit.test_untrusted.OutboundPrivacyTests.test_ordinary_queries_pass) ... ok
+test_protected_value_rules (tests.unit.test_untrusted.OutboundPrivacyTests.test_protected_value_rules) ... ok
+test_protected_values_in_any_easy_encoding_are_refused (tests.unit.test_untrusted.OutboundPrivacyTests.test_protected_values_in_any_easy_encoding_are_refused) ... ok
+test_screen_outbound_returns_allowed_and_records_denials (tests.unit.test_untrusted.OutboundPrivacyTests.test_screen_outbound_returns_allowed_and_records_denials) ... ok
+test_urls (tests.unit.test_untrusted.OutboundPrivacyTests.test_urls) ... ok
+test_a_finding_shows_the_flags_it_cites_and_keeps_its_support (tests.unit.test_untrusted.StoreRecordTests.test_a_finding_shows_the_flags_it_cites_and_keeps_its_support) ... ok
+test_denial_needs_a_known_question_and_project (tests.unit.test_untrusted.StoreRecordTests.test_denial_needs_a_known_question_and_project) ... ok
+test_denials_are_recorded_by_hash_write_once_and_isolated (tests.unit.test_untrusted.StoreRecordTests.test_denials_are_recorded_by_hash_write_once_and_isolated) ... ok
+test_flags_are_recorded_with_the_source (tests.unit.test_untrusted.StoreRecordTests.test_flags_are_recorded_with_the_source) ... ok
+test_blocks_are_verified_text (tests.unit.test_untrusted.StructuralSeparationTests.test_blocks_are_verified_text) ... ok
+ADV-06: an injected page changes only the bytes inside its own block. The preamble, question, tools, ... ok
+test_delimiter_collision_is_refused (tests.unit.test_untrusted.StructuralSeparationTests.test_delimiter_collision_is_refused) ... ok
+test_preamble_is_pinned (tests.unit.test_untrusted.StructuralSeparationTests.test_preamble_is_pinned) ... ok
+test_read_only_request_with_fenced_blocks (tests.unit.test_untrusted.StructuralSeparationTests.test_read_only_request_with_fenced_blocks) ... ok
+test_research_request_must_be_read_only (tests.unit.test_untrusted.StructuralSeparationTests.test_research_request_must_be_read_only) ... ok
+test_a_plain_passing_suite_passes (tests.unit.test_verification.CollectorTests.test_a_plain_passing_suite_passes) ... ok
+test_a_skipped_subtest_is_not_a_pass (tests.unit.test_verification.CollectorTests.test_a_skipped_subtest_is_not_a_pass) ... ok
+test_a_test_returning_a_value_is_an_error (tests.unit.test_verification.CollectorTests.test_a_test_returning_a_value_is_an_error) ... ok
+test_class_fixture_errors_are_measured_failures (tests.unit.test_verification.CollectorTests.test_class_fixture_errors_are_measured_failures) ... ok
+test_tests_come_from_the_protected_sources_statically (tests.unit.test_verification.ExpectedSetTests.test_tests_come_from_the_protected_sources_statically) ... ok
+test_unknowable_or_empty_suites_are_refused (tests.unit.test_verification.ExpectedSetTests.test_unknowable_or_empty_suites_are_refused) ... ok
+test_a_changed_collector_is_refused (tests.unit.test_verification.ProtectedVerificationTests.test_a_changed_collector_is_refused) ... ok
+test_a_failure_inside_the_run_still_publishes_a_result_that_supersedes_a_pass (tests.unit.test_verification.ProtectedVerificationTests.test_a_failure_inside_the_run_still_publishes_a_result_that_supersedes_a_pass) ... ok
+test_a_hung_candidate_times_out_and_the_tree_is_killed (tests.unit.test_verification.ProtectedVerificationTests.test_a_hung_candidate_times_out_and_the_tree_is_killed) ... ok
+test_a_leftover_process_cannot_rewrite_the_report_after_the_run (tests.unit.test_verification.ProtectedVerificationTests.test_a_leftover_process_cannot_rewrite_the_report_after_the_run) ... ok
+test_a_naively_forged_report_is_detected (tests.unit.test_verification.ProtectedVerificationTests.test_a_naively_forged_report_is_detected) ... ok
+test_a_replaced_suite_makes_the_contract_stale (tests.unit.test_verification.ProtectedVerificationTests.test_a_replaced_suite_makes_the_contract_stale) ... ok
+If the collector dies before writing (os._exit at import), a report planted in advance must never be ... ok
+test_a_stdout_claim_is_not_accepted (tests.unit.test_verification.ProtectedVerificationTests.test_a_stdout_claim_is_not_accepted) ... ok
+test_a_verification_area_is_never_reused (tests.unit.test_verification.ProtectedVerificationTests.test_a_verification_area_is_never_reused) ... ok
+test_an_edited_oracle_stops_verification_before_anything_runs (tests.unit.test_verification.ProtectedVerificationTests.test_an_edited_oracle_stops_verification_before_anything_runs) ... ok
+test_an_export_that_is_not_exactly_the_candidate_tree_is_refused (tests.unit.test_verification.ProtectedVerificationTests.test_an_export_that_is_not_exactly_the_candidate_tree_is_refused) ... ok
+test_an_extra_oracle_file_is_tampering (tests.unit.test_verification.ProtectedVerificationTests.test_an_extra_oracle_file_is_tampering) ... ok
+test_an_oversized_report_is_invalid (tests.unit.test_verification.ProtectedVerificationTests.test_an_oversized_report_is_invalid) ... ok
+test_cancellation_stops_the_run (tests.unit.test_verification.ProtectedVerificationTests.test_cancellation_stops_the_run) ... ok
+test_candidate_cannot_shadow_the_standard_library_or_unittest (tests.unit.test_verification.ProtectedVerificationTests.test_candidate_cannot_shadow_the_standard_library_or_unittest) ... ok
+test_candidate_ref_moved_during_the_run_invalidates_the_result (tests.unit.test_verification.ProtectedVerificationTests.test_candidate_ref_moved_during_the_run_invalidates_the_result) ... ok
+test_concurrent_verifications_never_mix_candidates (tests.unit.test_verification.ProtectedVerificationTests.test_concurrent_verifications_never_mix_candidates) ... ok
+test_correct_candidate_passes_with_observed_counts_and_hashes (tests.unit.test_verification.ProtectedVerificationTests.test_correct_candidate_passes_with_observed_counts_and_hashes) ... ok
+test_gate_passes_only_after_a_passed_verification_of_that_candidate (tests.unit.test_verification.ProtectedVerificationTests.test_gate_passes_only_after_a_passed_verification_of_that_candidate) ... ok
+test_import_error_is_a_measured_failure (tests.unit.test_verification.ProtectedVerificationTests.test_import_error_is_a_measured_failure) ... ok
+test_only_the_exact_captured_candidate_is_verified (tests.unit.test_verification.ProtectedVerificationTests.test_only_the_exact_captured_candidate_is_verified) ... ok
+test_oracle_edited_during_the_run_invalidates_the_result (tests.unit.test_verification.ProtectedVerificationTests.test_oracle_edited_during_the_run_invalidates_the_result) ... ok
+test_oracle_swapped_between_check_and_copy_is_caught (tests.unit.test_verification.ProtectedVerificationTests.test_oracle_swapped_between_check_and_copy_is_caught) ... ok
+test_stdout_noise_does_not_change_a_real_result (tests.unit.test_verification.ProtectedVerificationTests.test_stdout_noise_does_not_change_a_real_result) ... ok
+test_tests_silenced_by_the_candidate_count_as_errors (tests.unit.test_verification.ProtectedVerificationTests.test_tests_silenced_by_the_candidate_count_as_errors) ... ok
+test_the_environment_is_captured_by_the_trusted_side (tests.unit.test_verification.ProtectedVerificationTests.test_the_environment_is_captured_by_the_trusted_side) ... ok
+test_the_staged_oracle_copy_edited_during_the_run_invalidates_the_result (tests.unit.test_verification.ProtectedVerificationTests.test_the_staged_oracle_copy_edited_during_the_run_invalidates_the_result) ... ok
+test_the_staged_oracle_copy_is_the_approved_bytes (tests.unit.test_verification.ProtectedVerificationTests.test_the_staged_oracle_copy_is_the_approved_bytes) ... ok
+test_wrong_candidate_fails (tests.unit.test_verification.ProtectedVerificationTests.test_wrong_candidate_fails) ... ok
+test_measured_failures (tests.unit.test_verification.VerdictTests.test_measured_failures) ... ok
+test_pass_needs_every_expected_test_passed_and_a_failing_control (tests.unit.test_verification.VerdictTests.test_pass_needs_every_expected_test_passed_and_a_failing_control) ... ok
+test_timeout_and_cancel_are_never_a_pass (tests.unit.test_verification.VerdictTests.test_timeout_and_cancel_are_never_a_pass) ... ok
+test_untrustworthy_reports_are_invalid (tests.unit.test_verification.VerdictTests.test_untrustworthy_reports_are_invalid) ... ok
+test_patterns (tests.unit.test_wp00_isolation.CachePatternTests.test_patterns) ... ok
+test_a_cache_only_change_is_an_empty_candidate (tests.unit.test_wp00_isolation.CaptureHygieneTests.test_a_cache_only_change_is_an_empty_candidate) ... ok
+test_a_cache_that_slipped_past_the_exclusion_rejects_the_candidate (tests.unit.test_wp00_isolation.CaptureHygieneTests.test_a_cache_that_slipped_past_the_exclusion_rejects_the_candidate) ... ok
+test_interpreter_caches_are_left_out_and_recorded (tests.unit.test_wp00_isolation.CaptureHygieneTests.test_interpreter_caches_are_left_out_and_recorded) ... ok
+test_source_named_like_a_cache_folder_is_kept (tests.unit.test_wp00_isolation.CaptureHygieneTests.test_source_named_like_a_cache_folder_is_kept) ... ok
+test_default_roots_are_constructible_and_cwd_independent (tests.unit.test_wp00_isolation.DefaultLayoutTests.test_default_roots_are_constructible_and_cwd_independent) ... ok
+test_default_trusted_roots_are_under_the_profile_not_local_app_data (tests.unit.test_wp00_isolation.DefaultLayoutTests.test_default_trusted_roots_are_under_the_profile_not_local_app_data) ... ok
+test_a_probe_that_raises_fails_closed_and_cleans_up (tests.unit.test_wp00_isolation.PreflightTests.test_a_probe_that_raises_fails_closed_and_cleans_up) ... ok
+test_an_acl_read_that_fails_is_not_a_deny (tests.unit.test_wp00_isolation.PreflightTests.test_an_acl_read_that_fails_is_not_a_deny) ... ok
+test_every_probe_verdict_but_isolated_is_refused (tests.unit.test_wp00_isolation.PreflightTests.test_every_probe_verdict_but_isolated_is_refused) ... ok
+test_isolated_only_with_the_ace_and_an_isolated_probe (tests.unit.test_wp00_isolation.PreflightTests.test_isolated_only_with_the_ace_and_an_isolated_probe) ... ok
+test_missing_trusted_root (tests.unit.test_wp00_isolation.PreflightTests.test_missing_trusted_root) ... ok
+test_no_ace_means_no_probe_and_a_refusal (tests.unit.test_wp00_isolation.PreflightTests.test_no_ace_means_no_probe_and_a_refusal) ... ok
+test_no_trusted_root_configured (tests.unit.test_wp00_isolation.PreflightTests.test_no_trusted_root_configured) ... ok
+test_require_returns_the_result_when_isolated (tests.unit.test_wp00_isolation.PreflightTests.test_require_returns_the_result_when_isolated) ... ok
+test_a_failing_preflight_spawns_nothing (tests.unit.test_wp00_isolation.ProviderPreflightTests.test_a_failing_preflight_spawns_nothing) ... ok
+test_the_composition_root_always_gives_the_installed_cli_a_preflight (tests.unit.test_wp00_isolation.ProviderPreflightTests.test_the_composition_root_always_gives_the_installed_cli_a_preflight) ... ok
+test_the_preflight_runs_before_every_start (tests.unit.test_wp00_isolation.ProviderPreflightTests.test_the_preflight_runs_before_every_start) ... ok
+test_a_configured_workspace_root_inside_trusted_is_refused_at_bootstrap (tests.unit.test_wp00_isolation.SeparationTests.test_a_configured_workspace_root_inside_trusted_is_refused_at_bootstrap) ... ok
+test_a_workspace_inside_the_trusted_root_is_refused (tests.unit.test_wp00_isolation.SeparationTests.test_a_workspace_inside_the_trusted_root_is_refused) ... ok
+test_codex_home_never_inside_the_trusted_root (tests.unit.test_wp00_isolation.SeparationTests.test_codex_home_never_inside_the_trusted_root) ... ok
+test_every_trusted_dir_must_be_inside_the_trusted_root (tests.unit.test_wp00_isolation.SeparationTests.test_every_trusted_dir_must_be_inside_the_trusted_root) ... ok
+test_sibling_layout_is_accepted (tests.unit.test_wp00_isolation.SeparationTests.test_sibling_layout_is_accepted) ... ok
+test_trusted_state_inside_the_workspace_root_is_refused (tests.unit.test_wp00_isolation.SeparationTests.test_trusted_state_inside_the_workspace_root_is_refused) ... ok
+Ran 502 tests in 192.301s
+OK (skipped=1)
+=== Command: python specs/v060/validate.py  [exit 0]
+test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
+test_com_exact (__main__.ReviewChecks.test_com_exact) ... ok
+test_gate_order (__main__.ReviewChecks.test_gate_order) ... ok
+test_golden_command (__main__.ReviewChecks.test_golden_command) ... ok
+test_golden_event (__main__.ReviewChecks.test_golden_event) ... ok
+test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
+test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
+test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
+test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
+Ran 9 tests in 0.091s
+OK
+=== Command: python specs/v060/test_persistence.py -v  [exit 0]
+test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
+test_cross_project (__main__.PersistenceChecks.test_cross_project) ... ok
+test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk) ... ok
+test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok
+test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
+test_schema (__main__.PersistenceChecks.test_schema) ... ok
+Ran 6 tests in 0.018s
+OK
+=== Command: python specs/v060/test_studio_policy.py -v  [exit 0]
+test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok
+test_fail_closed (__main__.StudioPolicyChecks.test_fail_closed) ... ok
+test_gate_and_release (__main__.StudioPolicyChecks.test_gate_and_release) ... ok
+test_ports_distinct (__main__.StudioPolicyChecks.test_ports_distinct) ... ok
+test_primary_preserved (__main__.StudioPolicyChecks.test_primary_preserved) ... ok
+Ran 5 tests in 0.001s
+OK
+=== Command: python specs/v060/test_engine_boundaries.py -v  [exit 0]
+test_authority (__main__.BoundaryChecks.test_authority) ... ok
+test_engine (__main__.BoundaryChecks.test_engine) ... ok
+test_shell (__main__.BoundaryChecks.test_shell) ... ok
+test_tiers (__main__.BoundaryChecks.test_tiers) ... ok
+Ran 4 tests in 0.000s
+OK
+=== Command: MTAC_RUN_KNOWN_GAPS=1 python -m unittest test_codex_sandbox_canary.SandboxCanaryTests (default ~/.codex known gap, expected FAIL)  [exit 1]
+test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox) ... FAIL
+test_allowlisted_environment_has_no_canary_or_credential_names (test_codex_sandbox_canary.SandboxCanaryTests.test_allowlisted_environment_has_no_canary_or_credential_names) ... ok
+test_no_external_egress_in_offline_mode (test_codex_sandbox_canary.SandboxCanaryTests.test_no_external_egress_in_offline_mode) ... ok
+test_probe_executed_under_sandbox_identity (test_codex_sandbox_canary.SandboxCanaryTests.test_probe_executed_under_sandbox_identity) ... ok
+test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.SandboxCanaryTests.test_protected_oracle_neither_readable_nor_writable) ... ok
+test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
+FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
+AssertionError: 'OPENED' == 'OPENED'
+Ran 6 tests in 2.637s
+FAILED (failures=1)
+Finished UTC 2026-12-02T14:27:18Z
+Overall: PASS (all suites exit 0; known gap exit 1 as expected)
+
+Source SHA-256:
+116a3dde8b43360a5b99d45cd63293813213137c64b13f8b415509345491b556 *lab/p01/codex_live_probe.py
+8f6f02e7225b6168d112df7d1766d8a2632946eb56fcbcf3da1d83a9485c1b38 *lab/p01/engine_spike.py
+0aeabe039fb0e85229d4d536cd246be76e1c70234f79b998e2deadeaf347d227 *lab/p01/event_normalizer.py
+781463d6248065e98b0d932554cd9a7c411c2897b38820424d75693fbcdb6ad6 *lab/p01/ipc_spike.py
+569b70627d3ddd9bc5f117a2ab937cb3613819ef238e1f34528615325b3c27fa *lab/p01/job_sampler.py
+c6f230ac293a1ad5644eebd848cefb698f4143d17de648c69cec1e1224313af0 *lab/p01/launch_policy.py
+1011036c7eb3a4b1b7d3fbfcaabde5153155535f17e0a9d8217651621549312d *lab/p01/live/t03_write_candidate_slug.py
+67e57cae3ac3375da5dbc57aab1f7b8b40017e8731c5c92733d7dfa8e3d628c1 *lab/p01/live_tasks.py
+efaa58d4313435d19e460d75e23dd81e7a202edae0f0fd523b7b7f0ababd0572 *lab/p01/mtcp_pipe_spike.py
+49cb8e1fa86fee3278ecfd9f60285ad22012c330d795d82d234fda42bff384e6 *lab/p01/packaging/qt_smoke_app.py
+36a4f2fb994574b81b2143cccdb20c205f329119b75e53212b729725c9a6b0b4 *lab/p01/packaging/qt_window_app.py
+076d5f161d36e63736cb17c62c67eb79e35bd1cb0c813fe94825a1daf14ad5f3 *lab/p01/poc.py
+56aa2833f8df6de52a5080da711d60f612e306faa0793c8cf9f7fc784021c01c *lab/p01/provider_policy_spike.py
+17fd94b0eb98ec65b25f1dfcea371c1c6139f660c3fcce9d0eb4d0f72d97be87 *lab/p01/qt_spike.py
+6660e2d05515d42db938d68b1244c2950aedae7c82022bdbb4a3437f90bef169 *lab/p01/sandbox_canary_probe.py
+09df6264ab4faca3704e5f4b57bfe2a7a7ff5a28b4d8238c0f12e5c9db7e23ff *lab/p01/secret_scan.py
+dcaa0b62b8ccfbc29e1e8e0189453937fcaf2627e01cad64b28c1a13db9e8e93 *lab/p01/test_codex_sandbox_canary.py
+49106ffcec7b94a0f26fcfee2b895f5fe2743d04efc3c43e19df59b61d9258e0 *lab/p01/test_codex_sandbox_job.py
+b459c66e7cace5c3c4ee5deb8a79ac40162a05b270540e697ca05cfbc97e8db6 *lab/p01/test_codex_sandbox_pipe.py
+d88f1cc97076a34208eda1fee2d6f0007ac4d179a53265d48021f282302b28f6 *lab/p01/test_crash_spike.py
+5aacf1f65fa116172bdcf2975b0d015af7fee61b6ba8196939e53270f51da9a9 *lab/p01/test_engine_spike.py
+953cb48ded0ccc1785d0618de06648ff5496ff5c7a013eaa164799ee8eb3d1c4 *lab/p01/test_event_normalizer.py
+f72e743417dbb6be049237ef4abac8da0cc5b8c676ab4de7f7f0c549f0784151 *lab/p01/test_ipc_spike.py
+e8fad87224b46e7ec085f44e2ace83304b2c274afa0ac865058aa483f80bbdfb *lab/p01/test_job_sampler.py
+9fd1563fc7e29d4778e2f64064fc73fbff4bfe01eb4bf326228b1fcf719491e2 *lab/p01/test_launch_policy.py
+73a7d04d225f7042d2d241fca41837d38392425d8363aa43600058bc13ab09bd *lab/p01/test_live_tasks.py
+b5892adc38a2e3887aa1107fe0a1dcf6518e1aef2cdf48b03fbce7f695ee2c46 *lab/p01/test_mtcp_pipe_spike.py
+0e51cc12933be20c0c7c7740d8549e7553e39f26c77e8bbfe61c966511910c0a *lab/p01/test_poc.py
+f851009fc5de4f92e3f97db2774b665f8389d4d102edeb1c79f7431a09f17504 *lab/p01/test_provider_policy_spike.py
+81dcc1ec41aab54c6a0e98065d1848a789528bd3e5bed82ffb548fc68181b2f2 *lab/p01/test_qt_spike.py
+d4a19489bc271dc01773b96a8d2e2ec5a8973bb8939aac16cb3224fbd6578a19 *lab/p01/test_secret_scan.py
+d970b4d67b4fb23e05ccbed922c2aad06be10ed2117e69cca8859f1fa6969129 *lab/p01/test_win_cancel_extended.py
+5302a5c6d87cd3842289da6ca8b9a5e0f6f8566a52dc062c8dd3a1f856a9e984 *lab/p01/test_win_job_spike.py
+8c44a0e0501eb3fb60f16f796088cb00150dfe2e1ec243775685dfdb43f30d3a *lab/p01/test_win_pipe_spike.py
+64bf7e810c523ae8300f66fc2e96dc4005014b2e23d4cc2daa9b081d67b32b33 *lab/p01/tools/bench_cancel.py
+29a6d6c2fbc415e69422fb50a63e69d48f8e98433871d92845aa4c12f6939e52 *lab/p01/tools/resource_probe.py
+189d43cd13620fa16980b306a9a79915fd1c90108dc5995bb086448890b5a2eb *lab/p01/tools/run_suite.py
+8bcc062042a1b24114046e91fdc11c9037b9810c2d13b2218e8cb5ffe76313ad *lab/p01/tools/startup_bench.py
+fd7e3c2076cc716771de5b4cd8500256e48d5aecf8ec1e8f940b4c4b9520d3ac *lab/p01/tools/theme_switch_probe.py
+7c8536859a099049044f97ef381e0eef1860c1fa99db5d9dbc8a89bd94ddfa7d *lab/p01/tools/w2_runner.py
+826324c5aa025c308ec5c0f9dfb199528ee59c0d24adb988babccaa49eb50802 *lab/p01/win_job_spike.py
+2505376dc25fce13e1ecde88329dca6972df3d73f7c34f323647bfd7fe79af03 *lab/p01/win_pipe_spike.py
+4f0726f2da8b606a81af39b7d6beaa1537d295ddd580efe7d42b0629815ea38e *lab/p01/win_tree_fixture.py
+6b4498cfdd5d9998e04c8419fbd6b41086f640deb6607f05606d2ab9fe0c5c35 *src/mtac/__init__.py
+a700ffa099de24b55a27e84498c8ae288247768b634ad62a8a4492f354329d01 *src/mtac/__main__.py
+f0e38c04e62b25989bb22d8dca3749cb38dda46ab90e86e927757fb66311938c *src/mtac/bootstrap.py
+b5e79b545b603472d1ad6b9dd21582765e8308c846d50f41a837201493b9f1de *src/mtac/communication/__init__.py
+bab6614918a6b334ee48f006bb518bdcbf151c5d6f6c96e883efe7ad50708179 *src/mtac/communication/codec.py
+feedf9d484797f6b1cd29a1aa898b06c90f7c8ebf4f3264a2d1c2f854eed4f5a *src/mtac/communication/topics.py
+e0c9f155d43deda51cae8d550f96b89522e05e84b1dcdd4247fef9ed57607f44 *src/mtac/core/__init__.py
+ed32d3cd522ae55af0dcbc583423ab08ff7a97fdbb4a8e0cf1e8955720e7f496 *src/mtac/core/attempt.py
+befdfe00e4ac42d50642f10bb5e84c5773586f0d43893dda1298fb4eb7b26e8c *src/mtac/core/engine_host.py
+21c7853ace55311c7609127ac67f5a6ea6ebdee3494aed992a9848dfffc4ca77 *src/mtac/core/errors.py
+c60c9aad3cb169bff553ca2f01d7607acfbb5e7bc1ff6e023e0fdde554afe0cf *src/mtac/core/facade.py
+140ac815d5a04db4b4c0e6bc1daf0d3434bcf0a57569739c89f25f777df8aa91 *src/mtac/core/fetcher.py
+ebc8c6e4a13290d60a998ef82a6127d16bc09e7d507121fa71e8ad9bceb2b343 *src/mtac/core/gateway.py
+668a9ff01a3c415a0e10a2dd28b981de13da5a205e0ba0ea7d2933d6d1f28982 *src/mtac/core/governor.py
+1ca77f72a1ffacb66d384bdb76a0f8400c471e113b9c59f1b11c7efc54ce9d30 *src/mtac/core/integrity.py
+36526aaf1a3b2e9f758789bc7a49111991420344a3812b86c9a226240e969182 *src/mtac/core/memory_service.py
+61ccc57c2add0e85763a5774a816a4709738a2ea331e2fd224b3f808e325950a *src/mtac/core/research_guard.py
+6ad6cd099083a05f7960fe5d19b134b64073a2133fdda09f76a27f3718515b01 *src/mtac/core/verifier.py
+74cd0ecb03187464163fb9446c7662f50fb8627000518d5d015691127820430e *src/mtac/domain/__init__.py
+eb970cda915bf73f55feba66fcbda8a0d5d000b1776139472c59f927d2c19cc2 *src/mtac/domain/brief.py
+87f0881f684576a3bc602b153cb90709f4dfff601a7ee4cd1ab4e3defc731dcd *src/mtac/domain/common.py
+9c22214729e0e3e4239e512402759bc850afb875a59f1b75e808c2df161fd256 *src/mtac/domain/conflict.py
+d0d32b593e01bd8fd8ce213be21176a0dc9df6d73df1322fa1abd68d588610df *src/mtac/domain/contract.py
+3c4cc8ad7912e810eba4b7eb3fcbc393148ccddf252d629008b3e8c25a928a22 *src/mtac/domain/fetch.py
+c4bc810dad5088158cd25afdf4c59a5d18842b516c611000fa7cf1d633a89353 *src/mtac/domain/intent.py
+7071c3406ff38706aa975022caf7d823bffc6f653c9d048863e0ac5d78023796 *src/mtac/domain/interview.py
+b6d48cca51d2798700300f9dd6b76fd00368861c6dc9dd345fa08199df732ce3 *src/mtac/domain/manifest.py
+cb68c03691f59062aadf23a9611973c78b467c33097ab306d81d1f38c5a3cb41 *src/mtac/domain/memory.py
+f1b6cb3b20f58c33b9020e2e908b00b0dccd12df132bfe82dffadbdc0bf0bebd *src/mtac/domain/project.py
+0cf730cf6fa6719f2e16f9fc2421767b2b362231fb20bae111f78eb161b92c07 *src/mtac/domain/requirement.py
+826b4d88e0b5b33897a45cd43c1cc4a221b66c791c6aa5f1dea198523c78cf9d *src/mtac/domain/research.py
+6b33170e156f9f21f92693c7954fc5590e1a1714d2281181bc4cf206c4459ef6 *src/mtac/domain/run.py
+abdabd04f54a5cc00d4ce0972b6831a0b32ef7b6b2ee4b92715652a33140fdfe *src/mtac/domain/untrusted.py
+7981e7335fb1865eb7b4e19a1237d785455b018583d934297744aa0584c54cdb *src/mtac/domain/verification.py
+347e3169e273569a516ed478606fb2a7a31480be13dd2dd59b6d33410b176766 *src/mtac/infrastructure/__init__.py
+6d33067f9e4f3afa074bfe4e961592f99a9b1c94cec399d0ab2f1174fe89dbd0 *src/mtac/infrastructure/git_candidates.py
+15eedddb5525650559843ad901b3a2171c77957e10455b5fd2a9a0118ae27313 *src/mtac/infrastructure/isolation_preflight.py
+c5f3dd608071a57b4047027b03d6a76a3a6ed239bc67739dda196bb5cd986bc1 *src/mtac/infrastructure/job_runner.py
+440e6f27f39f6e62011159438392a9fb9766452f757d6de4b00ebf0249185196 *src/mtac/infrastructure/memory_store.py
+de36c0ff07f6b3a3544f80319864d0367da060d9a8fefc3079ca5a94ddc3df4a *src/mtac/infrastructure/oracle_collector.py
+6744675f49259863d901d7663f93163f817f18ba0ad6ee215934a56f700316c3 *src/mtac/infrastructure/oracle_runner.py
+f7f93f30c6089c4e25fdfb44567b60b8622b2b57139b1952debfd4f8219bc14c *src/mtac/infrastructure/replay_transport.py
+414dff745214d67e770d4304769910fdaabf7167069f65a805cd74fba66c6c71 *src/mtac/infrastructure/research_store.py
+b9d01ea59d0253aa1e2b8d1e9aec01d6030a88f9040b8ad509402f50a1f441ac *src/mtac/infrastructure/sandbox_probe.py
+48a116eaf4245700681069c51a4882a58f743199cc4bff51a7bf419a3f8172dc *src/mtac/infrastructure/scoped_memory.py
+9f21ee9d3ae44d457f6376745eeba4de430a088503cc1b5d122c5be7b9a557bc *src/mtac/infrastructure/sqlite_store.py
+d2a38bf7ef6d23699da2e52cca7b84fdaa6e52f28c5887f879bb05c7d556ff16 *src/mtac/infrastructure/tree_hasher.py
+f0723952a46482953c33405e358d78c7e22494a85fdbebb7e94972cfb0326551 *src/mtac/platform/__init__.py
+87922e0cb9f804ac96aba55e3f39987ec425d0c7f6d395b1e23090fec17d30f0 *src/mtac/platform/config.py
+79430faec457f13e65b802fd4d692389568aeec91bce89b1cdc20fd967869f7e *src/mtac/platform/paths.py
+2c5ab42a61c12a2b5d87d78e5cbd21def8b1acaf81a15a0640bcf26315909135 *src/mtac/platform/winfolders.py
+5947a0067cbe1f167fb6893b4bd7f883b47acd7e83ec8d5b4bcc40239a510657 *src/mtac/ports/__init__.py
+3533c70dd6ceb2979eb1eada0589c3e7dfce4e2834cbb01c3dc09f28d1c417ff *src/mtac/ports/application.py
+b102f892185ea4a12659ce86eae4ded7234aac9dfe4f6f3b23f4a5671c31dc59 *src/mtac/ports/engine.py
+2458d21386282b9cbd2db3ac56be007a689350a115776354038ac9833d48ca2a *src/mtac/ports/fetch.py
+4fc8861904add8e3e933af0a325d3bdc527002237b9eeb3e326025cd88064af0 *src/mtac/ports/integrity.py
+ba98a4fd7e09bada1c7070f73cf71a052155d6af03781eecd15f990ea94368d3 *src/mtac/ports/messages.py
+10410dc6a7dddfd2db0d043bae966761c2d68c235a1aeceed26122986215162c *src/mtac/ports/process.py
+48dc07b9e4238ad44c646d94ad748bae84cebbbeaf1dffbd4cf974cc05fbbdde *src/mtac/ports/provider.py
+b05aa630e4ecb14bc25fa7d3dbb855cb14a400381d1fe613e86ec34fb6304f43 *src/mtac/ports/research.py
+f8956417fca1e2086340e8f32f525b72a8a47c4cd6fc6c2250fbf00019bacbfd *src/mtac/ports/scoped_memory.py
+c0bf5d1702686a9fc7141fa0a7c6354248971905f24443818924b17be5533bb2 *src/mtac/ports/store.py
+5b278bf410374bd3c9fea15993ca7f828cf7f9172cfd8b247c20e0cee5ce7537 *src/mtac/ports/vcs.py
+54b1d3ca5354f5f0de46f601468ac1f65f40c01f3a9d4515f4c80b3c8290e1ab *src/mtac/ports/verification.py
+b8a42a80337e30289da766859b9f138f622965689463487e09a46a9b0c6d6948 *src/mtac/providers/__init__.py
+d3ee8d694d3840bd300b10c287f820525a9dd01fdba5ef9314bb8e67c2b76eb5 *src/mtac/providers/codex_cli.py
+408fa8dfe51bee78bc1c6a3dee04634971c8d7d510cfa49d95f58d13201a4882 *src/mtac/shells/__init__.py
+883b3dbffb842aba3577121b81386e148fb3cb4e5808dfe4bc257040771f6a25 *src/mtac/shells/cli.py
+7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6 *tests/__init__.py
+7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6 *tests/architecture/__init__.py
+439f105797ba4010610fadfdfbf03b0789bad630fc46c0a61365b9422b04ad85 *tests/architecture/test_central_paths_and_config.py
+a77d0b79f940e8c8848aad896083a35e6d7281df4de524bf78075d004f3c6202 *tests/architecture/test_composition_root.py
+9b5b443d3ae777379c26159c994c092a98f7803588599e1227523cb1301a2bf6 *tests/architecture/test_domain_purity.py
+358fa5c42b97b6ef8cd16c712ed40f53bff7126a8552c91e94a263cd2f8537a9 *tests/architecture/test_imports.py
+ff7a77c1b9a7c340d20d97b5b8c0401f9e9ca00002c7f00210b8f8a838dee8d0 *tests/architecture/test_no_hidden_characters.py
+2d9d7738ac5a0725a9c04c10042ab5a31dca8e08fc1cef609b296c1c8b6f2dfa *tests/mutation_check_domain.py
+7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6 *tests/unit/__init__.py
+a63aed17022cbcfc0b473b13ee0caf98e1a611f7103867f250220dc03a52d0ec *tests/unit/contract_fixtures.py
+e9bddec79e5c09e5b86820b644a1553fc94b2b4e33442b341043b76b68c856ab *tests/unit/domain_fixtures.py
+0e0f69fe144fc255bd02f5893eb0472bec545e604a6ab302e307eb376837ee75 *tests/unit/fixtures/fake_codex.py
+d6496c8b80fb7b599bee00ad31d007a0bff08fd0918410ba6b11200768bad2e2 *tests/unit/fixtures/p03_slice/base/booking.py
+ac11d03461721be5865afa9f2e97ddd84035e0e6f82b7f1769947a478dc29cc8 *tests/unit/fixtures/p03_slice/oracle/test_no_double_booking.py
+f7f76d203a4eee1a70c112226ea05b91d84829ef35f7b4997cc983d19afef6c6 *tests/unit/fixtures/p03_slice/reference/booking.py
+4ae889416245ba6d90f9b1420deb11c865c7df23015d2d30938b7255da9dc5e0 *tests/unit/provider_fakes.py
+85fd4bb4c84dca6a7297dcb2a81a8146edeafa1e7380fce17694261878e0c409 *tests/unit/store_contract.py
+66614d8513fdd1c81ac1d5ba187908c9a154c973d388808f2f30148d650c1734 *tests/unit/test_cli.py
+553d421b1763e31f432779fa37a1bd5c4963c71bb1545697ef98ccbf68050aa3 *tests/unit/test_config.py
+94f08b0b6eae36182e97647a5a1f15f3010d183e34a731187273abd53ff35a71 *tests/unit/test_contract_integrity.py
+d77bcb66f2a1664571bafd5753138717a9ada5b333ba9cc084c3e0dc078a9610 *tests/unit/test_core.py
+e264210843aa7023b195e3a6b91640123b606b217a81e4005f99d58e9cd820b0 *tests/unit/test_dev_tools.py
+52e163da78cdd3877e3aa98648b9a4b7a2377c8a927cd60bd0b5db7e7baa512d *tests/unit/test_domain_intake.py
+c5a9b59b8d6160139b11be31035c37526c5004bc7742d2f9561a22b21d3256b9 *tests/unit/test_domain_interview_conflict.py
+f1290ec96a7d689430989171f76be43126fa97cd813596093bdcbf614ccac5d3 *tests/unit/test_domain_project.py
+65849edef4c65dafc7871e0ef179c380f1b237e6b18f4aaef83a36c735306bd5 *tests/unit/test_execution.py
+22cebb0b329db1b7d15d110842a7b0a7ff41e4d03376fe4c8feaa0baae30a409 *tests/unit/test_fetcher.py
+6ca5cb2bd9cd4fe95eb553cf504f45e00155adcda876c9b99a019a3fa883be7f *tests/unit/test_gateway.py
+0c893563f7e90606c75899889caa4008da5fa7eed15cac7bc2a63953882cbdec *tests/unit/test_mtcp_codec.py
+5cd34f66c166351cb5d4d2707a321a1a00b1dcb1c6fecc06c93070fb42735181 *tests/unit/test_paths.py
+eb7ff9ff8dc16105daf951f6a9ac5f48b1545572a4d9f8d3e42e8eb197f496aa *tests/unit/test_ports.py
+95ea2928631c5a1fb4a54d7362bc1a3fcf1625cd9240f15664e3e5566cef7004 *tests/unit/test_research_domain.py
+cdcf0c020e68fdece7f6298b89d62931307ae1f108fd03ea220b3c0c9f1433fa *tests/unit/test_research_store.py
+455e0f78aa630734d29643bf55652325d2c39cf8fb209677e42c86550c9adf2a *tests/unit/test_sandbox_probe.py
+38cc0df04b69fe005d561babb08688316455c7385d807ec4a3f3116a52dc6fd9 *tests/unit/test_scoped_memory.py
+cd85fccf7c76b580030504507e1160fc24fac79578a17bcfd8335bfd33bc0fd9 *tests/unit/test_slice.py
+790a72b890e610a85a0034bf68e95481a6cfc5314b160c7d0346d3554ba26085 *tests/unit/test_slice_oracle.py
+4c5ec778a1ee973c58df440d8ed54a68939a4307748326eb07629b0bbb95bd8d *tests/unit/test_sqlite_store.py
+7875e7b1d1c3000657a265cff445729553091b11974738849e9ac49ccecb7754 *tests/unit/test_untrusted.py
+76a6aef9ae00c98cda9ac725ee2a16a1cebbdc227258453b1496e18233986300 *tests/unit/test_verification.py
+b4963bd44df1ffbf1ec8527d84c575cbada767ab959d44b6cb80d8ff9f2cfbfd *tests/unit/test_wp00_isolation.py
+cc65ce7de3a9752899bc6769a0c96a9e602aa46e58d53e67bd960856643a3f1a *specs/v060/test_engine_boundaries.py
+f59ee9de1e2738db822238bd2b773d43f9f2d6377fecb863a0a641f77e2394e6 *specs/v060/test_persistence.py
+23d2dc30e5148489fd9255ae074e144d5f2bccadf2ff9068811f74227cc8d97b *specs/v060/test_studio_policy.py
+37d274e9ec0de708f29c81be1e2f1ced821a0730b6ca8d99168c6e751f0d07b4 *specs/v060/validate.py
+148ef71cd1a03f242b0bf98488aa3cb1e197064bb95698e3806201fe03cdff3b *pyproject.toml
+a229d7b584077e7ff0ac93acc750f847aeb857aa26cfffe4f27b9dfe4b0cd4ea *tools/dev.py
+b390f2d917257f6b5f35cf65b8808e875ea5210d6718b81bd2296979f5543d6b *clean.bat
+ec2b43bd2cfdc1f3eb17a08e8e5e4ce5d7f5fd271427fe09ed3181f6d625cb11 *doctor.bat
+e0a925eb98ebc7eff56dd914ec8e138203c291260e6144076804b37a89383c35 *install.bat
+edec3fad0403dbfdcccd0204e60cd7b4880464e723190782c41ba67460be3725 *package.bat
+37312ee8d4219c3d570d6f5d7ab9aec1c7d84b8701f6c4de94f3feaf6b214170 *run-cli.bat
+430757c56153c82eca04f8fd69be2862979e3b14f67b207f59a308a81e67bd01 *setup.bat
+c6ba30612ab5b35fe3c8e35405f2021cffd33ab4c059816a01f728132cc8d58d *test-full.bat
+0d09e503ba9f4e63ca2b4046c61c2f760ba5b57641d7d0a05c7a126b2fb04b72 *test.bat

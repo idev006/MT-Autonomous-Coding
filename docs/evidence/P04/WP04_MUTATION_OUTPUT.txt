@@ -1,0 +1,108 @@
+WP-P04-04 mutation check (scratch copy; harness mutate_wp04.py; tests: tests.unit.test_fetcher, tests.architecture.test_imports)
+Command: python mutate_wp04.py (cwd = scratch copy of src and tests)
+
+=== Pass 1 (before two test additions) [exit 0]
+BASELINE exit 0 (OK)
+KILLED   fetch.py "return any(host == h or host.endswith('.' + h) for h in self.allow_hosts)"
+KILLED   fetch.py 'if not isinstance(self.allow_hosts, tuple) or not self.allow_hosts:'
+KILLED   fetch.py 'MAX_REDIRECTS = 10'
+KILLED   fetch.py 'check_outbound_url(url, protected)'
+KILLED   fetch.py 'if not policy.allows(host):'
+KILLED   fetch.py "return target.split('#', 1)[0]"
+KILLED   fetch.py 'else:'
+KILLED   fetch.py 'any(c.isspace() or ord(c) < 32 for c in location):'
+SURVIVED fetch.py "target = 'https://' + authority + location"
+KILLED   fetch.py 'if response.status != 200:'
+KILLED   fetch.py "if response.header('content-encoding') not in (None, 'identity'):"
+KILLED   fetch.py "if ctype.split(';', 1)[0].strip().lower() not in policy.content_types:"
+KILLED   fetch.py 'if not response.body:'
+KILLED   fetch.py 'if len(response.body) > policy.max_bytes:'
+KILLED   fetch.py 'if len(response.body) > policy.max_bytes:'
+KILLED   fetch.py 'int(length) != len(response.body)):'
+KILLED   fetch.py 'if len(values) > 1:'
+KILLED   fetch.py 'for n, v in headers if n.lower() in HEADER_SUBSET))'
+KILLED   fetch.py "HEADER_SUBSET = ('content-language',"
+KILLED   fetch.py 'any(ord(c) < 32 or ord(c) == 127 for c in name + value):'
+SURVIVED fetch.py 'if not isinstance(self.status, int) or isinstance(self.status, bool) or'
+KILLED   fetch.py 'if self.status not in REDIRECT_STATUSES:'
+KILLED   fetch.py 'if tuple(h.url for h in self.redirects) != chain[:-1] or chain[-1] != self.final_url:'
+KILLED   fetch.py 'if header_subset(self.headers) != self.headers:'
+KILLED   fetch.py 'if self.status != 200:'
+KILLED   fetch.py 'if not isinstance(self.mode, FetchMode):'
+KILLED   fetch.py 'return (source.project_id, source.id, source.locator,'
+KILLED   fetcher.py "if getattr(transport, 'mode', None) is not FetchMode.REPLAY:"
+KILLED   fetcher.py 'self._screen(current, policy, protected, project_id, question_id, source_id)'
+KILLED   fetcher.py 'self._screen(target, policy, protected, project_id, question_id, source_id)'
+KILLED   fetcher.py 'if len(hops) >= policy.max_redirects:'
+KILLED   fetcher.py 'if target in seen:'
+KILLED   fetcher.py 'or resp.url != current:'
+KILLED   fetcher.py 'check_response(resp, policy)'
+KILLED   fetcher.py 'origin=Origin.FETCHED, locator=url, final_locator=current,'
+KILLED   fetcher.py 'self._research.add_denial(denial_of('
+KILLED   fetcher.py "if rec.reason != 'duplicate_denial':"
+SURVIVED fetcher.py 'if not isinstance(policy, FetchPolicy):'
+KILLED   replay_transport.py "if hashlib.sha256(body).hexdigest() != ex['body_sha256']:"
+KILLED   replay_transport.py 'if resp.url in self._by_url:'
+KILLED   replay_transport.py 'return Response(resp.url, resp.status, resp.headers, resp.body[:max_bytes + 1])'
+KILLED   replay_transport.py "set(ex) != {'url', 'status', 'headers', 'body_b64', 'body_sha256'}:"
+KILLED   replay_transport.py 'self.calls.append(url)'
+KILLED   replay_transport.py 'import base64'
+KILLED   research_store.py 'if not provenance.matches(source):'
+KILLED   research_store.py "'SELECT * FROM research_fetch WHERE project_id=? AND source_id=?'"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'provenance_mismatch'); END;"
+KILLED   sqlite_store.py 'CREATE TRIGGER research_fetch_write_once_u BEFORE UPDATE ON research_fetch'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_fetch_write_once_d BEFORE DELETE ON research_fetch'
+46/49 killed
+
+=== Pass 2 (final tests) [exit 0]
+BASELINE exit 0 (OK)
+KILLED   fetch.py "return any(host == h or host.endswith('.' + h) for h in self.allow_hosts)"
+KILLED   fetch.py 'if not isinstance(self.allow_hosts, tuple) or not self.allow_hosts:'
+KILLED   fetch.py 'MAX_REDIRECTS = 10'
+KILLED   fetch.py 'check_outbound_url(url, protected)'
+KILLED   fetch.py 'if not policy.allows(host):'
+KILLED   fetch.py "return target.split('#', 1)[0]"
+KILLED   fetch.py 'else:'
+KILLED   fetch.py 'any(c.isspace() or ord(c) < 32 for c in location):'
+KILLED   fetch.py "target = 'https://' + authority + location"
+KILLED   fetch.py 'if response.status != 200:'
+KILLED   fetch.py "if response.header('content-encoding') not in (None, 'identity'):"
+KILLED   fetch.py "if ctype.split(';', 1)[0].strip().lower() not in policy.content_types:"
+KILLED   fetch.py 'if not response.body:'
+KILLED   fetch.py 'if len(response.body) > policy.max_bytes:'
+KILLED   fetch.py 'if len(response.body) > policy.max_bytes:'
+KILLED   fetch.py 'int(length) != len(response.body)):'
+KILLED   fetch.py 'if len(values) > 1:'
+KILLED   fetch.py 'for n, v in headers if n.lower() in HEADER_SUBSET))'
+KILLED   fetch.py "HEADER_SUBSET = ('content-language',"
+KILLED   fetch.py 'any(ord(c) < 32 or ord(c) == 127 for c in name + value):'
+SURVIVED fetch.py 'if not isinstance(self.status, int) or isinstance(self.status, bool) or'
+KILLED   fetch.py 'if self.status not in REDIRECT_STATUSES:'
+KILLED   fetch.py 'if tuple(h.url for h in self.redirects) != chain[:-1] or chain[-1] != self.final_url:'
+KILLED   fetch.py 'if header_subset(self.headers) != self.headers:'
+KILLED   fetch.py 'if self.status != 200:'
+KILLED   fetch.py 'if not isinstance(self.mode, FetchMode):'
+KILLED   fetch.py 'return (source.project_id, source.id, source.locator,'
+KILLED   fetcher.py "if getattr(transport, 'mode', None) is not FetchMode.REPLAY:"
+KILLED   fetcher.py 'self._screen(current, policy, protected, project_id, question_id, source_id)'
+KILLED   fetcher.py 'self._screen(target, policy, protected, project_id, question_id, source_id)'
+KILLED   fetcher.py 'if len(hops) >= policy.max_redirects:'
+KILLED   fetcher.py 'if target in seen:'
+KILLED   fetcher.py 'or resp.url != current:'
+KILLED   fetcher.py 'check_response(resp, policy)'
+KILLED   fetcher.py 'origin=Origin.FETCHED, locator=url, final_locator=current,'
+KILLED   fetcher.py 'self._research.add_denial(denial_of('
+KILLED   fetcher.py "if rec.reason != 'duplicate_denial':"
+KILLED   fetcher.py 'if not isinstance(policy, FetchPolicy):'
+KILLED   replay_transport.py "if hashlib.sha256(body).hexdigest() != ex['body_sha256']:"
+KILLED   replay_transport.py 'if resp.url in self._by_url:'
+KILLED   replay_transport.py 'return Response(resp.url, resp.status, resp.headers, resp.body[:max_bytes + 1])'
+KILLED   replay_transport.py "set(ex) != {'url', 'status', 'headers', 'body_b64', 'body_sha256'}:"
+KILLED   replay_transport.py 'self.calls.append(url)'
+KILLED   replay_transport.py 'import base64'
+KILLED   research_store.py 'if not provenance.matches(source):'
+KILLED   research_store.py "'SELECT * FROM research_fetch WHERE project_id=? AND source_id=?'"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'provenance_mismatch'); END;"
+KILLED   sqlite_store.py 'CREATE TRIGGER research_fetch_write_once_u BEFORE UPDATE ON research_fetch'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_fetch_write_once_d BEFORE DELETE ON research_fetch'
+48/49 killed

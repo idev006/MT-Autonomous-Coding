@@ -26,7 +26,7 @@ from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -247,7 +247,30 @@ CREATE TRIGGER memory_deletion_write_once_u BEFORE UPDATE ON memory_deletion
 CREATE TRIGGER memory_deletion_write_once_d BEFORE DELETE ON memory_deletion
   BEGIN SELECT RAISE(ABORT,'append_only'); END;
 """.format(hex_memory=_HEX.format('content_hash'), hex_deleted=_HEX.format('content_hash'))
-MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5}   # version -> statements; one tx each
+# v6 (WP-P04-04): fetch provenance of a fetched source (requested and final URL, redirect chain, status, header
+# subset, transport mode), stored with the source in one transaction and write-once. A row must belong to a FETCHED
+# source of the same project, and its URLs, hash and length must equal the source's.
+SCHEMA_V6 = """
+CREATE TABLE research_fetch (
+  project_id TEXT NOT NULL, source_id TEXT NOT NULL, mode TEXT NOT NULL CHECK(mode IN ('REPLAY','LIVE')),
+  requested_url TEXT NOT NULL, final_url TEXT NOT NULL, redirects TEXT NOT NULL, status INTEGER NOT NULL
+  CHECK(status=200), headers TEXT NOT NULL, content_sha256 TEXT NOT NULL {hex_fetch},
+  content_length INTEGER NOT NULL CHECK(content_length>0), retrieved_at TEXT NOT NULL,
+  PRIMARY KEY(project_id,source_id),
+  FOREIGN KEY(project_id,source_id) REFERENCES research_source(project_id,id)
+) STRICT;
+CREATE TRIGGER research_fetch_matches_source BEFORE INSERT ON research_fetch
+  WHEN NOT EXISTS (SELECT 1 FROM research_source s WHERE s.project_id=NEW.project_id AND s.id=NEW.source_id
+                   AND s.origin='FETCHED' AND s.locator=NEW.requested_url AND s.final_locator=NEW.final_url
+                   AND s.content_sha256=NEW.content_sha256 AND s.content_length=NEW.content_length)
+  BEGIN SELECT RAISE(ABORT,'provenance_mismatch'); END;
+CREATE TRIGGER research_fetch_write_once_u BEFORE UPDATE ON research_fetch
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_fetch_write_once_d BEFORE DELETE ON research_fetch
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+""".format(hex_fetch=_HEX.format('content_sha256'))
+MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5,
+              6: SCHEMA_V6}                                       # version -> statements; one tx each
 
 
 def _ts(dt):
