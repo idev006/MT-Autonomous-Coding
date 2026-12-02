@@ -246,3 +246,21 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - FULL run 2 exited 0 (product 428/427/1 skip).
   - Mutation check: 33/33 killed.
 - **Next:** WP-P04-03, injection and exfiltration defense, or WP-P04-05, scoped memory. Either order works.
+
+## Update 2026-12-02 - WP-P04-03 injection and exfiltration defense done
+- **Structural separation:** sources reach a provider only as fenced data blocks of verified UTF-8 content.
+  - The fence is a delimiter derived from the request and the block hashes; content that collides with it is refused.
+  - A fixed, hash-pinned preamble frames the blocks.
+  - The request is read-only (no tools). A session that reports a tool call or file change is refused, and the refusal is recorded.
+  - Output is only an AI_PROPOSED (class F) source.
+- **Data classes:** RESTRICTED is never sent; CONFIDENTIAL needs an explicit authorization reference.
+- **Outbound privacy check:** queries and URLs that carry protected values, credentials, local paths or e-mail addresses are refused.
+  - Matching covers case, NFKC, separators, percent, base64 and hex views.
+  - Each denial is stored by the hash of the refused text, never the text (schema v4 `research_denial`).
+- **Heuristic flags (second layer):** English and Thai patterns, stored with each source (schema v4 `research_flag`) and shown with the findings that cite them. Flags never change support.
+- **Source hygiene:** a new architecture test rejects invisible and bidi characters in source files. Fixing this replaced 9 raw characters in the new pattern and 2 older literal BOMs with escapes (no behaviour change).
+- **Evidence:** `docs/evidence/P04/WP03_EVIDENCE.md`.
+  - Runs 1 and 2 passed but are superseded by later edits.
+  - FULL run 3, on the committed tree, exited 0 (product 461/460/1 skip).
+  - Mutation check: 50/51 on the first pass (a real role-marker test gap, fixed), then 51/51.
+- **Next:** WP-P04-05, scoped memory, or WP-P04-04, the trusted fetcher (its live use needs owner decision 2). WP-04 depends on WP-03, which is now done.

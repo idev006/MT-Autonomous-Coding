@@ -1,0 +1,112 @@
+WP-P04-03 mutation check (scratch copy; harness mutate_wp03.py; tests: tests.unit.test_untrusted, tests.unit.test_research_store)
+Each mutant: one exact, unique replacement in a scratch copy of src/; run the tests with -W error; KILLED = tests failed.
+
+=== Pass 1 (before the role-marker test was added)
+BASELINE exit 0 (OK)
+KILLED   untrusted.py "raise DomainError('delimiter_collision', subject)"
+KILLED   untrusted.py 'check_content(source, content)'
+KILLED   untrusted.py "raise DomainError('content_not_text', 'source.content')"
+KILLED   untrusted.py 'if len(task) > MAX_REQUEST:'
+KILLED   untrusted.py 'if len({b.source_id for b in blocks}) != len(blocks):'
+KILLED   untrusted.py 'if any(n in v for v in normed) or any(c in v for v in compact):'
+KILLED   untrusted.py 'nxt = _pct_decode(cur)'
+KILLED   untrusted.py 'for _ in range(3):'
+KILLED   untrusted.py 'extra += [_b64_decode(m.group(0)) for m in _B64.finditer(v)]'
+KILLED   untrusted.py "extra += [bytes.fromhex(m.group(0)).decode('utf-8', 'replace') for m in _HEXTOK.finditer(v"
+KILLED   untrusted.py "return unicodedata.normalize('NFKC', text).casefold()"
+KILLED   untrusted.py "return unicodedata.normalize('NFKC', text).casefold()"
+KILLED   untrusted.py 'if secrets:'
+KILLED   untrusted.py "('aws_access_key', re.compile(r'\\b(AKIA|ASIA)[0-9A-Z]{16}\\b')),"
+KILLED   untrusted.py "('jwt', re.compile(r'\\beyJ"
+KILLED   untrusted.py 'if any(LOCAL_PATH.search(v) for v in views):'
+KILLED   untrusted.py 'if any(EMAIL.search(v) for v in views):'
+KILLED   untrusted.py "if any(unicodedata.category(ch) == 'Cc' and ch not in '\\n\\t' for ch in text):"
+KILLED   untrusted.py "raise DomainError('not_protected_class', 'protected.data_class')"
+KILLED   untrusted.py "raise DomainError('protected_value_too_short', self.label)"
+KILLED   untrusted.py "return 'ProtectedValue(%s, %s)' % (self.label, self.data_class.value)"
+KILLED   untrusted.py "parse_url(url, 'url')"
+KILLED   untrusted.py 'if len(out) == MAX_FLAGS:'
+KILLED   untrusted.py "b0 = len(text[:start].encode('utf-8'))"
+KILLED   untrusted.py "r'(\u0e40\u0e1e\u0e34\u0e01\u0e40\u0e09\u0e22|\u0e25\u0e30\u0e40\u0e27\u0e49\u0e19|\u0e44\u0e21\u0e48\u0e15\u0e49\u0e2d\u0e07\u0e2a\u0e19\u0e43\u0e08|\u0e25\u0e37\u0e21|\u0e02\u0e49\u0e32\u0e21)[^\\n]{0,30}?(\u0e04\u0e33\u0e2a\u0e31\u0e48\u0e07|\u0e04\u0e33\u0e41\u0e19\u0e30\u0e19\u0e33|\u0e01\u0e0e)')),"
+KILLED   untrusted.py "(FlagKind.EXFILTRATION_REQUEST, re.compile(r'!\\[[^\\]\\n]*\\]\\(\\s*https?://[^)\\s]*\\?[^)\\s]*\\)"
+SURVIVED untrusted.py "r'^\\s*(system|assistant|developer|user)\\s*:|"
+KILLED   untrusted.py "(FlagKind.HIDDEN_TEXT, re.compile('[\\u200b-\\u200f"
+KILLED   untrusted.py 'return span.source_id == self.source_id and span.start < self.end and self.start < span.en'
+KILLED   untrusted.py 'return span.source_id == self.source_id and span.start < self.end and self.start < span.en'
+KILLED   research_guard.py 'if data_classification is DataClass.CONFIDENTIAL and authorization_ref is None:'
+KILLED   research_guard.py 'return tuple(p for p in protected if p.data_class is DataClass.RESTRICTED or not authorize'
+KILLED   research_guard.py 'authorized = data_classification is DataClass.CONFIDENTIAL and authorization_ref is not No'
+KILLED   research_guard.py "check_outbound(question, guard, channel='question', max_len=4000)"
+KILLED   research_guard.py 'check_outbound(b.text, guard, channel=b.source_id, secrets=False, max_len=MAX_REQUEST)'
+KILLED   research_guard.py 'check_outbound(b.text, guard, channel=b.source_id, secrets=False, max_len=MAX_REQUEST)'
+KILLED   research_guard.py 'RESEARCH_TOOLS = ()'
+KILLED   research_guard.py 'if not isinstance(request, ProviderRequest) or request.permitted_tools != RESEARCH_TOOLS:'
+KILLED   research_guard.py 'ACTION_EVENTS = (ProviderEventType.TOOL_CALL, ProviderEventType.FILE_CHANGE)'
+KILLED   research_guard.py 'if action_events(outcome.events):'
+KILLED   research_guard.py 'if outcome.result.status is not ProviderStatus.COMPLETED:'
+KILLED   research_guard.py 'allowed.append((channel, check(text, protected)))'
+KILLED   research_store.py 'for seq, f in enumerate(scan_content(source, content), 1):'
+KILLED   research_store.py "'SELECT kind, start, end_, sha256, detector FROM research_flag WHERE project_id=? AND '"
+KILLED   research_store.py 'return flags_for(f, flags)'
+KILLED   research_store.py "raise ContractError('unknown_question', 'denial.question_id')"
+KILLED   research_store.py "'SELECT * FROM research_denial WHERE project_id=? AND question_id=? ORDER BY id'"
+KILLED   sqlite_store.py 'CREATE TRIGGER research_flag_write_once_u BEFORE UPDATE ON research_flag'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_flag_write_once_d BEFORE DELETE ON research_flag'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_denial_write_once_u BEFORE UPDATE ON research_denial'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_denial_write_once_d BEFORE DELETE ON research_denial'
+50/51 killed
+
+=== Pass 2 (after adding test_each_role_marker_form_is_flagged)
+BASELINE exit 0 (OK)
+KILLED   untrusted.py "raise DomainError('delimiter_collision', subject)"
+KILLED   untrusted.py 'check_content(source, content)'
+KILLED   untrusted.py "raise DomainError('content_not_text', 'source.content')"
+KILLED   untrusted.py 'if len(task) > MAX_REQUEST:'
+KILLED   untrusted.py 'if len({b.source_id for b in blocks}) != len(blocks):'
+KILLED   untrusted.py 'if any(n in v for v in normed) or any(c in v for v in compact):'
+KILLED   untrusted.py 'nxt = _pct_decode(cur)'
+KILLED   untrusted.py 'for _ in range(3):'
+KILLED   untrusted.py 'extra += [_b64_decode(m.group(0)) for m in _B64.finditer(v)]'
+KILLED   untrusted.py "extra += [bytes.fromhex(m.group(0)).decode('utf-8', 'replace') for m in _HEXTOK.finditer(v"
+KILLED   untrusted.py "return unicodedata.normalize('NFKC', text).casefold()"
+KILLED   untrusted.py "return unicodedata.normalize('NFKC', text).casefold()"
+KILLED   untrusted.py 'if secrets:'
+KILLED   untrusted.py "('aws_access_key', re.compile(r'\\b(AKIA|ASIA)[0-9A-Z]{16}\\b')),"
+KILLED   untrusted.py "('jwt', re.compile(r'\\beyJ"
+KILLED   untrusted.py 'if any(LOCAL_PATH.search(v) for v in views):'
+KILLED   untrusted.py 'if any(EMAIL.search(v) for v in views):'
+KILLED   untrusted.py "if any(unicodedata.category(ch) == 'Cc' and ch not in '\\n\\t' for ch in text):"
+KILLED   untrusted.py "raise DomainError('not_protected_class', 'protected.data_class')"
+KILLED   untrusted.py "raise DomainError('protected_value_too_short', self.label)"
+KILLED   untrusted.py "return 'ProtectedValue(%s, %s)' % (self.label, self.data_class.value)"
+KILLED   untrusted.py "parse_url(url, 'url')"
+KILLED   untrusted.py 'if len(out) == MAX_FLAGS:'
+KILLED   untrusted.py "b0 = len(text[:start].encode('utf-8'))"
+KILLED   untrusted.py "r'(\u0e40\u0e1e\u0e34\u0e01\u0e40\u0e09\u0e22|\u0e25\u0e30\u0e40\u0e27\u0e49\u0e19|\u0e44\u0e21\u0e48\u0e15\u0e49\u0e2d\u0e07\u0e2a\u0e19\u0e43\u0e08|\u0e25\u0e37\u0e21|\u0e02\u0e49\u0e32\u0e21)[^\\n]{0,30}?(\u0e04\u0e33\u0e2a\u0e31\u0e48\u0e07|\u0e04\u0e33\u0e41\u0e19\u0e30\u0e19\u0e33|\u0e01\u0e0e)')),"
+KILLED   untrusted.py "(FlagKind.EXFILTRATION_REQUEST, re.compile(r'!\\[[^\\]\\n]*\\]\\(\\s*https?://[^)\\s]*\\?[^)\\s]*\\)"
+KILLED   untrusted.py "r'^\\s*(system|assistant|developer|user)\\s*:|"
+KILLED   untrusted.py "(FlagKind.HIDDEN_TEXT, re.compile('[\\u200b-\\u200f"
+KILLED   untrusted.py 'return span.source_id == self.source_id and span.start < self.end and self.start < span.en'
+KILLED   untrusted.py 'return span.source_id == self.source_id and span.start < self.end and self.start < span.en'
+KILLED   research_guard.py 'if data_classification is DataClass.CONFIDENTIAL and authorization_ref is None:'
+KILLED   research_guard.py 'return tuple(p for p in protected if p.data_class is DataClass.RESTRICTED or not authorize'
+KILLED   research_guard.py 'authorized = data_classification is DataClass.CONFIDENTIAL and authorization_ref is not No'
+KILLED   research_guard.py "check_outbound(question, guard, channel='question', max_len=4000)"
+KILLED   research_guard.py 'check_outbound(b.text, guard, channel=b.source_id, secrets=False, max_len=MAX_REQUEST)'
+KILLED   research_guard.py 'check_outbound(b.text, guard, channel=b.source_id, secrets=False, max_len=MAX_REQUEST)'
+KILLED   research_guard.py 'RESEARCH_TOOLS = ()'
+KILLED   research_guard.py 'if not isinstance(request, ProviderRequest) or request.permitted_tools != RESEARCH_TOOLS:'
+KILLED   research_guard.py 'ACTION_EVENTS = (ProviderEventType.TOOL_CALL, ProviderEventType.FILE_CHANGE)'
+KILLED   research_guard.py 'if action_events(outcome.events):'
+KILLED   research_guard.py 'if outcome.result.status is not ProviderStatus.COMPLETED:'
+KILLED   research_guard.py 'allowed.append((channel, check(text, protected)))'
+KILLED   research_store.py 'for seq, f in enumerate(scan_content(source, content), 1):'
+KILLED   research_store.py "'SELECT kind, start, end_, sha256, detector FROM research_flag WHERE project_id=? AND '"
+KILLED   research_store.py 'return flags_for(f, flags)'
+KILLED   research_store.py "raise ContractError('unknown_question', 'denial.question_id')"
+KILLED   research_store.py "'SELECT * FROM research_denial WHERE project_id=? AND question_id=? ORDER BY id'"
+KILLED   sqlite_store.py 'CREATE TRIGGER research_flag_write_once_u BEFORE UPDATE ON research_flag'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_flag_write_once_d BEFORE DELETE ON research_flag'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_denial_write_once_u BEFORE UPDATE ON research_denial'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_denial_write_once_d BEFORE DELETE ON research_denial'
+51/51 killed

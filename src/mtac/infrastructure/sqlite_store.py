@@ -26,7 +26,7 @@ from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -177,7 +177,36 @@ CREATE TRIGGER knowledge_version_append_only_u BEFORE UPDATE ON knowledge_versio
 CREATE TRIGGER knowledge_version_append_only_d BEFORE DELETE ON knowledge_version
   BEGIN SELECT RAISE(ABORT,'append_only'); END;
 """.format(hex_blob=_HEX.format('sha256'), hex_content=_HEX.format('content_hash'))
-MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3}    # version -> statements; applied in order, one tx each
+# v4 (WP-P04-03): injection and exfiltration records (SEC-05; RSH-02; ADV-06, ADV-07). Heuristic flags are stored
+# with their source, by byte span and the hash of the flagged bytes. Denied outbound text or research actions are
+# stored by the SHA-256 of the denied text, never the text. Both are write-once.
+SCHEMA_V4 = """
+CREATE TABLE research_flag (
+  project_id TEXT NOT NULL, source_id TEXT NOT NULL, seq INTEGER NOT NULL CHECK(seq>=1),
+  kind TEXT NOT NULL CHECK(kind IN ('INSTRUCTION_OVERRIDE','ROLE_MARKER','EXFILTRATION_REQUEST','TOOL_REQUEST',
+                                    'HIDDEN_TEXT')),
+  start INTEGER NOT NULL CHECK(start>=0), end_ INTEGER NOT NULL CHECK(end_>start), sha256 TEXT NOT NULL {hex_flag},
+  detector TEXT NOT NULL,
+  PRIMARY KEY(project_id,source_id,seq),
+  FOREIGN KEY(project_id,source_id) REFERENCES research_source(project_id,id)
+) STRICT;
+CREATE TABLE research_denial (
+  project_id TEXT NOT NULL REFERENCES project(id), id TEXT NOT NULL, question_id TEXT NOT NULL,
+  channel TEXT NOT NULL CHECK(channel IN ('QUERY','URL','PROVIDER_REQUEST','RESEARCH_ACTION')),
+  reason TEXT NOT NULL, subject TEXT NOT NULL, text_sha256 TEXT NOT NULL {hex_denied}, at TEXT NOT NULL,
+  PRIMARY KEY(project_id,id),
+  FOREIGN KEY(project_id,question_id) REFERENCES research_question(project_id,id)
+) STRICT;
+CREATE TRIGGER research_flag_write_once_u BEFORE UPDATE ON research_flag
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_flag_write_once_d BEFORE DELETE ON research_flag
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_denial_write_once_u BEFORE UPDATE ON research_denial
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_denial_write_once_d BEFORE DELETE ON research_denial
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+""".format(hex_flag=_HEX.format('sha256'), hex_denied=_HEX.format('text_sha256'))
+MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4}    # version -> statements; in order, one tx each
 
 
 def _ts(dt):

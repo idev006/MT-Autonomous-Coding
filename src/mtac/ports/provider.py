@@ -11,7 +11,7 @@ from enum import Enum
 from types import MappingProxyType
 from typing import Protocol, runtime_checkable
 
-from mtac.domain.common import canonical_hash, check_id, check_ref, check_text
+from mtac.domain.common import DataClass, canonical_hash, check_id, check_ref, check_text  # noqa: F401 (re-export)
 from mtac.ports.engine import HealthStatus
 from mtac.ports.messages import ContractError, ErrorInfo, check_count, freeze_json
 
@@ -79,13 +79,6 @@ def require_capabilities(descriptor, needed):
             raise ContractError('capability_unsupported', cap.value)
         if s is Support.UNKNOWN:
             raise ContractError('capability_unknown', cap.value)
-
-
-class DataClass(Enum):
-    PUBLIC = 'PUBLIC'
-    INTERNAL = 'INTERNAL'
-    CONFIDENTIAL = 'CONFIDENTIAL'
-    RESTRICTED = 'RESTRICTED'    # external provider denied by default
 
 
 @dataclass(frozen=True)

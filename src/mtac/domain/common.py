@@ -80,3 +80,11 @@ def check_revision(current, expected):
 def check_same_project(actual, expected, what):
     if actual != expected:
         raise DomainError('cross_project', what)
+
+
+class DataClass(Enum):
+    """Blueprint §8 data classes; the one definition (the provider port re-exports it)."""
+    PUBLIC = 'PUBLIC'
+    INTERNAL = 'INTERNAL'            # project approval
+    CONFIDENTIAL = 'CONFIDENTIAL'    # minimize/redact, explicit authorization
+    RESTRICTED = 'RESTRICTED'        # external provider denied by default

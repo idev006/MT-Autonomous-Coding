@@ -1,6 +1,6 @@
 """Research provenance store (WP-P04-02; blueprint §5 Research/Knowledge, §7; INT-05, INT-10; RSH-01).
 
-SQLite schema v3 tables, behind `ResearchStorePort`, in the trusted store's own transactions.
+SQLite schema v3 and v4 tables, behind `ResearchStorePort`, in the trusted store's own transactions.
 - **Project isolation:** every read and write names its project. Every query filters by it, and a citation, blob
   or finding of another project is never found. Cross-project retrieval does not exist at this layer.
 - **Write-once provenance:** questions, sources, content blobs and findings cannot be updated or deleted; database
@@ -11,6 +11,13 @@ SQLite schema v3 tables, behind `ResearchStorePort`, in the trusted store's own 
   and a FACT needs the support the domain rules require (`support_class`). The class found is stored with it.
 - **Knowledge is append-only:** each state or version change is a new row with revision = current + 1, an
   optimistic check, and the latest row is the current state. Its findings must exist in the same project.
+- **Injection and exfiltration records (v4, WP-P04-03):**
+  - each source's heuristic flags (`mtac.domain.untrusted.scan_content`) are stored with it, in the same
+    transaction;
+  - a finding's flags are those overlapping a span it cites;
+  - refused outbound text and research actions are stored as denials, by the hash of the refused text.
+
+  Flags are a second layer: they never change a finding's support and never grant anything.
 - **Full-text search** (FTS5, trigram): source text that decodes as UTF-8, finding claims and knowledge
   statements.
   - The query is always one quoted phrase, so FTS syntax in user text is inert.
@@ -25,6 +32,7 @@ from mtac.domain.common import DomainError, check_aware, check_id
 from mtac.domain.research import (Finding, FindingKind, KnowledgeApproval, KnowledgeRecord, KnowledgeState,
                                   Origin, ResearchBudget, ResearchQuestion, SourceClass, SourceRecord, Span,
                                   check_content, support_class)
+from mtac.domain.untrusted import Channel, ContentFlag, FlagKind, OutboundDenial, flags_for, scan_content
 from mtac.ports.messages import ContractError
 
 SCOPES = ('ORGANIZATION', 'OWNER_PREFERENCES', 'PROJECT_SSOT', 'EXECUTION', 'RESEARCH', 'LESSONS')
@@ -115,6 +123,10 @@ class SQLiteResearchStore:
             text = _text_of(content)
             if text is not None:
                 self._index(tx, text, source.project_id, 'source', source.id, 0)
+            for seq, f in enumerate(scan_content(source, content), 1):
+                tx._c.execute('INSERT INTO research_flag VALUES (?,?,?,?,?,?,?,?)',
+                              (source.project_id, source.id, seq, f.kind.value, f.start, f.end, f.sha256,
+                               f.detector))
 
     @_domain
     def source(self, project_id, source_id):
@@ -147,6 +159,52 @@ class SQLiteResearchStore:
         except DomainError as exc:
             raise ContractError(exc.reason, exc.subject) from None
         return bytes(row[0])
+
+    @_domain
+    def flags(self, project_id, source_id):
+        """The heuristic flags recorded with a source, in content order."""
+        with self._store.read() as r:
+            return self._flags(r, project_id, source_id)
+
+    @staticmethod
+    def _flags(r, project_id, source_id):
+        rows = r._c.execute('SELECT kind, start, end_, sha256, detector FROM research_flag WHERE project_id=? AND '
+                            'source_id=? ORDER BY seq', (check_id(project_id, 'project_id'),
+                                                         check_id(source_id, 'source_id'))).fetchall()
+        return tuple(ContentFlag(source_id, FlagKind(k), a, b, h, d) for k, a, b, h, d in rows)
+
+    @_domain
+    def finding_flags(self, project_id, finding_id):
+        """Flags overlapping a span the finding cites (shown with the finding; its support is unchanged)."""
+        f = self.finding(project_id, finding_id)
+        if f is None:
+            raise ContractError('unknown_finding', 'finding_id')
+        with self._store.read() as r:
+            flags = tuple(x for sid in sorted({s.source_id for s in f.spans}) for x in self._flags(r, project_id, sid))
+        return flags_for(f, flags)
+
+    # --- denials ---------------------------------------------------------------------------------------------------
+    @_domain
+    def add_denial(self, denial):
+        """Record a refused outbound text or research action (write-once; the text itself is never stored)."""
+        if not isinstance(denial, OutboundDenial):
+            raise ContractError('not_a_denial', 'denial')
+        with self._store.transaction() as tx:
+            self._project(tx, denial.project_id)
+            if tx._c.execute('SELECT 1 FROM research_question WHERE project_id=? AND id=?',
+                             (denial.project_id, denial.question_id)).fetchone() is None:
+                raise ContractError('unknown_question', 'denial.question_id')
+            self._insert(tx, 'INSERT INTO research_denial VALUES (?,?,?,?,?,?,?,?)',
+                         (denial.project_id, denial.id, denial.question_id, denial.channel.value, denial.reason,
+                          denial.subject, denial.text_sha256, _ts(denial.at)), 'duplicate_denial')
+
+    @_domain
+    def denials(self, project_id, question_id):
+        with self._store.read() as r:
+            rows = r._c.execute('SELECT * FROM research_denial WHERE project_id=? AND question_id=? ORDER BY id',
+                                (check_id(project_id, 'project_id'),
+                                 check_id(question_id, 'question_id'))).fetchall()
+        return tuple(OutboundDenial(a, b, c, Channel(d), e, f, g, _dt(h)) for a, b, c, d, e, f, g, h in rows)
 
     # --- findings --------------------------------------------------------------------------------------------------
     @_domain

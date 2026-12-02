@@ -151,7 +151,7 @@ def parse_body(body):
         text = body.decode('utf-8')
     except UnicodeDecodeError:
         raise ContractError('invalid_utf8', 'frame') from None
-    if text.startswith('﻿'):
+    if text.startswith('\ufeff'):
         raise ContractError('byte_order_mark', 'frame')
     if _nesting_depth(text) > MAX_DEPTH + 1:                # envelope object + payload nesting <= 32
         raise ContractError('too_deep', 'frame')

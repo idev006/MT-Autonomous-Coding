@@ -93,7 +93,7 @@ class FramingTests(unittest.TestCase):                                         #
         self.assertEqual(reason(self, codec.parse_body, bad['duplicate_key'].encode()), 'duplicate_key')
         self.assertEqual(reason(self, codec.parse_body, bad['nan'].encode()), 'non_finite_number')
         self.assertEqual(reason(self, codec.parse_body, b'\xff\xfe{}'), 'invalid_utf8')
-        self.assertEqual(reason(self, codec.parse_body, '﻿{}'.encode()), 'byte_order_mark')
+        self.assertEqual(reason(self, codec.parse_body, '\ufeff{}'.encode()), 'byte_order_mark')
 
     def test_seeded_fuzz_never_crashes(self):
         """3000 corrupted variants of the golden frame (byte flips, truncation, splices): each one either decodes

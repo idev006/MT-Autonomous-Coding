@@ -265,7 +265,8 @@ class IsolationAndSearchTests(StoreBase):                                       
 
 @unittest.skipUnless(WINDOWS, 'Windows target (ADR-026)')
 class MigrationTests(unittest.TestCase):
-    def test_a_v2_database_migrates_to_v3_keeping_its_data(self):
+    def test_a_v2_database_migrates_to_current_keeping_its_data(self):
+        """v2 upgrades through v3 (WP-02) and every later step (v4: WP-03)."""
         d = Path(tempfile.mkdtemp(prefix='mtac migrate '))
         self.addCleanup(shutil.rmtree, d, True)
         path = d / 'state.sqlite3'
@@ -279,7 +280,7 @@ class MigrationTests(unittest.TestCase):
         raw.close()
         db = ss.SQLiteStore(path)
         self.addCleanup(db.close)
-        self.assertEqual(db._conn.execute('PRAGMA user_version').fetchone()[0], 3)
+        self.assertEqual(db._conn.execute('PRAGMA user_version').fetchone()[0], ss.SCHEMA_VERSION)
         self.assertEqual(db.project_ids(), ('alpha',))
         self.assertEqual(db.integrity_check(), ('ok', []))
         SQLiteResearchStore(db).add_question(ResearchQuestion('alpha', 'q-1', 'gap text', 'question?',
