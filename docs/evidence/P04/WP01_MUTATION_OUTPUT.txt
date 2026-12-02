@@ -1,0 +1,60 @@
+WP-P04-01 mutation check (scratch copy; harness mutate_wp01.py; tests: tests.unit.test_research_domain; -W error)
+First pass: 49/55 killed. Survivors were 3 real test gaps (one-step class over-claim; trust check on hand-built records: 2 mutants; edge test read EDGES from the code: 2 mutants) and 1 equivalent mutant. Tests were added, then this second pass ran:
+BASELINE exit 0 (OK)
+KILLED   "if not re.search(r'[a-z]', host.rsplit('.', 1)[-1]):"
+KILLED   'if not isinstance(cls, SourceClass) or cls in (SourceClass.E, SourceClass.F):'
+KILLED   "if host == rule_host or host.endswith('.' + rule_host):"
+KILLED   'if best is None or cls.at_least(best):'
+KILLED   'return best or SourceClass.E'
+KILLED   "if not url.startswith('https://'):"
+KILLED   "if '@' in authority:"
+KILLED   "if authority.startswith('['):"
+KILLED   'if int(port) != 443:'
+KILLED   'if not port.isdigit() or not port.isascii():'
+KILLED   'if retrieved_at > now:'
+KILLED   "host = parse_url(final, 'source.final_locator')"
+KILLED   "raise DomainError('class_declared_for_fetched_source', 'source.declared_class')"
+KILLED   "require_owner(declared_by, 'declare_source_class')"
+KILLED   "check_ref(declared_ref, 'source.declared_ref')"
+KILLED   'final, assigned = locator, SourceClass.F'
+KILLED   'if claimed_class.rank < assigned.rank:'
+SURVIVED 'if not isinstance(content, (bytes, bytearray)) or len(content) != source.content_length or'
+KILLED   'check_content(source, content)'
+KILLED   'if span.source_id != source.id or span.end > source.content_length or \\'
+KILLED   'if self.kind is FindingKind.FACT and not self.spans:'
+KILLED   'if self.kind is FindingKind.INFERENCE and not (self.spans or self.based_on):'
+KILLED   'if self.id in self.based_on:'
+KILLED   "raise DomainError('dangling_citation', 'finding.spans')"
+KILLED   "check_same_project(src.project_id, finding.project_id, 'source')"
+KILLED   'if src.question_id != finding.question_id:'
+KILLED   'verify_span(span, src, contents[span.source_id])'
+KILLED   'if best is SourceClass.F:'
+KILLED   'sum(1 for c in classes.values() if c is SourceClass.E) < 2:'
+KILLED   'return iterations <= b.max_iterations and elapsed_seconds'
+KILLED   'if not isinstance(v, int) or isinstance(v, bool) or not 0 < v <= cap:'
+KILLED   'if now >= record.valid_until:'
+KILLED   'if seen is None:'
+KILLED   'if _major_minor(seen) != _major_minor(ver):'
+KILLED   'if actor.kind is ActorKind.AGENT:'
+KILLED   'if freshness(record, now, observed_versions or {}) is not Freshness.CURRENT:'
+KILLED   "if not evidence_ref.startswith('verification:'):"
+KILLED   'elif isinstance(support, SourceClass) and support.at_least(SourceClass.B):'
+KILLED   "require_owner(actor, 'approve_knowledge')"
+KILLED   "check_ref(ref, 'approval_ref')"
+KILLED   'if actor.kind is ActorKind.AGENT:'
+KILLED   "check_ref(ref, 'deprecation_ref')"
+KILLED   "check_ref(ref, 'review_ref')"
+KILLED   'if record.state not in TRUSTED_STATES or'
+KILLED   'and a.version == record.version and a.content_hash == record.content_hash)'
+KILLED   'and a.version == record.version and a.content_hash == record.content_hash)'
+KILLED   'return (a is not None and a.project_id == record.project_id and a.record_id == record.id'
+KILLED   'return record.evidence_ref is not None'
+KILLED   'if valid_until <= now:'
+KILLED   'if record.state is K.DEPRECATED:'
+KILLED   'revision=record.revision + 1, review_ref=None, evidence_ref=None, approval=None)'
+KILLED   'K.REVIEWED: {K.VERIFIED, K.DISCOVERED, K.DEPRECATED},'
+KILLED   'K.DISCOVERED: {K.REVIEWED, K.DEPRECATED},'
+KILLED   "raise DomainError('duplicate_subject', 'knowledge.applies_to')"
+KILLED   "'valid_until': self.valid_until.isoformat()}))"
+54/55 killed
+Equivalent mutant: the content length comparison in check_content is implied by the SHA-256 comparison on the same bytes; kept as a cheap first check.

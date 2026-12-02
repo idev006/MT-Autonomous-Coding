@@ -219,3 +219,14 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Result:** `tools/dev.py preflight` reported ISOLATED.
 - **Product provider runs:** each is still gated by the preflight, and each live Codex batch still needs owner approval.
 - **Next:** WP-P04-01, the research and knowledge domain (pure, offline).
+
+## Update 2026-12-02 - WP-P04-01 research and knowledge domain done
+- **Module:** pure domain `src/mtac/domain/research.py`.
+  - The source class is assigned by rule, never claimed: unknown hosts are E and AI content is F.
+  - Fake sources are rejected (ADV-05).
+  - Spans are verified by hash.
+  - A fact needs A–D support or two E sources.
+  - Knowledge states follow DOC-007, and APPROVED is owner-only and bound to the hash.
+  - Stale knowledge is not trusted and is revalidated as a new version (ADV-08).
+- **Evidence:** `docs/evidence/P04/WP01_EVIDENCE.md`. FULL exit 0 (product 411/410/1 skip). Mutation 54/55; the one survivor is equivalent.
+- **Next:** WP-P04-02, the provenance store (SQLite schema v3, FTS5, append-only history).
