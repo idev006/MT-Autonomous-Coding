@@ -192,3 +192,10 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Most binding constraint (C-1):** no live run on the product's default roots until they are read-protected from the Codex sandbox and a product preflight checks it.
 - **Next:** P04 (research/provenance, scoped memory) on a new phase branch from this candidate, with synthetic data. Each live Codex batch needs owner approval.
 - **Not done:** `phase/P03-walking-skeleton` is not merged to `main`; merging needs the owner.
+
+## Update 2026-12-02 - P04 planned (phase/P04-research)
+- **Branch:** `phase/P04-research` from `25750ef` (G03 record; code candidate `71772d6`).
+- **Plan:** `docs/roadmap/P04_PLAN.md`: WP-P04-00 (carried C-1 product root separation and preflight, C-5 capture hygiene) and WP-01 to WP-09 for G04 (RSH-01/02, MEM-01/02, ADV-05 to ADV-09, SEC-T15).
+- **Owner decisions, asked when reached:** product root location and ACL; live research egress; human review of the G04 corpus; any live Codex use in P04.
+- **Not started:** no P04 code yet.
+
