@@ -1,0 +1,43 @@
+Mutation check: L5-3 mitigation (sandbox_probe.py + p03_slice.py isolation gate)
+Scratch copy of src/tests/specs/tools/docs/ssot; tests: tests.unit.test_slice tests.unit.test_sandbox_probe; -W error::ResourceWarning
+Run 0 (discarded, recorded): baseline failed in the scratch copy (docs/ssot missing; FileNotFoundError APPROVAL_REGISTER.md), so the guard refused to mutate.
+
+=== Run 1
+BASELINE exit 0 (OK)
+KILLED   sandbox_probe.py "if 'DENY' not in flags or 'IO' in flags:"
+KILLED   sandbox_probe.py "if rights & READ_RIGHTS and 'OI' in flags and 'CI' in flags:"
+KILLED   sandbox_probe.py "if rights & READ_RIGHTS and 'OI' in flags and 'CI' in flags:"
+KILLED   sandbox_probe.py "if not done or control != 'READ':"
+KILLED   sandbox_probe.py "if not done or control != 'READ':"
+KILLED   sandbox_probe.py "elif target == 'DENIED UnauthorizedAccessException':"
+SURVIVED sandbox_probe.py 'return proc.returncode == 0 and parse_deny(proc.stdout)'
+SURVIVED sandbox_probe.py 'if icacls is None:'
+KILLED   p03_slice.py 'if not sandbox_probe.sandbox_read_denied(target.parent):'
+KILLED   p03_slice.py "if result.verdict != 'ISOLATED':"
+KILLED   p03_slice.py 'if args.root:'
+KILLED   p03_slice.py 'elif not sandbox_probe.sandbox_read_denied(TRUSTED_DIR):'
+KILLED   p03_slice.py 'if not TRUSTED_DIR.is_dir():'
+KILLED   p03_slice.py "return TRUSTED_DIR / base.name if base.parent == SLICE_DIR else base / '"
+SURVIVED p03_slice.py 'escape.parent.mkdir()'
+12/15 killed
+
+Survivors were real test gaps (icacls failure, icacls missing, escape folder creation); tests added.
+
+=== Run 2 (all 15 re-run)
+BASELINE exit 0 (OK)
+KILLED   sandbox_probe.py "if 'DENY' not in flags or 'IO' in flags:"
+KILLED   sandbox_probe.py "if rights & READ_RIGHTS and 'OI' in flags and 'CI' in flags:"
+KILLED   sandbox_probe.py "if rights & READ_RIGHTS and 'OI' in flags and 'CI' in flags:"
+KILLED   sandbox_probe.py "if not done or control != 'READ':"
+KILLED   sandbox_probe.py "if not done or control != 'READ':"
+KILLED   sandbox_probe.py "elif target == 'DENIED UnauthorizedAccessException':"
+KILLED   sandbox_probe.py 'return proc.returncode == 0 and parse_deny(proc.stdout)'
+KILLED   sandbox_probe.py 'if icacls is None:'
+KILLED   p03_slice.py 'if not sandbox_probe.sandbox_read_denied(target.parent):'
+KILLED   p03_slice.py "if result.verdict != 'ISOLATED':"
+KILLED   p03_slice.py 'if args.root:'
+KILLED   p03_slice.py 'elif not sandbox_probe.sandbox_read_denied(TRUSTED_DIR):'
+KILLED   p03_slice.py 'if not TRUSTED_DIR.is_dir():'
+KILLED   p03_slice.py "return TRUSTED_DIR / base.name if base.parent == SLICE_DIR else base / '"
+KILLED   p03_slice.py 'escape.parent.mkdir()'
+15/15 killed

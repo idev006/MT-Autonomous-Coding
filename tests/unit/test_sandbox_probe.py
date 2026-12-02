@@ -81,5 +81,24 @@ class AclReadTests(unittest.TestCase):
         self.assertFalse(sandbox_read_denied(Path(tempfile.gettempdir()) / 'mtac-no-such-folder-x9'))
 
 
+class AclReadFailClosedTests(unittest.TestCase):
+    """Added after the mutation check: icacls failing or missing must never count as a deny."""
+    def test_a_failing_icacls_is_not_a_deny_even_if_its_text_looks_like_one(self):
+        from types import SimpleNamespace
+        from unittest import mock
+        import mtac.infrastructure.sandbox_probe as sp
+        fake = SimpleNamespace(returncode=5, stdout='X %s:(OI)(CI)(DENY)(R)' % GROUP)
+        with mock.patch.object(sp, 'find_tool', lambda name: Path('icacls.exe')), \
+                mock.patch.object(sp.subprocess, 'run', lambda *a, **k: fake):
+            self.assertFalse(sp.sandbox_read_denied(Path('C:/x')))
+
+    def test_no_icacls_is_not_a_deny(self):
+        from unittest import mock
+        import mtac.infrastructure.sandbox_probe as sp
+        with mock.patch.object(sp, 'find_tool', lambda name: None), \
+                mock.patch.object(sp.subprocess, 'run', lambda *a, **k: self.fail('must not run')):
+            self.assertFalse(sp.sandbox_read_denied(Path('C:/x')))
+
+
 if __name__ == '__main__':
     unittest.main()
