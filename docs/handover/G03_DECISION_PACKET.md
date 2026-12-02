@@ -1,5 +1,7 @@
 # G03 decision packet — P03 Secure walking skeleton (Windows target host)
 
+> **Decided 2026-12-02: G03 = PASS with C-1..C-7** by the owner (MAC-APP-017) on candidate `71772d6`. See `docs/handover/G03_RECEIPT.md`.
+
 **Prepared:** 2026-12-02 by Claude Code. This is AI self-review, not an independent human review.
 **Decision owner:** the Product Owner. Every mandatory G03 check must pass on its own; there is no averaging. This packet recommends; it does not decide.
 

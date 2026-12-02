@@ -187,3 +187,8 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Packet:** `docs/handover/G03_DECISION_PACKET.md`. The AI recommends G03 = PASS with constraints C-1 to C-7. The most important is C-1: no live run on the product's default roots until they are read-protected with a product preflight.
 - **Not done:** no merge to `main`. The G03 decision is the owner's.
 
+## Update 2026-12-02 - G03 PASS (MAC-APP-017)
+- **Decision:** the owner decided G03 = PASS with C-1..C-7, on candidate `71772d6` (tree `56266c8`). Receipt: `docs/handover/G03_RECEIPT.md`.
+- **Most binding constraint (C-1):** no live run on the product's default roots until they are read-protected from the Codex sandbox and a product preflight checks it.
+- **Next:** P04 (research/provenance, scoped memory) on a new phase branch from this candidate, with synthetic data. Each live Codex batch needs owner approval.
+- **Not done:** `phase/P03-walking-skeleton` is not merged to `main`; merging needs the owner.
