@@ -230,3 +230,19 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - Stale knowledge is not trusted and is revalidated as a new version (ADV-08).
 - **Evidence:** `docs/evidence/P04/WP01_EVIDENCE.md`. FULL exit 0 (product 411/410/1 skip). Mutation 54/55; the one survivor is equivalent.
 - **Next:** WP-P04-02, the provenance store (SQLite schema v3, FTS5, append-only history).
+
+## Update 2026-12-02 - WP-P04-02 provenance store done
+- **Schema v3:** research questions, sources, content blobs (per project and hash), findings and append-only knowledge versions.
+  - Database triggers refuse UPDATE and DELETE.
+  - FTS5 uses the trigram tokenizer, so Thai is searchable.
+- **`SQLiteResearchStore`:**
+  - checks content hashes on write and on read;
+  - verifies every citation against stored content;
+  - requires the next revision when appending knowledge;
+  - filters every query by project, giving a cross-project leak of 0 in tests;
+  - treats search input as one inert phrase.
+- **Evidence:** `docs/evidence/P04/WP02_EVIDENCE.md`.
+  - FULL run 1 was NOT PASS: a migration test pinned v2 (fixed), and a lab TCP spike flaked (it passed on re-run).
+  - FULL run 2 exited 0 (product 428/427/1 skip).
+  - Mutation check: 33/33 killed.
+- **Next:** WP-P04-03, injection and exfiltration defense, or WP-P04-05, scoped memory. Either order works.

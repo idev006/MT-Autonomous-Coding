@@ -1,0 +1,37 @@
+WP-P04-02 mutation check (scratch copy; harness mutate_wp02.py; tests: tests.unit.test_research_store, tests.unit.test_sqlite_store; -W error)
+First pass: 29/33 killed. All 4 survivors were real test gaps: the blob and knowledge UPDATE-trigger tests and the APPROVED-needs-approval CHECK test also violated another constraint, so they did not isolate the guard; no test pinned the trigram tokenizer (substring search). Tests were tightened, then this second pass ran:
+BASELINE exit 0 (OK)
+KILLED   research_store.py 'check_content(source, content)'
+KILLED   research_store.py "raise ContractError('unknown_question', 'source.question_id')"
+KILLED   research_store.py "if not tx.project_exists(check_id(project_id, 'project_id')):"
+KILLED   research_store.py "raise ContractError('unknown_finding', 'finding.based_on')"
+KILLED   research_store.py 'support = support_class(finding, sources, contents)'
+KILLED   research_store.py 'if record.revision != expected:'
+KILLED   research_store.py 'if head is not None and (record.version < head[1] or scope != head[2]):'
+KILLED   research_store.py 'if head is not None and (record.version < head[1] or scope != head[2]):'
+KILLED   research_store.py "raise ContractError('unknown_finding', 'record.finding_ids')"
+KILLED   research_store.py 'if scope not in SCOPES:'
+KILLED   research_store.py 'if rec.content_hash != row[13]:'
+KILLED   research_store.py "'SELECT kind, ref_id, revision FROM research_fts WHERE research_fts MATCH ? AND project_id"
+KILLED   research_store.py 'phrase = \'"\' + text.strip().replace(\'"\', \'""\') + \'"\''
+KILLED   research_store.py "if kind == 'knowledge' and heads.get(ref_id) != rev:"
+KILLED   research_store.py 'if not isinstance(text, str) or not 3 <= len(text.strip()) <= MAX_QUERY:'
+KILLED   research_store.py 'not 0 < limit <= MAX_RESULTS:'
+KILLED   research_store.py "check_content(src, row[0] if row else b'')"
+KILLED   research_store.py "'SELECT * FROM research_source WHERE project_id=? AND id=?'"
+KILLED   research_store.py "'SELECT * FROM research_finding WHERE project_id=? AND id=?'"
+KILLED   research_store.py "'SELECT * FROM knowledge_version WHERE project_id=? AND record_id=? ORDER BY '"
+KILLED   research_store.py 'if not kinds or any(k not in KINDS for k in kinds):'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_question_write_once_d BEFORE DELETE ON research_question'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_blob_write_once_u BEFORE UPDATE ON research_blob'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_source_write_once_u BEFORE UPDATE ON research_source'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_source_write_once_d BEFORE DELETE ON research_source'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_finding_write_once_u BEFORE UPDATE ON research_finding'
+KILLED   sqlite_store.py 'CREATE TRIGGER knowledge_version_append_only_u BEFORE UPDATE ON knowledge_version'
+KILLED   sqlite_store.py 'CREATE TRIGGER knowledge_version_append_only_d BEFORE DELETE ON knowledge_version'
+KILLED   sqlite_store.py "CHECK(origin<>'AI_PROPOSED' OR source_class='F'),"
+KILLED   sqlite_store.py "CHECK(state<>'APPROVED' OR approval_json IS NOT NULL),"
+KILLED   sqlite_store.py "CHECK(state NOT IN ('VERIFIED','APPROVED') OR evidence_ref IS NOT NULL),"
+KILLED   sqlite_store.py "revision UNINDEXED, tokenize='trigram');"
+KILLED   sqlite_store.py 'SCHEMA_VERSION = 3'
+33/33 killed

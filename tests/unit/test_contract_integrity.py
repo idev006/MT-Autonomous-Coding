@@ -218,7 +218,8 @@ class SQLiteContractStorage(unittest.TestCase):
         raw.execute('COMMIT')
         raw.close()
         with SQLiteStore(self.db) as s:
-            self.assertEqual(s._conn.execute('PRAGMA user_version').fetchone()[0], 2)
+            # v1 upgrades through every later step (v3 added by WP-P04-02) to the current schema
+            self.assertEqual(s._conn.execute('PRAGMA user_version').fetchone()[0], ss.SCHEMA_VERSION)
             self.assertEqual(s.integrity_check(), ('ok', []))
             with s.read() as r:
                 self.assertEqual(r.contract_project(tc.H), 'demo')

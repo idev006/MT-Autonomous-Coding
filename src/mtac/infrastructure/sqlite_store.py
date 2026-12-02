@@ -26,7 +26,7 @@ from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -101,7 +101,83 @@ CREATE TABLE approved_manifest (
   PRIMARY KEY(project_id,kind)
 ) STRICT;
 """.format(hex_manifest=_HEX.format('manifest_hash'))
-MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2}                 # version -> statements; applied in order, one tx each
+# v3 (WP-P04-02): research provenance (blueprint §5, §7 research_questions/sources/findings, knowledge_records/
+# versions). Every row carries its project; content blobs are keyed by (project, SHA-256) so no blob is shared
+# across projects. Questions, sources, blobs and findings are write-once; knowledge is an append-only list of
+# versions (one row per revision, the latest row is the current state). FTS5 with the trigram tokenizer (works for
+# Thai, which has no spaces) indexes source text, finding claims and knowledge statements; it is a derived index,
+# the tables above are the record.
+SCHEMA_V3 = """
+CREATE TABLE research_question (
+  project_id TEXT NOT NULL REFERENCES project(id), id TEXT NOT NULL,
+  gap TEXT NOT NULL, question TEXT NOT NULL, budget_json TEXT NOT NULL CHECK(json_valid(budget_json)),
+  requirement_ids_json TEXT NOT NULL CHECK(json_valid(requirement_ids_json)), created_at TEXT NOT NULL,
+  PRIMARY KEY(project_id,id)
+) STRICT;
+CREATE TABLE research_blob (
+  project_id TEXT NOT NULL REFERENCES project(id), sha256 TEXT NOT NULL {hex_blob},
+  length INTEGER NOT NULL CHECK(length>0), data BLOB NOT NULL CHECK(length(data)=length),
+  PRIMARY KEY(project_id,sha256)
+) STRICT;
+CREATE TABLE research_source (
+  project_id TEXT NOT NULL, id TEXT NOT NULL, question_id TEXT NOT NULL,
+  origin TEXT NOT NULL CHECK(origin IN ('FETCHED','IMPORTED','AI_PROPOSED')),
+  locator TEXT NOT NULL, final_locator TEXT NOT NULL, retrieved_at TEXT NOT NULL,
+  content_sha256 TEXT NOT NULL, content_length INTEGER NOT NULL,
+  source_class TEXT NOT NULL CHECK(source_class IN ('A','B','C','D','E','F')),
+  license TEXT NOT NULL, version TEXT, declared_ref TEXT,
+  CHECK(origin<>'AI_PROPOSED' OR source_class='F'),
+  PRIMARY KEY(project_id,id),
+  FOREIGN KEY(project_id,question_id) REFERENCES research_question(project_id,id),
+  FOREIGN KEY(project_id,content_sha256) REFERENCES research_blob(project_id,sha256)
+) STRICT;
+CREATE TABLE research_finding (
+  project_id TEXT NOT NULL, id TEXT NOT NULL, question_id TEXT NOT NULL,
+  claim TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('FACT','INFERENCE')),
+  spans_json TEXT NOT NULL CHECK(json_valid(spans_json)), based_on_json TEXT NOT NULL CHECK(json_valid(based_on_json)),
+  limits TEXT, applicability TEXT, support_class TEXT CHECK(support_class IS NULL OR support_class IN
+    ('A','B','C','D','E','F')),
+  PRIMARY KEY(project_id,id),
+  FOREIGN KEY(project_id,question_id) REFERENCES research_question(project_id,id)
+) STRICT;
+CREATE TABLE knowledge_version (
+  project_id TEXT NOT NULL REFERENCES project(id), record_id TEXT NOT NULL,
+  revision INTEGER NOT NULL CHECK(revision>=0), version INTEGER NOT NULL CHECK(version>=1),
+  scope TEXT NOT NULL CHECK(scope IN ('ORGANIZATION','OWNER_PREFERENCES','PROJECT_SSOT','EXECUTION','RESEARCH',
+                                       'LESSONS')),
+  state TEXT NOT NULL CHECK(state IN ('DISCOVERED','REVIEWED','VERIFIED','APPROVED','DEPRECATED')),
+  statement TEXT NOT NULL, finding_ids_json TEXT NOT NULL CHECK(json_valid(finding_ids_json)),
+  applies_to_json TEXT NOT NULL CHECK(json_valid(applies_to_json)), valid_until TEXT NOT NULL,
+  review_ref TEXT, evidence_ref TEXT, approval_json TEXT CHECK(approval_json IS NULL OR json_valid(approval_json)),
+  content_hash TEXT NOT NULL {hex_content}, actor_id TEXT NOT NULL, recorded_at TEXT NOT NULL,
+  CHECK(state<>'APPROVED' OR approval_json IS NOT NULL),
+  CHECK(state NOT IN ('VERIFIED','APPROVED') OR evidence_ref IS NOT NULL),
+  PRIMARY KEY(project_id,record_id,revision)
+) STRICT;
+CREATE VIRTUAL TABLE research_fts USING fts5(body, project_id UNINDEXED, kind UNINDEXED, ref_id UNINDEXED,
+  revision UNINDEXED, tokenize='trigram');
+CREATE TRIGGER research_question_write_once_u BEFORE UPDATE ON research_question
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_question_write_once_d BEFORE DELETE ON research_question
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_blob_write_once_u BEFORE UPDATE ON research_blob
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_blob_write_once_d BEFORE DELETE ON research_blob
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_source_write_once_u BEFORE UPDATE ON research_source
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_source_write_once_d BEFORE DELETE ON research_source
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_finding_write_once_u BEFORE UPDATE ON research_finding
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_finding_write_once_d BEFORE DELETE ON research_finding
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER knowledge_version_append_only_u BEFORE UPDATE ON knowledge_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER knowledge_version_append_only_d BEFORE DELETE ON knowledge_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+""".format(hex_blob=_HEX.format('sha256'), hex_content=_HEX.format('content_hash'))
+MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3}    # version -> statements; applied in order, one tx each
 
 
 def _ts(dt):
