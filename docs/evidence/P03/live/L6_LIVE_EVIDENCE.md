@@ -32,7 +32,7 @@
   - report, output, collector and environment hashes are in the report;
   - Python 3.13.5 on Windows-11-10.0.26300.
 - **Events:** `run.started` (core.state), `candidate.created` (core.capture), `test.started` and `test.completed` (core.verifier).
-- **Gate:** not yet decided. **Approving the candidate is the owner's decision.** The command is in the report's `next` field. No harness approval was used.
+- **Gate:** at the end of the run it was undecided, because approving the candidate is the owner's decision. No harness approval was used. The owner later approved, and the gate passed (see "Owner approval and gate" below).
 
 ### Follow-up (not done here)
 - **Candidate hygiene:** exclude interpreter caches (`__pycache__/`, `*.pyc`) from capture, or refuse candidates that contain them, through a reviewed capture policy.
