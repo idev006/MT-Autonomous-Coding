@@ -24,6 +24,7 @@ from mtac.core.attempt import AttemptRunner
 from mtac.core.gateway import AIGateway
 from mtac.core.verifier import TrustedVerifier
 from mtac.infrastructure.git_candidates import GitCandidates
+from mtac.infrastructure.isolation_preflight import SandboxIsolationPreflight
 from mtac.infrastructure.job_runner import JobObjectRunner
 from mtac.infrastructure.oracle_runner import ProtectedOracleRunner
 from mtac.infrastructure.sqlite_store import SQLiteStore
@@ -144,7 +145,9 @@ def build_execution(platform: Platform, core: Core, clock=utc_now, codex_overrid
     """Runner, Git candidates and the AI gateway. The Codex adapter is registered only when the installed CLI is a
     supported version; a missing or unsupported CLI means no provider (fail closed), never a different one.
     `codex_override` = (argv prefix, version text) replaces the installed CLI with a recorded-stream double for offline
-    dry runs; the launch policy still checks every argument after the prefix."""
+    dry runs; the launch policy still checks every argument after the prefix. The installed CLI always gets the
+    sandbox isolation preflight (WP-P04-00): no provider process starts unless the trusted root is read-denied to the
+    sandbox and the zero-quota probe shows it."""
     from mtac.providers.codex_cli import CodexCliProvider
     from mtac.ports.messages import ContractError
     runner = JobObjectRunner()
@@ -164,7 +167,9 @@ def build_execution(platform: Platform, core: Core, clock=utc_now, codex_overrid
         version = probe_version(runner, codex, child_environment({'CODEX_HOME': str(platform.paths.codex_home())}),
                                 platform.paths.temp_dir())
         try:
-            provider = CodexCliProvider(runner, platform.paths, version or '', codex_exe=str(codex))
+            preflight = SandboxIsolationPreflight(platform.paths, str(codex)).require    # C-1: before every spawn
+            provider = CodexCliProvider(runner, platform.paths, version or '', codex_exe=str(codex),
+                                        preflight=preflight)
             providers[provider.describe().provider_id] = provider
         except ContractError:
             pass                                        # unsupported version: registered nowhere

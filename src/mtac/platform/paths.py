@@ -48,15 +48,33 @@ class Roots:
     temp_dir: Path
     workspace_root: Path  # untrusted project workspaces (separated by ACL/identity, ADR-007)
     codex_home: Path = None   # MTAC-owned CODEX_HOME (ADR-007 / P01 T09); never the default ~/.codex
+    trusted_root: Path = None  # one folder holding config/data/cache/logs/temp: it carries the sandbox Deny(R) (C-1)
+
+
+TRUSTED_DIRS = ('config_dir', 'data_dir', 'cache_dir', 'logs_dir', 'temp_dir')
+PROFILE_DIR_NAME = '.mtac'
+
+
+def profile_base():
+    """%USERPROFILE%/.mtac from the Profile known folder. Not MSIX-virtualized (WP-P03-10 L5-3 / P01 T09): a
+    packaged shell would redirect writes under LocalAppData to a private copy the Codex sandbox and the user never
+    see, so ACLs applied to the visible path would protect nothing."""
+    return winfolders.known_folder(winfolders.FOLDERID_Profile) / PROFILE_DIR_NAME
 
 
 def default_roots(workspace_root=None):
-    """Bootstrap roots from the Windows LocalAppData known folder (before any config is read)."""
-    base = winfolders.known_folder() / APP_VENDOR / APP_NAME
-    return Roots(app_dir=Path(__file__).resolve().parents[1], config_dir=base / 'config', data_dir=base / 'data',
-                 cache_dir=base / 'cache', logs_dir=base / 'logs', temp_dir=base / 'tmp',
+    """Bootstrap roots (before any config is read), G03 constraint C-1 / WP-P04-00:
+    - trusted state (config, data, cache, logs, temp) under ONE folder, `trusted`, which the owner read-protects from
+      the Codex sandbox identity (CodexSandboxUsers Deny(R), checked by the isolation preflight before provider runs);
+    - untrusted workspaces in a sibling folder, never inside the trusted one;
+    - the MTAC-owned Codex home beside them (unchanged from P03)."""
+    base = profile_base()
+    trusted = base / 'trusted'
+    return Roots(app_dir=Path(__file__).resolve().parents[1], config_dir=trusted / 'config',
+                 data_dir=trusted / 'data', cache_dir=trusted / 'cache', logs_dir=trusted / 'logs',
+                 temp_dir=trusted / 'tmp',
                  workspace_root=Path(workspace_root) if workspace_root else base / 'workspaces',
-                 codex_home=Path.home() / '.mtac' / 'codex-home')
+                 codex_home=base / 'codex-home', trusted_root=trusted)
 
 
 def default_codex_home():
@@ -149,11 +167,34 @@ def _within(child, root):
         return False
 
 
+def _overlap(a, b):
+    return _within(a, b) or _within(b, a)
+
+
+def _check_separation(roots):
+    """Trusted state and untrusted workspaces never nest (§4.2 "separate trusted data and workspaces"; C-1): a
+    workspace inside the trusted folder would be read-denied to the agent, and trusted state inside a workspace would
+    be readable and writable by it. Every trusted root must lie inside `trusted_root` when one is set."""
+    ws = roots.workspace_root
+    for name in TRUSTED_DIRS:
+        d = getattr(roots, name)
+        if _overlap(d, ws):
+            raise PathError('trusted_and_workspace_overlap', d)
+        if roots.trusted_root is not None and not _within(d, roots.trusted_root):
+            raise PathError('trusted_dir_outside_trusted_root', d)
+    if roots.trusted_root is not None and _overlap(roots.trusted_root, ws):
+        raise PathError('trusted_and_workspace_overlap', roots.trusted_root)
+    if roots.codex_home is not None and roots.trusted_root is not None and _overlap(roots.codex_home,
+                                                                                    roots.trusted_root):
+        raise PathError('codex_home_and_trusted_overlap', roots.codex_home)
+
+
 class PathManager:
     def __init__(self, roots: Roots, policy: PathPolicy = PathPolicy()):
         for name in Roots.__dataclass_fields__:
             if getattr(roots, name) is not None:
                 _check_text(getattr(roots, name), policy)
+        _check_separation(roots)
         self._roots, self._policy = roots, policy
 
     # --- roots (contract names, §4.2) ---
@@ -196,6 +237,13 @@ class PathManager:
         if os.path.normcase(str(home)) == os.path.normcase(str(default_codex_home())):
             raise PathError('default_codex_home_forbidden', home)
         return home
+
+    def trusted_root(self):
+        """The folder that must carry the sandbox read deny (None for ad-hoc roots, e.g. tests)."""
+        return self._roots.trusted_root
+
+    def workspace_root(self):
+        return self._roots.workspace_root
 
     def workspace_dir(self, project_id):
         return self._roots.workspace_root / self._id(project_id, 'project_id')

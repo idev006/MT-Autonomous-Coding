@@ -2,6 +2,7 @@
 
     setup   create/verify the repo-local .venv, install pinned hashed dependencies, link src/, doctor, QUICK tests
     doctor  read-only environment checks (never installs, never reads or stores credentials)
+    preflight  product sandbox isolation preflight (WP-P04-00, C-1): trusted root Deny(R) + zero-quota probe
     test    QUICK product suite (offline)
     clean   remove only approved generated directories inside the repository
     package build the end-user zip (source + bundled CPython 3.13.5 runtime, allowlist, SHA256SUMS; MAC-APP-011)
@@ -220,6 +221,21 @@ def cmd_doctor(a):
               % (mtac.__version__, roots.config_dir.parent))
     except Exception as exc:                                    # noqa: BLE001
         check('FAIL', 'mtac import / PathManager bootstrap: %s' % type(exc).__name__)
+    try:
+        from mtac.platform.paths import default_roots
+        from mtac.infrastructure.sandbox_probe import sandbox_read_denied
+        trusted = default_roots().trusted_root
+        where = '%USERPROFILE%/.mtac/trusted'
+        if not trusted.is_dir():
+            check('WARN', 'trusted root %s not created yet; provider runs are refused until it is read-denied to '
+                          'the Codex sandbox (G03 C-1)' % where)
+        elif sandbox_read_denied(trusted):
+            check('OK', 'trusted root %s carries the CodexSandboxUsers Deny(R); `preflight` probes it' % where)
+        else:
+            check('WARN', 'trusted root %s has no CodexSandboxUsers Deny(R): provider runs are refused (G03 C-1)'
+                  % where)
+    except Exception as exc:                                    # noqa: BLE001
+        check('WARN', 'trusted root ACL not readable: %s' % type(exc).__name__)
     git = tool_version(['git', '--version'])
     check('OK' if git else 'FAIL', 'git: ' + (git or 'not found on PATH (required external prerequisite)'))
     codex = tool_version(['codex', '--version'])
@@ -245,6 +261,25 @@ def cmd_doctor(a):
     fails, warns = results.count('FAIL'), results.count('WARN')
     say('FAIL' if fails else 'OK', 'doctor: %d checks, %d FAIL, %d WARN' % (len(results), fails, warns))
     return 40 if fails else 0
+
+
+def cmd_preflight(a):
+    """The same check the Codex adapter runs before every spawn, on the configured product roots. It writes one
+    random-token canary under the trusted temp folder and one control file under the workspace root (both removed)
+    and runs `codex sandbox` (local, no model call, no quota). It never changes an ACL."""
+    from mtac.bootstrap import build_platform
+    from mtac.infrastructure.isolation_preflight import SandboxIsolationPreflight
+    from mtac.platform.paths import native_tool
+    codex = native_tool('codex')
+    if codex is None:
+        say('FAIL', 'preflight: native codex executable not found')
+        return 40
+    r = SandboxIsolationPreflight(build_platform().paths, str(codex)).check()
+    if r.probe is not None:
+        say('OK' if r.ok else 'FAIL', 'probe: verdict %s, control %s, target %s, exit %s'
+            % (r.probe.verdict, r.probe.control, r.probe.target, r.probe.exit_code))
+    say('OK' if r.ok else 'FAIL', 'preflight: %s' % ('ISOLATED' if r.ok else ', '.join(r.problems)))
+    return 0 if r.ok else 40
 
 
 # --- test / clean ----------------------------------------------------------------------------------
@@ -400,6 +435,7 @@ def main(argv=None):
     s.add_argument('--wheelhouse', help='offline install from a local folder of the pinned wheels')
     s.add_argument('--no-test', action='store_true')
     sub.add_parser('doctor')
+    sub.add_parser('preflight')
     t = sub.add_parser('test')
     t.add_argument('rest', nargs=argparse.REMAINDER)
     c = sub.add_parser('clean')
@@ -414,7 +450,7 @@ def main(argv=None):
     except SystemExit as exc:
         return 2 if exc.code else 0
     try:
-        return {'setup': cmd_setup, 'doctor': cmd_doctor, 'test': cmd_test, 'clean': cmd_clean,
+        return {'setup': cmd_setup, 'doctor': cmd_doctor, 'preflight': cmd_preflight, 'test': cmd_test, 'clean': cmd_clean,
                 'package': cmd_package, 'verify': cmd_verify}[a.command](a)
     except Fail as exc:
         say('FAIL', str(exc))

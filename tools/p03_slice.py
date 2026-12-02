@@ -91,7 +91,8 @@ def trusted_for(base):
 def roots_for(base):
     d, t = default_roots(), trusted_for(base)
     return Roots(app_dir=d.app_dir, config_dir=t / 'config', data_dir=t / 'data', cache_dir=t / 'cache',
-                 logs_dir=t / 'logs', temp_dir=t / 'tmp', workspace_root=Path(base) / 'ws', codex_home=d.codex_home)
+                 logs_dir=t / 'logs', temp_dir=t / 'tmp', workspace_root=Path(base) / 'ws', codex_home=d.codex_home,
+                 trusted_root=t)
 
 
 def git_source(dest):

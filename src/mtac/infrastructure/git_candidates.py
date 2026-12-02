@@ -9,6 +9,9 @@ clone/snapshot for untrusted agent, no writable shared Git metadata").
   trusted area) with system and global config ignored, hooks pointed at an empty trusted folder, fsmonitor off.
   Before adding anything the workspace is re-hashed through PathManager: any reparse point/junction or any `.git`
   entry the agent planted rejects the candidate.
+- Capture hygiene (WP-P04-00, G03 C-5): interpreter caches (`__pycache__/`, `*.pyc`, `*.pyo`) are never added to a
+  candidate. They are by-products of whatever interpreter ran in the sandbox, not reviewed source. The paths
+  left out are returned in `Candidate.excluded` and counted in the candidate commit message (trusted record).
 - The candidate is a commit whose parent is the base, with a fixed MTAC identity, under the write-once ref
   refs/mtac/candidates/<run>/<attempt>. `verify` re-reads the ref and requires the exact SHA.
 """
@@ -21,6 +24,16 @@ from mtac.ports.vcs import AttemptWorkspace, Candidate, check_sha
 
 GIT_SAFE = ('-c', 'core.fsmonitor=false', '-c', 'core.autocrlf=false', '-c', 'core.symlinks=false',
             '-c', 'core.longpaths=true', '-c', 'commit.gpgsign=false', '-c', 'protocol.file.allow=always')
+CACHE_EXCLUDES = (':(exclude,glob)**/__pycache__/**', ':(exclude,glob,icase)**/*.pyc',
+                  ':(exclude,glob,icase)**/*.pyo')
+
+
+def is_interpreter_cache(rel):
+    """True for a workspace-relative path ('/'-separated) that is an interpreter cache (pure)."""
+    parts = rel.split('/')
+    return '__pycache__' in parts[:-1] or parts[-1].lower().endswith(('.pyc', '.pyo'))
+
+
 IDENTITY = {'GIT_AUTHOR_NAME': 'MTAC candidate capture', 'GIT_AUTHOR_EMAIL': 'mtac@invalid',
             'GIT_COMMITTER_NAME': 'MTAC candidate capture', 'GIT_COMMITTER_EMAIL': 'mtac@invalid'}
 
@@ -108,11 +121,12 @@ class GitCandidates:
             raise ContractError('candidate.' + exc.reason.replace('tree.', ''), 'workspace') from None
         if any('.git' in rel.split('/') for rel in files) or (Path(workspace.path) / '.git').exists():
             raise ContractError('candidate.git_metadata', 'workspace')
+        excluded = tuple(sorted(rel for rel in files if is_interpreter_cache(rel)))
         bare, index = self._bare(workspace.project_id), self._index(workspace.project_id, workspace.attempt_id)
         ref = 'refs/mtac/candidates/%s/%s' % (run_id, workspace.attempt_id)
         if self._git(['rev-parse', '--verify', '--quiet', ref], git_dir=bare, check=False):
             raise ContractError('candidate_exists', ref)                       # write-once
-        self._git(['add', '--all', '--', '.'], git_dir=bare, work_tree=workspace.path, index=index)
+        self._git(['add', '--all', '--', '.', *CACHE_EXCLUDES], git_dir=bare, work_tree=workspace.path, index=index)
         tree = self._git(['write-tree'], git_dir=bare, index=index)
         base_tree = self._git(['rev-parse', workspace.base_commit + '^{tree}'], git_dir=bare)
         if tree == base_tree:
@@ -121,7 +135,8 @@ class GitCandidates:
             raise ContractError('naive_or_missing_time', 'when')
         stamp = when.replace(microsecond=0).isoformat()                       # ISO 8601 with +00:00
         env = dict(IDENTITY, GIT_AUTHOR_DATE=stamp, GIT_COMMITTER_DATE=stamp)
-        msg = 'MTAC candidate run=%s attempt=%s base=%s' % (run_id, workspace.attempt_id, workspace.base_commit)
+        msg = 'MTAC candidate run=%s attempt=%s base=%s excluded-caches=%d' % (
+            run_id, workspace.attempt_id, workspace.base_commit, len(excluded))
         commit = self._git(['commit-tree', tree, '-p', workspace.base_commit, '-m', msg], git_dir=bare,
                            extra_env=env)
         self._git(['update-ref', ref, commit, '0' * 40], git_dir=bare)          # fails if the ref appeared
@@ -129,8 +144,10 @@ class GitCandidates:
                         git_dir=bare)
         parts = [p for p in raw.split('\0') if p]
         changes = tuple((parts[i], parts[i + 1]) for i in range(0, len(parts) - 1, 2))
+        if any(is_interpreter_cache(rel) for _, rel in changes):
+            raise ContractError('candidate.cache_captured', 'workspace')     # the exclusion must have held
         return Candidate(workspace.project_id, run_id, workspace.attempt_id, workspace.base_commit, commit, tree,
-                         ref, changes)
+                         ref, changes, excluded)
 
     def export(self, candidate, dest):
         """Check out exactly the candidate commit, from the trusted repository, into an empty trusted folder

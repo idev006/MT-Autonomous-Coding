@@ -42,6 +42,7 @@ class Candidate:
     tree: str
     ref: str
     changes: tuple                   # ((status letter, relative path), ...)
+    excluded: tuple = ()             # workspace paths left out of the candidate (interpreter caches, C-5)
 
     def __post_init__(self):
         for name in ('project_id', 'run_id', 'attempt_id'):
@@ -51,6 +52,8 @@ class Candidate:
         check_ref(self.ref, 'ref')
         if not isinstance(self.changes, tuple) or not self.changes:
             raise ContractError('empty_candidate', 'changes')
+        if not isinstance(self.excluded, tuple) or not all(isinstance(p, str) for p in self.excluded):
+            raise ContractError('invalid_excluded', 'excluded')
 
 
 @runtime_checkable

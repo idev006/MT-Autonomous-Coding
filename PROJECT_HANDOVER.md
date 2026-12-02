@@ -199,3 +199,16 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Owner decisions, asked when reached:** product root location and ACL; live research egress; human review of the G04 corpus; any live Codex use in P04.
 - **Not started:** no P04 code yet.
 
+## Update 2026-12-02 - WP-P04-00 code done (C-1 code part, C-5)
+- **Trusted product roots:** these moved to `%USERPROFILE%\.mtac	rusted\{config,data,cache,logs,tmp}`, which is not MSIX-virtualized. Workspaces are in `%USERPROFILE%\.mtac\workspaces`. PathManager refuses any layout where the two nest.
+- **Isolation preflight:** a fail-closed preflight runs before every Codex spawn. It checks three things:
+  - the trusted root exists;
+  - the root carries the `CodexSandboxUsers` Deny(R);
+  - the zero-quota `codex sandbox` probe returns ISOLATED.
+  `tools/dev.py preflight` runs the same check on demand.
+- **Capture hygiene:** interpreter caches are kept out of candidates and recorded.
+- **Evidence:** `docs/evidence/P04/WP00_EVIDENCE.md`. FULL exited 0 (product 380/379/1 skip). Mutation check 27/27 killed.
+- **Open:**
+  - C-1 is not yet met. It needs owner decision 1 and the Deny(R) on `%USERPROFILE%\.mtac	rusted`, then a `preflight` result of ISOLATED.
+  - Until then, every product provider run is refused by design.
+  - No live run happened in this WP.

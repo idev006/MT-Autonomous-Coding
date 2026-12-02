@@ -13,6 +13,7 @@ if os.name != 'nt':  # pragma: no cover - the v1.0 target is Windows (ADR-026)
     raise ImportError('mtac.platform.winfolders is Windows-only')
 
 FOLDERID_LocalAppData = uuid.UUID('{F1B32785-6FBA-4FCF-9D55-7B8E7F157091}')
+FOLDERID_Profile = uuid.UUID('{5E6C858F-0E22-4760-9AFE-EA3317B67173}')   # %USERPROFILE%
 FILE_ATTRIBUTE_REPARSE_POINT = 0x400
 
 

@@ -14,6 +14,9 @@
 - Quota: a usage-limit message -> QUOTA_EXHAUSTED (usage EXHAUSTED), no retry and no fallback. The exact wording is
   NOT live-verified (P01 simulated exhaustion offline only); the patterns are conservative and recorded as such.
 - A rejected apply_patch emits no JSONL event in 0.147; it is derived from stderr as an ERROR event.
+- Isolation preflight (WP-P04-00, G03 C-1/C-2): when the composition root gives a `preflight`, it runs before every
+  spawn and must pass (it raises otherwise). The installed CLI is always given one; only the recorded-stream double
+  used for offline dry runs has none, because it starts no sandbox and no model.
 """
 import hashlib
 import json
@@ -213,13 +216,15 @@ def _err(code, cls, msg):
 class CodexCliProvider:
     """ProviderPort over `codex exec --json`. `runner` is a ProcessRunnerPort; `paths` is the PathManager."""
 
-    def __init__(self, runner, paths, version_text, codex_exe='codex', default_home=None, poll_s=0.05):
-        """`codex_exe` is the executable path, or an argv prefix tuple (used to launch a recorded-stream double)."""
+    def __init__(self, runner, paths, version_text, codex_exe='codex', default_home=None, poll_s=0.05,
+                 preflight=None):
+        """`codex_exe` is the executable path, or an argv prefix tuple (used to launch a recorded-stream double).
+        `preflight` is a callable that raises unless sandbox read isolation of MTAC's trusted data is proven now."""
         exe = (codex_exe,) if isinstance(codex_exe, str) else tuple(codex_exe)
         if not exe or not all(isinstance(a, str) and a for a in exe):
             raise ContractError('invalid_executable', 'codex_exe')
         self._runner, self._paths, self._exe, self._poll = runner, paths, exe, poll_s
-        self._default_home = default_home
+        self._default_home, self._preflight = default_home, preflight
         self._version = parse_version(version_text)
         self._sessions, self._lock = {}, threading.Lock()
 
@@ -250,6 +255,8 @@ class CodexCliProvider:
         env = child_environment({'CODEX_HOME': str(codex_home)})
         argv = self.build_argv(request, workspace, schema_path, last_message_path)
         check_launch(argv[len(self._exe) - 1:], env, codex_home, self._default_home or default_codex_home())
+        if self._preflight is not None:
+            self._preflight()                          # fail closed: raises before anything is spawned
         session_id = 'codex-' + uuid.uuid4().hex[:12]
         s = _Session(self._runner.start(argv, env, workspace))
         with self._lock:

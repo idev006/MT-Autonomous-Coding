@@ -191,7 +191,9 @@ class PathManagerTests(unittest.TestCase):
         r = default_roots()
         local = winfolders.known_folder()
         self.assertEqual(os.path.normcase(str(local)), os.path.normcase(os.environ['LOCALAPPDATA']))
-        self.assertEqual(r.config_dir, local / 'MT' / 'MT-Autonomous-Coding' / 'config')
+        # WP-P04-00 (G03 C-1): trusted roots moved out of LocalAppData (MSIX-virtualized) to %USERPROFILE%\.mtac
+        profile = winfolders.known_folder(winfolders.FOLDERID_Profile)
+        self.assertEqual(r.config_dir, profile / '.mtac' / 'trusted' / 'config')
         self.assertEqual(default_roots(workspace_root=r'F:\work').workspace_root, Path(r'F:\work'))
         PathManager(r)                                                   # constructible; nothing created
 

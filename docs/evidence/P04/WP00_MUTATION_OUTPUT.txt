@@ -1,0 +1,30 @@
+WP-P04-00 mutation check (scratch copy of the working tree; harness mutate_wp00.py; tests: test_wp00_isolation, test_paths, test_execution, test_gateway, test_slice, test_sandbox_probe; -W error::ResourceWarning)
+BASELINE exit 0 (OK (skipped=1))
+KILLED   paths.py '_check_separation(roots)'
+KILLED   paths.py 'if _overlap(d, ws):'
+KILLED   paths.py 'if roots.trusted_root is not None and not _within(d, roots.trusted_root):'
+KILLED   paths.py 'if roots.trusted_root is not None and _overlap(roots.trusted_root, ws):'
+KILLED   paths.py 'if roots.codex_home is not None and roots.trusted_root is not None and _overlap('
+KILLED   paths.py "config_dir=trusted / 'config'"
+KILLED   paths.py 'known_folder(winfolders.FOLDERID_Profile)'
+KILLED   paths.py "workspace_root=Path(workspace_root) if workspace_root else base / 'workspaces'"
+KILLED   isolation_preflight.py "return PreflightResult(False, ('trusted_root_not_configured',))"
+KILLED   isolation_preflight.py 'if not trusted.is_dir():'
+KILLED   isolation_preflight.py 'denied = False'
+KILLED   isolation_preflight.py 'if not denied:'
+KILLED   isolation_preflight.py "if result.verdict != 'ISOLATED':"
+KILLED   isolation_preflight.py "return PreflightResult(False, ('probe_setup_failed:' + type(exc).__name__,))"
+KILLED   isolation_preflight.py 'if not r.ok:'
+KILLED   isolation_preflight.py 'canary.unlink(missing_ok=True)'
+KILLED   isolation_preflight.py 'shutil.rmtree(work, ignore_errors=True)'
+KILLED   isolation_preflight.py "self._paths.temp_dir() / 'preflight', trusted)"
+KILLED   codex_cli.py 'self._preflight()                          # fail closed'
+KILLED   bootstrap.py 'preflight=preflight)'
+KILLED   git_candidates.py "'--', '.', *CACHE_EXCLUDES]"
+KILLED   git_candidates.py 'if any(is_interpreter_cache(rel) for _, rel in changes):'
+KILLED   git_candidates.py 'excluded = tuple(sorted(rel for rel in files if is_interpreter_cache(rel)))'
+KILLED   git_candidates.py "return '__pycache__' in parts[:-1] or"
+KILLED   git_candidates.py "parts[-1].lower().endswith(('.pyc', '.pyo'))"
+KILLED   git_candidates.py "':(exclude,glob,icase)**/*.pyo'"
+KILLED   git_candidates.py "base=%s excluded-caches=%d' % ("
+27/27 killed
