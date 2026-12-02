@@ -176,3 +176,14 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - all G01 constraints still apply.
 - **Next:** P03 secure walking skeleton on a new phase branch from `phase/P02-discovery`, with synthetic data. Each live Codex batch needs owner approval.
 - **Not done:** `phase/P02-discovery` is not merged to `main`; merging needs the owner.
+
+## Update 2026-12-02 - P03 work packages complete; G03 packet ready (phase/P03-walking-skeleton)
+- **Code candidate:** `71772d6`, tree `56266c8`, read back from the remote. FULL product 356/355/1 skip/0 fail, lab 102/84/18, specs 24/24 (`docs/evidence/P03/G03_FULL_OUTPUT.txt`).
+- **Live (supervised, synthetic, owner-approved):**
+  - L5-1 to L5-3 FAILED, each diagnosed at zero quota and fixed: the npm `.cmd` shim; the git-repo check; the sandbox can read user files.
+  - **L5-4 PASS** (AI-07).
+  - **L6-1:** candidate `e4e440a` PASSED 9/9, the owner approved, then `gate.passed`.
+- **Host change:** `%USERPROFILE%\.mtac\p03-trusted` now carries a `CodexSandboxUsers` Deny(R) ACE, applied by the agent after the owner delegated it ("คุณทำแทนได้เลย"). To remove it: `icacls <path> /remove:d CodexSandboxUsers`.
+- **Packet:** `docs/handover/G03_DECISION_PACKET.md`. The AI recommends G03 = PASS with constraints C-1 to C-7. The most important is C-1: no live run on the product's default roots until they are read-protected with a product preflight.
+- **Not done:** no merge to `main`. The G03 decision is the owner's.
+
