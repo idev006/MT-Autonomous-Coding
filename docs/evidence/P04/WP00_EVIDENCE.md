@@ -48,3 +48,18 @@
 - **C-2:** ACE durability across Codex upgrades is still untested. The per-spawn re-check limits the impact.
 - **C-5:** the untrusted Python 3.10 on the sandbox PATH is still present. Its caches can no longer enter candidates, but the interpreter itself is outside MTAC's control.
 - **Reviews:** AI self-review only (C-6).
+
+## Update 2026-12-02 — owner decision 1 applied (MAC-APP-018); C-1 met on this host
+- **Approval:** the owner approved `%USERPROFILE%\.mtac\trusted` as the trusted root and delegated the single Deny(R) ("Approve, apply it").
+- **Roots created** by `PathManager.ensure_directories`: `trusted\{config,data,cache,logs,tmp}` and `workspaces`.
+- **Before:** the trusted folder had only inherited ACEs, including `CodexSandboxUsers:(I)(OI)(CI)(RX)`. This is the read path that L5-3 used.
+- **Applied:** `icacls <trusted> /deny CodexSandboxUsers:(OI)(CI)(R)`. After the change the listing shows `CodexSandboxUsers:(OI)(CI)(DENY)(R)` ahead of the inherited allow.
+- **`tools/dev.py preflight`** (2026-12-02T04:54Z): `probe: verdict ISOLATED, control READ, target DENIED UnauthorizedAccessException, exit 0`; `preflight: ISOLATED`; exit 0. The probe is zero quota and makes no model call.
+- **`tools/dev.py doctor`:** `[OK] trusted root … carries the CodexSandboxUsers Deny(R)`.
+- **C-1 status:** met for the product default roots on this host. Both parts now hold:
+  - (a) the roots are read-protected from the sandbox;
+  - (b) a fail-closed preflight runs before every provider spawn.
+- **Still open:**
+  - C-2: the ACE's durability is untested, and the per-spawn re-check limits the impact;
+  - C-3: supervised synthetic work only;
+  - no live Codex model run has been made on the product roots yet.

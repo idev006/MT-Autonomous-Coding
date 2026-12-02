@@ -206,3 +206,21 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - starting P04 (research/provenance, scoped memory) on a new phase branch from this candidate, with synthetic data;
   - each live Codex batch, only with explicit owner approval.
 - **This does not authorize:** merge to main, release, deployment, purchases, unattended runs, real data, live runs on the product's default roots before C-1 is met, or gate bypasses.
+
+## MAC-APP-018 — 2026-12-02 — P04 owner decision 1: product root location and ACL (C-1)
+- **Question:** after WP-P04-00 (commit `acf0294`), the AI asked: "Approve %USERPROFILE%\.mtac\trusted and let me apply its Deny(R)?"
+- **Answer:** the owner replied "Approve, apply it".
+- **Recorded as:**
+  - the product's trusted roots (config, data, cache, logs, tmp) live under `%USERPROFILE%\.mtac\trusted`;
+  - workspaces live under `%USERPROFILE%\.mtac\workspaces`;
+  - the AI may apply, once, the single ACE `CodexSandboxUsers:(OI)(CI)(DENY)(R)` on `%USERPROFILE%\.mtac\trusted`.
+- **Done under this approval (2026-12-02):**
+  - the roots were created by `PathManager.ensure_directories`;
+  - the ACE was applied with `icacls <trusted> /deny CodexSandboxUsers:(OI)(CI)(R)`; nothing else was changed;
+  - `tools/dev.py preflight` reported ISOLATED (probe: control READ, target DENIED UnauthorizedAccessException, exit 0).
+- **To remove it:** `icacls <trusted> /remove:d CodexSandboxUsers`.
+- **This does not authorize:**
+  - any other ACL or credential change;
+  - live Codex model runs, which still need per-batch approval;
+  - live network fetching;
+  - real data, merge, release or deployment.

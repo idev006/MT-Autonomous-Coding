@@ -212,3 +212,10 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - C-1 is not yet met. It needs owner decision 1 and the Deny(R) on `%USERPROFILE%\.mtac\trusted`, then a `preflight` result of ISOLATED.
   - Until then, every product provider run is refused by design.
   - No live run happened in this WP.
+
+## Update 2026-12-02 - P04 owner decision 1 (MAC-APP-018): C-1 met on this host
+- **Decision:** the owner approved `%USERPROFILE%\.mtac\trusted` as the product's trusted root.
+- **ACE applied:** the AI applied the single delegated ACE `CodexSandboxUsers:(OI)(CI)(DENY)(R)`.
+- **Result:** `tools/dev.py preflight` reported ISOLATED.
+- **Product provider runs:** each is still gated by the preflight, and each live Codex batch still needs owner approval.
+- **Next:** WP-P04-01, the research and knowledge domain (pure, offline).
