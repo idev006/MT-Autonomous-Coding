@@ -27,6 +27,7 @@ from mtac.infrastructure.git_candidates import GitCandidates
 from mtac.infrastructure.isolation_preflight import SandboxIsolationPreflight
 from mtac.infrastructure.job_runner import JobObjectRunner
 from mtac.infrastructure.oracle_runner import ProtectedOracleRunner
+from mtac.infrastructure.scoped_memory import SQLiteMemoryStore
 from mtac.infrastructure.sqlite_store import SQLiteStore
 from mtac.infrastructure.tree_hasher import FsTreeHasher
 from mtac.platform import winfolders
@@ -106,7 +107,8 @@ def build_core(platform: Platform, clock=utc_now, new_id=new_uuid, owner_sid=Non
         security_id = Caller('core.security', frozenset({Role.SECURITY_GOVERNOR}), projects)
         registry = core_registry()
         # the frozen contract must match the configuration as it is *now* (re-read, not the boot snapshot)
-        facade = CoreFacade(registry, store, clock, new_id, state, lambda: platform.config.load().hash)
+        facade = CoreFacade(registry, store, clock, new_id, state, lambda: platform.config.load().hash,
+                            memory=SQLiteMemoryStore(store))
         owner = store.claim_owner(owner_sid or winfolders.current_user_sid())
         return Core(facade, Governor(facade, store, clock, governor_id),
                     IntegrityGuard(facade, store, FsTreeHasher(platform.paths), security_id), store, registry,

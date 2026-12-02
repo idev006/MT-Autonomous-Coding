@@ -1,0 +1,124 @@
+WP-P04-05 mutation check (scratch copy; harness mutate_wp05.py; tests: tests.unit.test_scoped_memory)
+Each mutant: one exact, unique replacement in a scratch copy of src/; run the tests with -W error; KILLED = tests failed.
+
+=== Pass 1
+BASELINE exit 0 (OK)
+KILLED   memory.py 'SHARED_SCOPES = (Scope.ORGANIZATION,)'
+KILLED   memory.py 'Scope.EXECUTION: timedelta(days=30),'
+KILLED   memory.py 'if limit is not None and self.expires_at - self.created_at > limit:'
+KILLED   memory.py 'if limit is not None:'
+KILLED   memory.py "raise DomainError('consent_required', 'memory.consent_ref')"
+KILLED   memory.py "raise DomainError('approval_required', 'memory.approval_ref')"
+KILLED   memory.py "raise DomainError('source_required', 'memory.source_ref')"
+KILLED   memory.py 'if (self.scope is Scope.EXECUTION) != (self.run_id is not None):'
+KILLED   memory.py 'if (self.scope is Scope.ORGANIZATION) != (self.project_id is None):'
+KILLED   memory.py 'return self.author_kind is not ActorKind.AGENT'
+KILLED   memory.py 'Scope.PROJECT_SSOT: (ActorKind.SYSTEM,),'
+KILLED   memory.py 'Scope.RESEARCH: (ActorKind.SYSTEM,),'
+KILLED   memory.py 'Scope.LESSONS: (),'
+KILLED   memory.py 'Scope.ORGANIZATION: (ActorKind.OWNER,),'
+KILLED   memory.py 'if record.author_kind is not actor_kind or record.author_id != actor_id:'
+KILLED   memory.py 'if record.project_id is not None and record.project_id != project_id:'
+KILLED   memory.py 'if record.run_id != run_id:'
+KILLED   memory.py 'if record.data_class not in AGENT_DATA:'
+KILLED   memory.py 'if record.expired(now):'
+KILLED   memory.py 'if record.project_id != project_id and record.scope not in SHARED_SCOPES:'
+KILLED   memory.py 'if record.data_class not in AGENT_DATA:'
+KILLED   memory.py 'if record.scope is Scope.EXECUTION and (run_id is None or record.run_id != run_id):'
+KILLED   memory.py 'return self.expires_at is not None and now >= self.expires_at'
+KILLED   memory.py "raise DomainError('record_on_hold', 'memory.hold')"
+KILLED   memory.py "raise DomainError('owner_required', 'memory.delete')"
+KILLED   memory.py "raise DomainError('system_required', 'memory.retention')"
+KILLED   memory.py "raise DomainError('not_expired', 'memory.expires_at')"
+KILLED   memory_service.py 'if project_id != binding.project_id:'
+KILLED   memory_service.py 'reader=Reader.AGENT, now=self._clock(), run_id=binding.run_id,'
+KILLED   memory_service.py 'if expires_in is not None and (not isinstance(expires_in, timedelta) or'
+KILLED   memory_service.py "raise ContractError('binding_required', 'binding')"
+KILLED   scoped_memory.py "sql = 'SELECT %s FROM memory_record m WHERE (m.project_id=? OR m.scope=\\'ORGANIZATION\\')' "
+KILLED   scoped_memory.py "return r._c.execute('SELECT %s FROM memory_record WHERE id=? AND (project_id=? OR scope=\\'"
+KILLED   scoped_memory.py 'if rec.content_hash != row[13]:'
+KILLED   scoped_memory.py "w._c.execute('DELETE FROM memory_fts WHERE record_id=?', (rec.id,))"
+KILLED   scoped_memory.py "w._c.execute('INSERT INTO memory_deletion VALUES (?,?,?,?,?,?,?)',"
+KILLED   scoped_memory.py 'if rec.expired(now):'
+KILLED   scoped_memory.py "'SELECT %s FROM memory_record WHERE expires_at IS NOT NULL AND hold_ref IS NULL '"
+KILLED   scoped_memory.py 'args.append(\'"\' + text.strip().replace(\'"\', \'""\') + \'"\')'
+KILLED   scoped_memory.py 'if actor_kind is not ActorKind.OWNER:'
+KILLED   scoped_memory.py 'check_delete(rec, actor_kind=actor_kind, reason=reason, now=now, hold_ref=row[14])'
+KILLED   scoped_memory.py 'check_write(record, actor_kind=actor_kind, actor_id=actor_id, project_id=project_id, run_i'
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'append_only'); END;"
+KILLED   sqlite_store.py 'CREATE TRIGGER memory_deletion_write_once_d BEFORE DELETE ON memory_deletion'
+KILLED   sqlite_store.py "CHECK(author_kind<>'AGENT' OR (scope='EXECUTION' AND data_class IN ('PUBLIC','INTERNAL')))"
+KILLED   sqlite_store.py "CHECK(scope<>'OWNER_PREFERENCES' OR consent_ref IS NOT NULL),"
+KILLED   sqlite_store.py "CHECK(scope NOT IN ('ORGANIZATION','PROJECT_SSOT') OR approval_ref IS NOT NULL),"
+KILLED   sqlite_store.py "CHECK((scope='ORGANIZATION')=(project_id IS NULL)),"
+KILLED   sqlite_store.py "CHECK((scope='EXECUTION')=(run_id IS NOT NULL)),"
+SURVIVED sqlite_store.py "INSERT INTO memory_fts(memory_fts, rank) VALUES('secure-delete', 1);"
+KILLED   sqlite_store.py "self._conn.execute('PRAGMA secure_delete=ON')"
+KILLED   topics.py "Topic('memory.put', MessageType.COMMAND, 1, Role.APPROVER,"
+KILLED   topics.py "Topic('memory.query', MessageType.QUERY, 1, Role.SCOPED_READER,"
+SURVIVED topics.py "Topic('memory.delete', MessageType.COMMAND, 1, Role.APPROVER,"
+KILLED   topics.py "'properties': {'record_id': _MEMORY_ID, 'scope': {'enum': ['ORGANIZATION', 'OWNER_PREFEREN"
+KILLED   facade.py 'recs = self._memory.search(query.project_id, reader=Reader.TRUSTED, now=self._clock(),'
+KILLED   facade.py "(('memory.deleted', None, {'record_id': rid,"
+55/57 killed
+
+=== Pass 2 (after adding test_only_the_owner_deletes_or_holds and test_index_secure_delete_is_configured)
+BASELINE exit 0 (OK)
+KILLED   memory.py 'SHARED_SCOPES = (Scope.ORGANIZATION,)'
+KILLED   memory.py 'Scope.EXECUTION: timedelta(days=30),'
+KILLED   memory.py 'if limit is not None and self.expires_at - self.created_at > limit:'
+KILLED   memory.py 'if limit is not None:'
+KILLED   memory.py "raise DomainError('consent_required', 'memory.consent_ref')"
+KILLED   memory.py "raise DomainError('approval_required', 'memory.approval_ref')"
+KILLED   memory.py "raise DomainError('source_required', 'memory.source_ref')"
+KILLED   memory.py 'if (self.scope is Scope.EXECUTION) != (self.run_id is not None):'
+KILLED   memory.py 'if (self.scope is Scope.ORGANIZATION) != (self.project_id is None):'
+KILLED   memory.py 'return self.author_kind is not ActorKind.AGENT'
+KILLED   memory.py 'Scope.PROJECT_SSOT: (ActorKind.SYSTEM,),'
+KILLED   memory.py 'Scope.RESEARCH: (ActorKind.SYSTEM,),'
+KILLED   memory.py 'Scope.LESSONS: (),'
+KILLED   memory.py 'Scope.ORGANIZATION: (ActorKind.OWNER,),'
+KILLED   memory.py 'if record.author_kind is not actor_kind or record.author_id != actor_id:'
+KILLED   memory.py 'if record.project_id is not None and record.project_id != project_id:'
+KILLED   memory.py 'if record.run_id != run_id:'
+KILLED   memory.py 'if record.data_class not in AGENT_DATA:'
+KILLED   memory.py 'if record.expired(now):'
+KILLED   memory.py 'if record.project_id != project_id and record.scope not in SHARED_SCOPES:'
+KILLED   memory.py 'if record.data_class not in AGENT_DATA:'
+KILLED   memory.py 'if record.scope is Scope.EXECUTION and (run_id is None or record.run_id != run_id):'
+KILLED   memory.py 'return self.expires_at is not None and now >= self.expires_at'
+KILLED   memory.py "raise DomainError('record_on_hold', 'memory.hold')"
+KILLED   memory.py "raise DomainError('owner_required', 'memory.delete')"
+KILLED   memory.py "raise DomainError('system_required', 'memory.retention')"
+KILLED   memory.py "raise DomainError('not_expired', 'memory.expires_at')"
+KILLED   memory_service.py 'if project_id != binding.project_id:'
+KILLED   memory_service.py 'reader=Reader.AGENT, now=self._clock(), run_id=binding.run_id,'
+KILLED   memory_service.py 'if expires_in is not None and (not isinstance(expires_in, timedelta) or'
+KILLED   memory_service.py "raise ContractError('binding_required', 'binding')"
+KILLED   scoped_memory.py "sql = 'SELECT %s FROM memory_record m WHERE (m.project_id=? OR m.scope=\\'ORGANIZATION\\')' "
+KILLED   scoped_memory.py "return r._c.execute('SELECT %s FROM memory_record WHERE id=? AND (project_id=? OR scope=\\'"
+KILLED   scoped_memory.py 'if rec.content_hash != row[13]:'
+KILLED   scoped_memory.py "w._c.execute('DELETE FROM memory_fts WHERE record_id=?', (rec.id,))"
+KILLED   scoped_memory.py "w._c.execute('INSERT INTO memory_deletion VALUES (?,?,?,?,?,?,?)',"
+KILLED   scoped_memory.py 'if rec.expired(now):'
+KILLED   scoped_memory.py "'SELECT %s FROM memory_record WHERE expires_at IS NOT NULL AND hold_ref IS NULL '"
+KILLED   scoped_memory.py 'args.append(\'"\' + text.strip().replace(\'"\', \'""\') + \'"\')'
+KILLED   scoped_memory.py 'if actor_kind is not ActorKind.OWNER:'
+KILLED   scoped_memory.py 'check_delete(rec, actor_kind=actor_kind, reason=reason, now=now, hold_ref=row[14])'
+KILLED   scoped_memory.py 'check_write(record, actor_kind=actor_kind, actor_id=actor_id, project_id=project_id, run_i'
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'append_only'); END;"
+KILLED   sqlite_store.py 'CREATE TRIGGER memory_deletion_write_once_d BEFORE DELETE ON memory_deletion'
+KILLED   sqlite_store.py "CHECK(author_kind<>'AGENT' OR (scope='EXECUTION' AND data_class IN ('PUBLIC','INTERNAL')))"
+KILLED   sqlite_store.py "CHECK(scope<>'OWNER_PREFERENCES' OR consent_ref IS NOT NULL),"
+KILLED   sqlite_store.py "CHECK(scope NOT IN ('ORGANIZATION','PROJECT_SSOT') OR approval_ref IS NOT NULL),"
+KILLED   sqlite_store.py "CHECK((scope='ORGANIZATION')=(project_id IS NULL)),"
+KILLED   sqlite_store.py "CHECK((scope='EXECUTION')=(run_id IS NOT NULL)),"
+KILLED   sqlite_store.py "INSERT INTO memory_fts(memory_fts, rank) VALUES('secure-delete', 1);"
+KILLED   sqlite_store.py "self._conn.execute('PRAGMA secure_delete=ON')"
+KILLED   topics.py "Topic('memory.put', MessageType.COMMAND, 1, Role.APPROVER,"
+KILLED   topics.py "Topic('memory.query', MessageType.QUERY, 1, Role.SCOPED_READER,"
+KILLED   topics.py "Topic('memory.delete', MessageType.COMMAND, 1, Role.APPROVER,"
+KILLED   topics.py "'properties': {'record_id': _MEMORY_ID, 'scope': {'enum': ['ORGANIZATION', 'OWNER_PREFEREN"
+KILLED   facade.py 'recs = self._memory.search(query.project_id, reader=Reader.TRUSTED, now=self._clock(),'
+KILLED   facade.py "(('memory.deleted', None, {'record_id': rid,"
+57/57 killed

@@ -32,10 +32,11 @@ from mtac.domain.common import DomainError, check_aware, check_id
 from mtac.domain.research import (Finding, FindingKind, KnowledgeApproval, KnowledgeRecord, KnowledgeState,
                                   Origin, ResearchBudget, ResearchQuestion, SourceClass, SourceRecord, Span,
                                   check_content, support_class)
+from mtac.domain.memory import Scope
 from mtac.domain.untrusted import Channel, ContentFlag, FlagKind, OutboundDenial, flags_for, scan_content
 from mtac.ports.messages import ContractError
 
-SCOPES = ('ORGANIZATION', 'OWNER_PREFERENCES', 'PROJECT_SSOT', 'EXECUTION', 'RESEARCH', 'LESSONS')
+SCOPES = tuple(s.value for s in Scope)                 # the six memory scopes (one definition: domain.memory)
 KINDS = ('source', 'finding', 'knowledge')
 MAX_QUERY = 200
 MAX_RESULTS = 100

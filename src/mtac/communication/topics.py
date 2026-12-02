@@ -134,6 +134,8 @@ _REV = {'type': 'integer', 'minimum': 0}
 _IDEM = {'type': 'string', 'minLength': 1, 'maxLength': 128}
 _UTC = {'type': 'string', 'pattern': r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$'}
 _REF = {'type': 'string', 'minLength': 1, 'maxLength': 128}
+_MEMORY_ID = {'type': 'string', 'pattern': '^[a-z0-9][a-z0-9-]{0,62}$'}
+_MEMORY_SCOPE = {'enum': ['ORGANIZATION', 'OWNER_PREFERENCES', 'PROJECT_SSOT', 'EXECUTION', 'RESEARCH', 'LESSONS']}
 CORE_TOPICS = (
     Topic('run.start', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
         'type': 'object', 'additionalProperties': False,
@@ -208,6 +210,35 @@ CORE_TOPICS = (
                        'environment_sha256': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'},
                        'python_version': {'type': ['string', 'null'], 'maxLength': 32},
                        'platform': {'type': ['string', 'null'], 'maxLength': 128}}}),
+    # scoped memory (WP-P04-05; blueprint §5, §8). No topic names AGENT: agents reach memory only through the core's
+    # MemoryService, bound to their project and run. The owner writes organization standards and consented
+    # preferences, deletes and holds; scoped readers query their own project.
+    Topic('memory.query', MessageType.QUERY, 1, Role.SCOPED_READER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False, 'required': ['limit'],
+        'properties': {'scope': _MEMORY_SCOPE, 'text': {'type': 'string', 'minLength': 3, 'maxLength': 200},
+                       'limit': {'type': 'integer', 'minimum': 1, 'maximum': 100}}}),
+    Topic('memory.put', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['record_id', 'scope', 'text', 'data_class', 'expected_revision', 'idempotency_key'],
+        'properties': {'record_id': _MEMORY_ID, 'scope': {'enum': ['ORGANIZATION', 'OWNER_PREFERENCES']},
+                       'text': {'type': 'string', 'minLength': 1, 'maxLength': 20000},
+                       'data_class': {'enum': ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL', 'RESTRICTED']},
+                       'expires_at': _UTC, 'consent_ref': _REF, 'approval_ref': _REF,
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('memory.delete', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['record_id', 'expected_revision', 'idempotency_key'],
+        'properties': {'record_id': _MEMORY_ID, 'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('memory.set_hold', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['record_id', 'hold_ref', 'expected_revision', 'idempotency_key'],
+        'properties': {'record_id': _MEMORY_ID, 'hold_ref': {'type': ['string', 'null'], 'minLength': 1,
+                                                             'maxLength': 128},
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('memory.deleted', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id',), True, {
+        'type': 'object', 'additionalProperties': False, 'required': ['record_id', 'scope', 'content_hash', 'reason'],
+        'properties': {'record_id': _MEMORY_ID, 'scope': _MEMORY_SCOPE, 'content_hash': _HEX64,
+                       'reason': {'enum': ['OWNER_REQUEST', 'RETENTION_EXPIRED']}}}),
 )
 
 

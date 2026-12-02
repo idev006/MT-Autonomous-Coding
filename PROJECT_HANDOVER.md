@@ -264,3 +264,22 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - FULL run 3, on the committed tree, exited 0 (product 461/460/1 skip).
   - Mutation check: 50/51 on the first pass (a real role-marker test gap, fixed), then 51/51.
 - **Next:** WP-P04-05, scoped memory, or WP-P04-04, the trusted fetcher (its live use needs owner decision 2). WP-04 depends on WP-03, which is now done.
+
+## Update 2026-12-02 - WP-P04-05 scoped memory done
+- **Six scopes** (`domain/memory.py`), with write rules (6 of 18 scope × actor pairs allowed), read rules, retention and deletion rules.
+  - LESSONS has no writer until verified promotion (WP-06).
+  - Retention values are the §8 proposals: EXECUTION 30 days; RESEARCH, LESSONS and preferences 365 days; SSOT and organization the project lifetime. They **need owner approval before real data**.
+- **Schema v5 store** (`infrastructure/scoped_memory.py`; not `memory_store.py`, which is the in-memory test store):
+  - SQL project filter, with ORGANIZATION the only shared scope;
+  - hash re-check on read;
+  - immutable records, except the hold;
+  - database CHECKs;
+  - secure deletion with a text-free tombstone.
+- **Agents** reach memory only through `core/memory_service.py`, bound to their project and run. Another project is refused.
+- **Facade topics:** `memory.query` (SCOPED_READER), `memory.put`, `memory.delete` and `memory.set_hold` (APPROVER), and the event `memory.deleted`. All are wired in bootstrap.
+- **Evidence:** `docs/evidence/P04/WP05_EVIDENCE.md`.
+  - Cross-project leak 0 over 120 reads.
+  - FULL run 2 exited 0 (product 484/483/1 skip).
+  - Mutation check: 55/57 on the first pass (two real gaps, fixed; one fix is a configuration pin), then 57/57.
+- **Process note:** the new store briefly overwrote `memory_store.py`. The post-edit hook caught it, the file was restored from Git and nothing was committed in between.
+- **Next:** WP-P04-04, the trusted fetcher (live fetching needs owner decision 2), then WP-06, lessons and verified promotion.

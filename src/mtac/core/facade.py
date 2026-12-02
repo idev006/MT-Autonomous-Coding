@@ -12,12 +12,14 @@ Events are published only through `publish`, which checks the publisher's role a
 `source` string is never authority. Queries are read-only snapshots.
 """
 from dataclasses import dataclass
+from datetime import datetime
 
 from mtac.communication.topics import validate
 from mtac.core.errors import Rejected, deny
 from mtac.core.governor import grant_approval
-from mtac.domain.common import DomainError, canonical_hash
+from mtac.domain.common import ActorKind, DataClass, DomainError, canonical_hash
 from mtac.domain.manifest import ManifestKind
+from mtac.domain.memory import DeletionReason, MemoryRecord, Reader, Scope
 from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import (Command, CommandResult, ContractError, ErrorClass, ErrorInfo, Event, MessageType,
                                  Query, QueryResult, ResultStatus, Role, thaw_json)
@@ -36,10 +38,11 @@ def stream_of(project_id):
 
 
 class CoreFacade:
-    def __init__(self, registry, store, clock, new_id, state_identity, config_hash):
+    def __init__(self, registry, store, clock, new_id, state_identity, config_hash, memory=None):
         """`clock()` returns an aware UTC datetime; `new_id()` returns a fresh UUID string; `state_identity` is the
         trusted Caller the core itself uses for state events (role STATE_MANAGER); `config_hash()` returns the hash
-        of the current effective configuration snapshot (a frozen contract must match it to start)."""
+        of the current effective configuration snapshot (a frozen contract must match it to start). `memory` is the
+        scoped memory store (WP-P04-05); without it the memory topics are not offered."""
         if not state_identity.has(Role.STATE_MANAGER):
             raise ContractError('state_identity_required', 'state_identity')
         if not callable(config_hash):
@@ -49,6 +52,11 @@ class CoreFacade:
         self._state_identity = state_identity
         self._commands = {'run.start': self._run_start, 'approval.submit': self._approval_submit}
         self._queries = {'run.get_status': self._run_status, 'command.get_receipt': self._get_receipt}
+        self._memory = memory
+        if memory is not None:
+            self._commands.update({'memory.put': self._memory_put, 'memory.delete': self._memory_delete,
+                                   'memory.set_hold': self._memory_set_hold})
+            self._queries['memory.query'] = self._memory_query
 
     # ---------------------------------------------------------------- commands
     def dispatch(self, command):
@@ -173,6 +181,37 @@ class CoreFacade:
                          'policy_hash': approval.policy_hash, 'expires_at': command.payload['expires_at']}),),
                       ResultStatus.SUCCEEDED)
 
+    # memory (WP-P04-05): the owner (APPROVER) writes organization standards and consented preferences, deletes and
+    # holds; every change commits with its receipt (and, for a deletion, its durable event) in one transaction.
+    def _memory_put(self, tx, command):
+        p = command.payload
+        scope = Scope(p['scope'])
+        expires = p.get('expires_at')
+        record = MemoryRecord(p['record_id'], scope, None if scope is Scope.ORGANIZATION else command.project_id,
+                              p['text'], DataClass(p['data_class']), ActorKind.OWNER, command.caller.principal,
+                              self._clock(), datetime.fromisoformat(expires) if expires else None,
+                              consent_ref=p.get('consent_ref'), approval_ref=p.get('approval_ref'))
+        self._memory.put(record, actor_kind=ActorKind.OWNER, actor_id=command.caller.principal,
+                         project_id=command.project_id, tx=tx)
+        return Effect({'record_id': record.id, 'content_hash': record.content_hash}, (), ResultStatus.SUCCEEDED)
+
+    def _memory_delete(self, tx, command):
+        rid = command.payload['record_id']
+        rec = self._memory.get(command.project_id, rid, reader=Reader.TRUSTED, now=self._clock(), tx=tx)
+        if rec is None:
+            raise Rejected('memory.unknown', ErrorClass.FATAL, 'Unknown memory record.')
+        _, digest = self._memory.delete(command.project_id, rid, actor_kind=ActorKind.OWNER,
+                                        actor_id=command.caller.principal, reason=DeletionReason.OWNER_REQUEST,
+                                        now=self._clock(), tx=tx)
+        return Effect({'record_id': rid, 'content_hash': digest},
+                      (('memory.deleted', None, {'record_id': rid, 'scope': rec.scope.value, 'content_hash': digest,
+                                                 'reason': 'OWNER_REQUEST'}),), ResultStatus.SUCCEEDED)
+
+    def _memory_set_hold(self, tx, command):
+        p = command.payload
+        self._memory.set_hold(command.project_id, p['record_id'], p['hold_ref'], actor_kind=ActorKind.OWNER, tx=tx)
+        return Effect({'record_id': p['record_id'], 'hold_ref': p['hold_ref']}, (), ResultStatus.SUCCEEDED)
+
     # ---------------------------------------------------------------- queries
     def query(self, query):
         if not isinstance(query, Query):
@@ -185,6 +224,20 @@ class CoreFacade:
                                as_of_sequence=seq)
         except Rejected as rej:
             return QueryResult(query.query_id, query.correlation_id, ResultStatus.REJECTED, error=rej.error)
+
+    def _memory_query(self, r, query):
+        p = query.payload
+        try:
+            recs = self._memory.search(query.project_id, reader=Reader.TRUSTED, now=self._clock(),
+                                       scopes=(Scope(p['scope']),) if 'scope' in p else None, text=p.get('text'),
+                                       limit=p['limit'], tx=r)
+        except ContractError as exc:
+            raise Rejected('memory.' + exc.reason, ErrorClass.FATAL, 'Invalid memory query.') from None
+        return ({'records': [{'record_id': m.id, 'scope': m.scope.value, 'project_id': m.project_id, 'text': m.text,
+                              'data_class': m.data_class.value, 'trusted': m.trusted,
+                              'author_kind': m.author_kind.value, 'created_at': m.created_at.isoformat(),
+                              'expires_at': m.expires_at.isoformat() if m.expires_at else None} for m in recs]},
+                r.last_sequence(stream_of(query.project_id)))
 
     def _run_status(self, r, query):
         run = r.get_run(query.project_id, query.run_id)

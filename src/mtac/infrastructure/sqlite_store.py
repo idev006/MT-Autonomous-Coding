@@ -26,7 +26,7 @@ from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -206,7 +206,48 @@ CREATE TRIGGER research_denial_write_once_u BEFORE UPDATE ON research_denial
 CREATE TRIGGER research_denial_write_once_d BEFORE DELETE ON research_denial
   BEGIN SELECT RAISE(ABORT,'append_only'); END;
 """.format(hex_flag=_HEX.format('sha256'), hex_denied=_HEX.format('text_sha256'))
-MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4}    # version -> statements; in order, one tx each
+# v5 (WP-P04-05): scoped memory (blueprint §5 six scopes; §8 retention and deletion; MEM-01, SEC-14). A record is
+# immutable except for its hold; deleting it removes the row and its index entry and leaves a write-once tombstone
+# (hash, scope, reason, actor), never the text. ORGANIZATION is the only scope without a project. Database CHECKs
+# back the domain rules: consent for preferences, approval for organization and project SSOT, a run for EXECUTION
+# and nothing else, agents only in EXECUTION. Secure delete is on for the connection and for the FTS index.
+SCHEMA_V5 = """
+CREATE TABLE memory_record (
+  id TEXT PRIMARY KEY, project_id TEXT REFERENCES project(id),
+  scope TEXT NOT NULL CHECK(scope IN ('ORGANIZATION','OWNER_PREFERENCES','PROJECT_SSOT','EXECUTION','RESEARCH',
+                                      'LESSONS')),
+  text TEXT NOT NULL, data_class TEXT NOT NULL CHECK(data_class IN ('PUBLIC','INTERNAL','CONFIDENTIAL','RESTRICTED')),
+  author_kind TEXT NOT NULL CHECK(author_kind IN ('OWNER','AGENT','SYSTEM')), author_id TEXT NOT NULL,
+  created_at TEXT NOT NULL, expires_at TEXT, run_id TEXT, consent_ref TEXT, approval_ref TEXT, source_ref TEXT,
+  content_hash TEXT NOT NULL {hex_memory}, hold_ref TEXT,
+  CHECK((scope='ORGANIZATION')=(project_id IS NULL)),
+  CHECK((scope='EXECUTION')=(run_id IS NOT NULL)),
+  CHECK(scope<>'OWNER_PREFERENCES' OR consent_ref IS NOT NULL),
+  CHECK(scope NOT IN ('ORGANIZATION','PROJECT_SSOT') OR approval_ref IS NOT NULL),
+  CHECK(author_kind<>'AGENT' OR (scope='EXECUTION' AND data_class IN ('PUBLIC','INTERNAL')))
+) STRICT;
+CREATE INDEX memory_record_project ON memory_record(project_id, scope);
+CREATE TABLE memory_deletion (
+  record_id TEXT PRIMARY KEY, project_id TEXT, scope TEXT NOT NULL, content_hash TEXT NOT NULL {hex_deleted},
+  reason TEXT NOT NULL CHECK(reason IN ('OWNER_REQUEST','RETENTION_EXPIRED')), actor_id TEXT NOT NULL,
+  deleted_at TEXT NOT NULL
+) STRICT;
+CREATE VIRTUAL TABLE memory_fts USING fts5(body, record_id UNINDEXED, tokenize='trigram');
+INSERT INTO memory_fts(memory_fts, rank) VALUES('secure-delete', 1);
+CREATE TRIGGER memory_record_immutable BEFORE UPDATE ON memory_record
+  WHEN NEW.id IS NOT OLD.id OR NEW.project_id IS NOT OLD.project_id OR NEW.scope IS NOT OLD.scope OR
+       NEW.text IS NOT OLD.text OR NEW.data_class IS NOT OLD.data_class OR NEW.author_kind IS NOT OLD.author_kind OR
+       NEW.author_id IS NOT OLD.author_id OR NEW.created_at IS NOT OLD.created_at OR
+       NEW.expires_at IS NOT OLD.expires_at OR NEW.run_id IS NOT OLD.run_id OR NEW.consent_ref IS NOT OLD.consent_ref OR
+       NEW.approval_ref IS NOT OLD.approval_ref OR NEW.source_ref IS NOT OLD.source_ref OR
+       NEW.content_hash IS NOT OLD.content_hash
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER memory_deletion_write_once_u BEFORE UPDATE ON memory_deletion
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER memory_deletion_write_once_d BEFORE DELETE ON memory_deletion
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+""".format(hex_memory=_HEX.format('content_hash'), hex_deleted=_HEX.format('content_hash'))
+MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5}   # version -> statements; one tx each
 
 
 def _ts(dt):
@@ -429,6 +470,7 @@ class SQLiteStore:
             raise ContractError('wal_unavailable', 'path')
         self._conn.execute('PRAGMA synchronous=FULL')
         self._conn.execute('PRAGMA foreign_keys=ON')
+        self._conn.execute('PRAGMA secure_delete=ON')               # deleted memory leaves no stale pages
 
     def _migrate(self):
         version = self._conn.execute('PRAGMA user_version').fetchone()[0]
