@@ -1,0 +1,124 @@
+WP-P04-06 mutation check (scratch copy; harness mutate_wp06.py; tests: tests.unit.test_lessons)
+Command: python mutate_wp06.py (cwd = scratch copy of src and tests)
+
+=== Pass 1 (before test additions) [exit 0]
+BASELINE exit 0 (OK)
+KILLED   lessons.py 'if self.data_class is DataClass.RESTRICTED:'
+KILLED   lessons.py 'if self.origin_kind is ActorKind.AGENT and self.data_class not in AGENT_DATA:'
+KILLED   lessons.py 'if candidate.origin_kind is not actor_kind or candidate.origin_id != actor_id:'
+KILLED   lessons.py "if candidate.project_id != check_id(project_id, 'project_id'):"
+SURVIVED lessons.py "'proposed_at': self.proposed_at.isoformat()})"
+KILLED   lessons.py "reasons = ['flag:' + k.value for k in flag_kinds(text)]"
+KILLED   lessons.py "check_outbound(text, channel='lesson', max_len=MAX_TEXT)"
+KILLED   lessons.py 'return (L.QUARANTINED, reasons[0]) if reasons else (L.PROPOSED, None)'
+KILLED   untrusted.py 'return tuple(sorted({kind for kind, rx in DETECTORS if rx.search(text)}, key=lambda k: k.v'
+KILLED   lessons.py 'L.QUARANTINED: {L.REJECTED},'
+KILLED   lessons.py 'L.PROMOTED: set(),'
+KILLED   lessons.py 'if actor_kind not in TRUSTED_ROLES:'
+KILLED   lessons.py 'if to is L.REJECTED and actor_kind is not ActorKind.OWNER:'
+KILLED   lessons.py 'TRUSTED_ROLES = (ActorKind.OWNER, ActorKind.SYSTEM)'
+KILLED   lessons.py 'if not isinstance(evidence, Evidence):'
+SURVIVED lessons.py 'if evidence.kind is EvidenceKind.OWNER_APPROVAL and actor_kind is not ActorKind.OWNER:'
+KILLED   lessons.py 'support.at_least(SourceClass.B)):'
+KILLED   lessons.py 'if evidence.kind is EvidenceKind.FINDING and not (isinstance(support, SourceClass) and'
+KILLED   lessons.py 'if evidence.kind is EvidenceKind.KNOWLEDGE and knowledge_trusted is not True:'
+KILLED   lessons.py 'if evidence.kind is EvidenceKind.KNOWLEDGE and knowledge_trusted is not True:'
+KILLED   lessons.py 'if screen(candidate.text):'
+KILLED   lessons.py "if self.kind is EvidenceKind.VERIFICATION and not self.ref.startswith('verification:'):"
+KILLED   lessons.py 'approval_ref=evidence.ref if evidence.kind is EvidenceKind.OWNER_APPROVAL else None,'
+KILLED   lessons.py 'limit = RETENTION[Scope.LESSONS]'
+KILLED   lessons.py 'if self.actor_kind not in TRUSTED_ROLES:'
+KILLED   lessons.py 'if self.state in (L.QUARANTINED, L.REJECTED) and self.reason is None:'
+KILLED   lessons.py 'if (self.state is L.PROMOTED) != isinstance(self.evidence, Evidence):'
+KILLED   lessons.py 'promotion.candidate_hash == candidate.content_hash and record.text == candidate.text and'
+KILLED   lessons.py "record.data_class is candidate.data_class and record.source_ref == 'lesson:' + candidate.i"
+KILLED   lessons.py 'record.author_kind is promotion.actor_kind and record.author_id == promotion.actor_id):'
+KILLED   lessons.py 'if not isinstance(record, MemoryRecord) or record.scope is not Scope.LESSONS:'
+KILLED   lesson_store.py 'check_proposer(candidate, actor_kind=actor_kind, actor_id=actor_id, project_id=project_id)'
+KILLED   lesson_store.py 'state, reason = initial_state(candidate)'
+KILLED   lesson_store.py "if exc.reason != 'malicious_content':"
+KILLED   lesson_store.py 'self._event(tx, LessonEvent(project_id, candidate_id, len(events) + 1, LessonState.QUARANT'
+KILLED   lesson_store.py 'if cand.content_hash != row[8]:'
+KILLED   lesson_store.py 'self._memory.put_lesson(record, candidate=cand, promotion=promotion, tx=tx)'
+KILLED   lesson_store.py 'check_change(events[-1].state, to, actor_kind=actor_kind)'
+KILLED   lesson_store.py "row = r._c.execute('SELECT * FROM lesson_promotion WHERE project_id=? AND memory_record_id"
+KILLED   lesson_store.py "return c._c.execute('SELECT * FROM lesson_candidate WHERE project_id=? AND id=?',"
+SURVIVED scoped_memory.py 'check_lesson_record(record, candidate, promotion)'
+KILLED   lesson_service.py 'if not isinstance(actor, Actor) or actor.kind is ActorKind.AGENT:'
+KILLED   lesson_service.py 'support = self._research.finding_support(project_id, evidence.ref)'
+KILLED   lesson_service.py 'knowledge_trusted = rec is not None and trusted_now(rec, now, observed_versions or {})'
+SURVIVED lesson_service.py 'rec = self._research.knowledge(project_id, evidence.ref)'
+KILLED   lesson_service.py "ActorKind.AGENT, binding.agent_id, 'run:' + binding.run_id)"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'promotion_refused'); END;"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'lesson_requires_promotion'); END;"
+SURVIVED sqlite_store.py "AND c.data_class=NEW.data_class AND NEW.source_ref='lesson:'||c.id AND NEW.author_kind=p.a"
+SURVIVED sqlite_store.py 'WHERE p.memory_record_id=NEW.id AND p.project_id=NEW.project_id AND c.text=NEW.text'
+KILLED   sqlite_store.py "AND e.state IN ('QUARANTINED','REJECTED','PROMOTED'))"
+SURVIVED sqlite_store.py "CHECK(evidence_kind<>'OWNER_APPROVAL' OR actor_kind='OWNER'),"
+KILLED   sqlite_store.py "CHECK(state NOT IN ('PROMOTED','REJECTED') OR actor_kind IN ('OWNER','SYSTEM')),"
+KILLED   sqlite_store.py 'CREATE TRIGGER lesson_candidate_write_once_u BEFORE UPDATE ON lesson_candidate'
+KILLED   sqlite_store.py 'CREATE TRIGGER lesson_event_write_once_d BEFORE DELETE ON lesson_event'
+KILLED   sqlite_store.py 'CREATE TRIGGER lesson_promotion_write_once_u BEFORE UPDATE ON lesson_promotion'
+KILLED   sqlite_store.py 'CREATE TRIGGER lesson_promotion_write_once_d BEFORE DELETE ON lesson_promotion'
+50/57 killed
+
+=== Pass 2 (final tests) [exit 0]
+BASELINE exit 0 (OK)
+KILLED   lessons.py 'if self.data_class is DataClass.RESTRICTED:'
+KILLED   lessons.py 'if self.origin_kind is ActorKind.AGENT and self.data_class not in AGENT_DATA:'
+KILLED   lessons.py 'if candidate.origin_kind is not actor_kind or candidate.origin_id != actor_id:'
+KILLED   lessons.py "if candidate.project_id != check_id(project_id, 'project_id'):"
+KILLED   lessons.py "'proposed_at': self.proposed_at.isoformat()})"
+KILLED   lessons.py "reasons = ['flag:' + k.value for k in flag_kinds(text)]"
+KILLED   lessons.py "check_outbound(text, channel='lesson', max_len=MAX_TEXT)"
+KILLED   lessons.py 'return (L.QUARANTINED, reasons[0]) if reasons else (L.PROPOSED, None)'
+KILLED   untrusted.py 'return tuple(sorted({kind for kind, rx in DETECTORS if rx.search(text)}, key=lambda k: k.v'
+KILLED   lessons.py 'L.QUARANTINED: {L.REJECTED},'
+KILLED   lessons.py 'L.PROMOTED: set(),'
+KILLED   lessons.py 'if actor_kind not in TRUSTED_ROLES:'
+KILLED   lessons.py 'if to is L.REJECTED and actor_kind is not ActorKind.OWNER:'
+KILLED   lessons.py 'TRUSTED_ROLES = (ActorKind.OWNER, ActorKind.SYSTEM)'
+KILLED   lessons.py 'if not isinstance(evidence, Evidence):'
+SURVIVED lessons.py 'if evidence.kind is EvidenceKind.OWNER_APPROVAL and actor_kind is not ActorKind.OWNER:'
+KILLED   lessons.py 'support.at_least(SourceClass.B)):'
+KILLED   lessons.py 'if evidence.kind is EvidenceKind.FINDING and not (isinstance(support, SourceClass) and'
+KILLED   lessons.py 'if evidence.kind is EvidenceKind.KNOWLEDGE and knowledge_trusted is not True:'
+KILLED   lessons.py 'if evidence.kind is EvidenceKind.KNOWLEDGE and knowledge_trusted is not True:'
+KILLED   lessons.py 'if screen(candidate.text):'
+KILLED   lessons.py "if self.kind is EvidenceKind.VERIFICATION and not self.ref.startswith('verification:'):"
+KILLED   lessons.py 'approval_ref=evidence.ref if evidence.kind is EvidenceKind.OWNER_APPROVAL else None,'
+KILLED   lessons.py 'limit = RETENTION[Scope.LESSONS]'
+KILLED   lessons.py 'if self.actor_kind not in TRUSTED_ROLES:'
+KILLED   lessons.py 'if self.state in (L.QUARANTINED, L.REJECTED) and self.reason is None:'
+KILLED   lessons.py 'if (self.state is L.PROMOTED) != isinstance(self.evidence, Evidence):'
+KILLED   lessons.py 'promotion.candidate_hash == candidate.content_hash and record.text == candidate.text and'
+KILLED   lessons.py "record.data_class is candidate.data_class and record.source_ref == 'lesson:' + candidate.i"
+KILLED   lessons.py 'record.author_kind is promotion.actor_kind and record.author_id == promotion.actor_id):'
+KILLED   lessons.py 'if not isinstance(record, MemoryRecord) or record.scope is not Scope.LESSONS:'
+KILLED   lesson_store.py 'check_proposer(candidate, actor_kind=actor_kind, actor_id=actor_id, project_id=project_id)'
+KILLED   lesson_store.py 'state, reason = initial_state(candidate)'
+KILLED   lesson_store.py "if exc.reason != 'malicious_content':"
+KILLED   lesson_store.py 'self._event(tx, LessonEvent(project_id, candidate_id, len(events) + 1, LessonState.QUARANT'
+KILLED   lesson_store.py 'if cand.content_hash != row[8]:'
+KILLED   lesson_store.py 'self._memory.put_lesson(record, candidate=cand, promotion=promotion, tx=tx)'
+KILLED   lesson_store.py 'check_change(events[-1].state, to, actor_kind=actor_kind)'
+KILLED   lesson_store.py "row = r._c.execute('SELECT * FROM lesson_promotion WHERE project_id=? AND memory_record_id"
+KILLED   lesson_store.py "return c._c.execute('SELECT * FROM lesson_candidate WHERE project_id=? AND id=?',"
+KILLED   scoped_memory.py 'check_lesson_record(record, candidate, promotion)'
+KILLED   lesson_service.py 'if not isinstance(actor, Actor) or actor.kind is ActorKind.AGENT:'
+KILLED   lesson_service.py 'support = self._research.finding_support(project_id, evidence.ref)'
+KILLED   lesson_service.py 'knowledge_trusted = rec is not None and trusted_now(rec, now, observed_versions or {})'
+KILLED   lesson_service.py 'rec = self._research.knowledge(project_id, evidence.ref)'
+KILLED   lesson_service.py "ActorKind.AGENT, binding.agent_id, 'run:' + binding.run_id)"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'promotion_refused'); END;"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'lesson_requires_promotion'); END;"
+KILLED   sqlite_store.py "AND c.data_class=NEW.data_class AND NEW.source_ref='lesson:'||c.id AND NEW.author_kind=p.a"
+KILLED   sqlite_store.py 'WHERE p.memory_record_id=NEW.id AND p.project_id=NEW.project_id AND c.text=NEW.text'
+KILLED   sqlite_store.py "AND e.state IN ('QUARANTINED','REJECTED','PROMOTED'))"
+KILLED   sqlite_store.py "CHECK(evidence_kind<>'OWNER_APPROVAL' OR actor_kind='OWNER'),"
+KILLED   sqlite_store.py "CHECK(state NOT IN ('PROMOTED','REJECTED') OR actor_kind IN ('OWNER','SYSTEM')),"
+KILLED   sqlite_store.py 'CREATE TRIGGER lesson_candidate_write_once_u BEFORE UPDATE ON lesson_candidate'
+KILLED   sqlite_store.py 'CREATE TRIGGER lesson_event_write_once_d BEFORE DELETE ON lesson_event'
+KILLED   sqlite_store.py 'CREATE TRIGGER lesson_promotion_write_once_u BEFORE UPDATE ON lesson_promotion'
+KILLED   sqlite_store.py 'CREATE TRIGGER lesson_promotion_write_once_d BEFORE DELETE ON lesson_promotion'
+56/57 killed

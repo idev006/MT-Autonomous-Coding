@@ -157,6 +157,13 @@ def scan_content(source, content):
     return tuple(out)
 
 
+def flag_kinds(text):
+    """The kinds of heuristic flag found in a text (for records that are not sources, such as lesson candidates)."""
+    if not isinstance(text, str):
+        raise DomainError('invalid_text', 'text')
+    return tuple(sorted({kind for kind, rx in DETECTORS if rx.search(text)}, key=lambda k: k.value))
+
+
 def flags_for(finding, flags):
     """Flags that overlap a span the finding cites (shown with the finding; they never change its support)."""
     return tuple(f for f in flags if any(f.overlaps(s) for s in finding.spans))

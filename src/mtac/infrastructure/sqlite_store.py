@@ -26,7 +26,7 @@ from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -269,8 +269,71 @@ CREATE TRIGGER research_fetch_write_once_u BEFORE UPDATE ON research_fetch
 CREATE TRIGGER research_fetch_write_once_d BEFORE DELETE ON research_fetch
   BEGIN SELECT RAISE(ABORT,'append_only'); END;
 """.format(hex_fetch=_HEX.format('content_sha256'))
+# v7 (WP-P04-06): lesson candidates, their state events and promotions (INT-11, MEM-02, SEC-15). All write-once.
+# A promotion needs a candidate with the same content hash that was never quarantined, rejected or promoted, and
+# its evidence matches its actor (owner approval by the owner only). A LESSONS memory record can be inserted only
+# for a promotion of the same project whose candidate has exactly its text, data class and `lesson:<id>` source
+# reference, and whose actor wrote it.
+SCHEMA_V7 = """
+CREATE TABLE lesson_candidate (
+  project_id TEXT NOT NULL REFERENCES project(id), id TEXT NOT NULL, text TEXT NOT NULL,
+  data_class TEXT NOT NULL CHECK(data_class IN ('PUBLIC','INTERNAL','CONFIDENTIAL')),
+  origin_kind TEXT NOT NULL CHECK(origin_kind IN ('OWNER','AGENT','SYSTEM')), origin_id TEXT NOT NULL,
+  origin_ref TEXT NOT NULL, proposed_at TEXT NOT NULL, content_hash TEXT NOT NULL {hex_candidate},
+  CHECK(origin_kind<>'AGENT' OR data_class IN ('PUBLIC','INTERNAL')),
+  PRIMARY KEY(project_id,id)
+) STRICT;
+CREATE TABLE lesson_event (
+  project_id TEXT NOT NULL, candidate_id TEXT NOT NULL, seq INTEGER NOT NULL CHECK(seq>=1),
+  state TEXT NOT NULL CHECK(state IN ('PROPOSED','PROMOTED','QUARANTINED','REJECTED')),
+  actor_kind TEXT NOT NULL CHECK(actor_kind IN ('OWNER','AGENT','SYSTEM')), actor_id TEXT NOT NULL,
+  at TEXT NOT NULL, reason TEXT, evidence_kind TEXT, evidence_ref TEXT,
+  CHECK(state NOT IN ('PROMOTED','REJECTED') OR actor_kind IN ('OWNER','SYSTEM')),
+  CHECK(state<>'REJECTED' OR actor_kind='OWNER'),
+  CHECK((state='PROMOTED')=(evidence_kind IS NOT NULL)),
+  CHECK(state NOT IN ('QUARANTINED','REJECTED') OR reason IS NOT NULL),
+  PRIMARY KEY(project_id,candidate_id,seq),
+  FOREIGN KEY(project_id,candidate_id) REFERENCES lesson_candidate(project_id,id)
+) STRICT;
+CREATE TABLE lesson_promotion (
+  project_id TEXT NOT NULL, candidate_id TEXT NOT NULL, memory_record_id TEXT NOT NULL UNIQUE,
+  candidate_hash TEXT NOT NULL {hex_promotion},
+  evidence_kind TEXT NOT NULL CHECK(evidence_kind IN ('FINDING','KNOWLEDGE','VERIFICATION','OWNER_APPROVAL')),
+  evidence_ref TEXT NOT NULL, actor_kind TEXT NOT NULL CHECK(actor_kind IN ('OWNER','SYSTEM')),
+  actor_id TEXT NOT NULL, promoted_at TEXT NOT NULL,
+  CHECK(evidence_kind<>'OWNER_APPROVAL' OR actor_kind='OWNER'),
+  CHECK(evidence_kind<>'VERIFICATION' OR evidence_ref LIKE 'verification:%'),
+  PRIMARY KEY(project_id,candidate_id),
+  FOREIGN KEY(project_id,candidate_id) REFERENCES lesson_candidate(project_id,id)
+) STRICT;
+CREATE TRIGGER lesson_promotion_requires_clean_candidate BEFORE INSERT ON lesson_promotion
+  WHEN NOT EXISTS (SELECT 1 FROM lesson_candidate c WHERE c.project_id=NEW.project_id AND c.id=NEW.candidate_id
+                   AND c.content_hash=NEW.candidate_hash)
+    OR EXISTS (SELECT 1 FROM lesson_event e WHERE e.project_id=NEW.project_id AND e.candidate_id=NEW.candidate_id
+               AND e.state IN ('QUARANTINED','REJECTED','PROMOTED'))
+  BEGIN SELECT RAISE(ABORT,'promotion_refused'); END;
+CREATE TRIGGER memory_lesson_requires_promotion BEFORE INSERT ON memory_record
+  WHEN NEW.scope='LESSONS' AND NOT EXISTS (
+    SELECT 1 FROM lesson_promotion p JOIN lesson_candidate c ON c.project_id=p.project_id AND c.id=p.candidate_id
+    WHERE p.memory_record_id=NEW.id AND p.project_id=NEW.project_id AND c.text=NEW.text
+      AND c.data_class=NEW.data_class AND NEW.source_ref='lesson:'||c.id AND NEW.author_kind=p.actor_kind
+      AND NEW.author_id=p.actor_id)
+  BEGIN SELECT RAISE(ABORT,'lesson_requires_promotion'); END;
+CREATE TRIGGER lesson_candidate_write_once_u BEFORE UPDATE ON lesson_candidate
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER lesson_candidate_write_once_d BEFORE DELETE ON lesson_candidate
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER lesson_event_write_once_u BEFORE UPDATE ON lesson_event
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER lesson_event_write_once_d BEFORE DELETE ON lesson_event
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER lesson_promotion_write_once_u BEFORE UPDATE ON lesson_promotion
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER lesson_promotion_write_once_d BEFORE DELETE ON lesson_promotion
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+""".format(hex_candidate=_HEX.format('content_hash'), hex_promotion=_HEX.format('candidate_hash'))
 MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5,
-              6: SCHEMA_V6}                                       # version -> statements; one tx each
+              6: SCHEMA_V6, 7: SCHEMA_V7}                         # version -> statements; one tx each
 
 
 def _ts(dt):

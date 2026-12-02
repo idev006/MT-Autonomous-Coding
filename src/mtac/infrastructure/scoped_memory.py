@@ -20,6 +20,7 @@ import sqlite3
 from datetime import datetime, timezone
 
 from mtac.domain.common import ActorKind, DataClass, DomainError, check_aware, check_id, check_ref
+from mtac.domain.lessons import check_lesson_record
 from mtac.domain.memory import (DeletionReason, MemoryRecord, Reader, Scope, check_delete, check_write, visible)
 from mtac.ports.messages import ContractError
 
@@ -66,18 +67,31 @@ class SQLiteMemoryStore:
         with self._tx(tx, True) as w:
             if not w.project_exists(project_id):
                 raise ContractError('unknown_project', 'project_id')
-            try:
-                w._c.execute('INSERT INTO memory_record (%s) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)' % _COLS, (
-                    record.id, record.scope.value, record.project_id, record.text, record.data_class.value,
-                    record.author_kind.value, record.author_id, _ts(record.created_at), _ts(record.expires_at),
-                    record.run_id, record.consent_ref, record.approval_ref, record.source_ref, record.content_hash))
-            except sqlite3.IntegrityError as exc:
-                if 'UNIQUE' in str(exc) or 'PRIMARY KEY' in str(exc):
-                    raise ContractError('duplicate_record', 'id') from None
-                raise ContractError('integrity:' + str(exc).split(':')[0].strip().replace(' ', '_')[:60],
-                                    'row') from None
-            w._c.execute('INSERT INTO memory_fts(body, record_id) VALUES (?,?)', (record.text, record.id))
+            self._insert(w, record)
         return record
+
+    @_contract
+    def put_lesson(self, record, *, candidate, promotion, tx):
+        """Write a promoted lesson (WP-P04-06), only inside the lesson store's promotion transaction. The record must
+        be exactly the promoted candidate (`check_lesson_record`); a database trigger checks the same link."""
+        check_lesson_record(record, candidate, promotion)
+        with self._tx(tx, True) as w:
+            self._insert(w, record)
+        return record
+
+    @staticmethod
+    def _insert(w, record):
+        try:
+            w._c.execute('INSERT INTO memory_record (%s) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)' % _COLS, (
+                record.id, record.scope.value, record.project_id, record.text, record.data_class.value,
+                record.author_kind.value, record.author_id, _ts(record.created_at), _ts(record.expires_at),
+                record.run_id, record.consent_ref, record.approval_ref, record.source_ref, record.content_hash))
+        except sqlite3.IntegrityError as exc:
+            if 'UNIQUE' in str(exc) or 'PRIMARY KEY' in str(exc):
+                raise ContractError('duplicate_record', 'id') from None
+            raise ContractError('integrity:' + str(exc).split(':')[0].strip().replace(' ', '_')[:60],
+                                'row') from None
+        w._c.execute('INSERT INTO memory_fts(body, record_id) VALUES (?,?)', (record.text, record.id))
 
     @_contract
     def set_hold(self, project_id, record_id, hold_ref, *, actor_kind, tx=None):

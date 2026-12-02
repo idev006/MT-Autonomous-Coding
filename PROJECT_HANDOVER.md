@@ -298,3 +298,21 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - FULL run 2 exited 0 (product 502 tests).
   - Mutation check: 46/49 on the first pass (two real gaps, fixed). The second pass got 48/49; the remaining survivor is an equivalent mutant.
 - **Next:** WP-P04-06, lessons and verified promotion. Live fetching stays blocked until owner decision 2 (WP-08).
+
+## Update 2026-12-02 - WP-P04-06 lessons and verified promotion done
+- **Rules** (`domain/lessons.py`):
+  - anyone proposes a lesson; agents only for their own project and run;
+  - every candidate is screened with the injection detectors and the privacy check, and a flagged one starts QUARANTINED and is never promoted;
+  - promotion needs the owner or the trusted core, plus evidence: a class A/B finding, trusted knowledge, a `verification:` reference, or the owner's approval.
+- **Schema v7** (`infrastructure/lesson_store.py`): candidates, events and promotions are write-once.
+  - Promotion is one transaction that writes the LESSONS memory record (`SQLiteMemoryStore.put_lesson`).
+  - Triggers refuse a LESSONS record that has no matching promotion, and refuse promoting a quarantined candidate.
+- **Service** (`core/lesson_service.py`): the core looks up evidence in the same project.
+- **Evidence:** `docs/evidence/P04/WP06_EVIDENCE.md`.
+  - Poisoned candidates: 12 of 12 quarantined, 0 promoted. Clean candidates: 0 of 5 flagged.
+  - FULL run 2 exited 0.
+  - Mutation check: 50/57 on the first pass (6 real gaps, fixed), then 56/57; the 1 survivor is equivalent.
+- **Open before real data:**
+  - deleting a promoted lesson leaves the candidate text, so candidate erasure on owner request is still to be built;
+  - the retention values still need owner approval.
+- **Next:** WP-P04-07, the research workflow, facade and CLI. Live Codex use there needs owner decision 4.
