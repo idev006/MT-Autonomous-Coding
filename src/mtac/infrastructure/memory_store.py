@@ -7,6 +7,7 @@ import threading
 from contextlib import contextmanager
 
 from mtac.domain.common import check_id
+from mtac.domain.business import BusinessAnalysis
 from mtac.domain.contract import RunContract
 from mtac.domain.manifest import Manifest
 from mtac.domain.requirement import Requirement
@@ -21,6 +22,7 @@ class _State:
         self.contracts = {}         # contract_hash -> RunContract (approved frozen contracts)
         self.manifests = {}         # (project_id, ManifestKind) -> Manifest (active approved manifest)
         self.requirements = {}      # (project_id, requirement_id) -> [Requirement], one per revision
+        self.brds = {}              # (project_id, brd_id) -> [BusinessAnalysis], one per revision
         self.runs = {}              # (project_id, run_id) -> RunRecord
         self.receipts = {}          # ReceiptKey -> Receipt
         self.streams = {}           # stream_id -> [Event]
@@ -72,6 +74,20 @@ class _Work:
         if versions and req.revision != versions[-1].revision + 1:
             raise ContractError('requirement_write_rejected', 'requirement')
         versions.append(req)
+
+    def business_analyses(self, project_id):
+        return tuple(v[-1] for (p, _), v in sorted(self._s.brds.items()) if p == project_id)
+
+    def put_business_analysis(self, brd):
+        self._write()
+        if not isinstance(brd, BusinessAnalysis):
+            raise ContractError('not_a_brd', 'brd')
+        if brd.project_id not in self._s.projects:
+            raise ContractError('unknown_project', 'project_id')
+        versions = self._s.brds.setdefault((brd.project_id, brd.id), [])
+        if versions and brd.revision != versions[-1].revision + 1:
+            raise ContractError('brd_write_rejected', 'brd')
+        versions.append(brd)
 
     def get_run(self, project_id, run_id):
         return self._s.runs.get((project_id, run_id))
@@ -177,6 +193,12 @@ class MemoryStore:
     def project_ids(self):
         with self.read() as r:
             return tuple(sorted(r._s.projects))
+
+    def register_business_analysis(self, brd):
+        """Record a BRD version (trusted path; the domain step that produced it is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.put_business_analysis(brd)
+        return brd.content_hash
 
     def register_requirement(self, requirement):
         """Record a requirement version (trusted path; the domain transition that produced it is the caller's duty)."""

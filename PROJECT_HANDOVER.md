@@ -411,3 +411,15 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Not done:** requirement commands through the facade (WP-02/07); mid-run stop on change (P06); `intent_hash` is not yet compared (WP-01).
 - **Next:** WP-P05-01, the business analysis (BRD) domain.
 
+## Update 2026-12-03 - WP-P05-01 business analysis (BRD) domain done
+- **Built:**
+  - `domain/business.py`: stakeholders, objectives with measure and target, constraints and assumptions, each traced to intent items;
+  - `blockers()` for BA-01: wrong dimension, unknown item, unconfirmed hypothesis, undecided assumption, rejected basis, uncovered DIM-05/06/11 items, stakeholder without objective, changed intent model;
+  - owner-only confirm, decide and approve, with the approval bound to version and content hash; revise makes a new DRAFT version;
+  - `IntentModel.content_hash`;
+  - schema v10 `brd_version`, append-only, in both stores.
+- **Results:** 27 tests; FULL exit 0 (product 625/624/1, lab 102/84/18, specs 24/24); mutation 49/49.
+- **Evidence:** `docs/evidence/P05/WP01_EVIDENCE.md`.
+- **Moved to WP-02:** storing the brief and intent model, and binding a contract's `intent_hash` to the approved baseline.
+- **Next:** WP-P05-02, the PRD and the HG-02 baseline.
+

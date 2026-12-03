@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from mtac.domain.common import check_id
+from mtac.domain.business import BusinessAnalysis, brd_canonical, brd_from_canonical
 from mtac.domain.contract import RunContract, contract_from_canonical
 from mtac.domain.manifest import Manifest
 from mtac.domain.requirement import Approval, Requirement, RequirementState
@@ -27,7 +28,7 @@ from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -419,8 +420,29 @@ CREATE TRIGGER requirement_version_write_once_u BEFORE UPDATE ON requirement_ver
 CREATE TRIGGER requirement_version_write_once_d BEFORE DELETE ON requirement_version
   BEGIN SELECT RAISE(ABORT,'append_only'); END;
 """.format(hex_content=_HEX.format('content_hash'))
+# v10 (WP-P05-01, INT-06 BA-01): business analysis (BRD) versions, one row per revision, append-only; the latest
+# revision is the current state. The body is the canonical record; on read it is rebuilt and its content hash compared
+# with the stored one. An approval exists only on an APPROVED row and binds that row's version and content hash.
+SCHEMA_V10 = """
+CREATE TABLE brd_version (
+  project_id TEXT NOT NULL REFERENCES project(id), id TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision>=0),
+  version INTEGER NOT NULL CHECK(version>=1), state TEXT NOT NULL CHECK(state IN ('DRAFT','APPROVED')),
+  intent_hash TEXT NOT NULL {hex_intent}, content_hash TEXT NOT NULL {hex_content},
+  body_json TEXT NOT NULL CHECK(json_valid(body_json)),
+  CHECK((state='APPROVED')=(json_extract(body_json,'$.approval') IS NOT NULL)),
+  PRIMARY KEY(project_id,id,revision)
+) STRICT;
+CREATE TRIGGER brd_version_in_order BEFORE INSERT ON brd_version
+  WHEN NEW.revision <= COALESCE((SELECT max(v.revision) FROM brd_version v
+                                 WHERE v.project_id=NEW.project_id AND v.id=NEW.id), -1)
+  BEGIN SELECT RAISE(ABORT,'brd_out_of_order'); END;
+CREATE TRIGGER brd_version_write_once_u BEFORE UPDATE ON brd_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER brd_version_write_once_d BEFORE DELETE ON brd_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+""".format(hex_intent=_HEX.format('intent_hash'), hex_content=_HEX.format('content_hash'))
 MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5,
-              6: SCHEMA_V6, 7: SCHEMA_V7, 8: SCHEMA_V8, 9: SCHEMA_V9}           # version -> statements; one tx each
+              6: SCHEMA_V6, 7: SCHEMA_V7, 8: SCHEMA_V8, 9: SCHEMA_V9, 10: SCHEMA_V10}   # version -> statements; one tx each
 
 
 def _approval_json(a):
@@ -541,6 +563,36 @@ class _Work:
                              _plain_json(list(req.conflict_ids)), req.content_hash))
         except sqlite3.IntegrityError:
             raise ContractError('requirement_write_rejected', 'requirement') from None
+
+    def business_analyses(self, project_id):
+        rows = self._c.execute(
+            'SELECT body_json,content_hash FROM brd_version v WHERE project_id=? AND revision=(SELECT max(w.revision) '
+            'FROM brd_version w WHERE w.project_id=v.project_id AND w.id=v.id) ORDER BY id', (project_id,)).fetchall()
+        out = []
+        for body, digest in rows:
+            brd = brd_from_canonical(json.loads(body))
+            if brd.content_hash != digest or brd.project_id != project_id:
+                raise ContractError('brd_hash_mismatch', 'brd')            # stored body was altered
+            out.append(brd)
+        return tuple(out)
+
+    def put_business_analysis(self, brd):
+        self._write()
+        if not isinstance(brd, BusinessAnalysis):
+            raise ContractError('not_a_brd', 'brd')
+        if not self.project_exists(brd.project_id):
+            raise ContractError('unknown_project', 'project_id')
+        last = self._one('SELECT revision FROM brd_version WHERE project_id=? AND id=? ORDER BY revision DESC LIMIT 1',
+                         (brd.project_id, brd.id))
+        if last is not None and brd.revision != last[0] + 1:
+            raise ContractError('brd_write_rejected', 'brd')
+        try:
+            self._c.execute('INSERT INTO brd_version(project_id,id,revision,version,state,intent_hash,content_hash,'
+                            'body_json) VALUES (?,?,?,?,?,?,?,?)',
+                            (brd.project_id, brd.id, brd.revision, brd.version, brd.state.value, brd.intent_hash,
+                             brd.content_hash, _plain_json(brd_canonical(brd))))
+        except sqlite3.IntegrityError:
+            raise ContractError('brd_write_rejected', 'brd') from None
 
     @staticmethod
     def _run(row):
@@ -775,6 +827,12 @@ class SQLiteStore:
             tx._c.execute('INSERT OR IGNORE INTO approved_contract(contract_hash,project_id,contract_json) '
                           'VALUES (?,?,?)', (contract.hash, contract.project_id, _plain_json(contract.canonical())))
         return contract.hash
+
+    def register_business_analysis(self, brd):
+        """Record a BRD version (trusted path; the domain step that produced it is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.put_business_analysis(brd)
+        return brd.content_hash
 
     def register_requirement(self, requirement):
         """Record a requirement version (trusted path; the domain transition that produced it is the caller's duty)."""

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from mtac.domain.brief import SourceSpan, coverage
-from mtac.domain.common import DomainError, check_id, check_ref, check_same_project, check_text
+from mtac.domain.common import DomainError, canonical_hash, check_id, check_ref, check_same_project, check_text
 
 
 class Dimension(Enum):
@@ -133,6 +133,18 @@ class IntentModel:
 
     def coverage(self):
         return coverage(self.brief, [s for i in self.items for s in i.spans])
+
+    @property
+    def content_hash(self):
+        """Canonical hash of this exact model: the brief's sources (by content hash) and every item field. A record
+        derived from the model (a BRD, WP-P05-01) names this hash, so a changed model is detected."""
+        return canonical_hash({
+            'project_id': self.project_id,
+            'sources': sorted([s.id, s.content_hash] for s in self.brief.sources),
+            'items': sorted([[i.id, i.dimension.value, i.kind.value, i.statement,
+                              [[s.source_id, s.start, s.end] for s in i.spans], i.rationale, list(i.alternatives),
+                              None if i.uncertainty is None else i.uncertainty.value, i.delegation_ref,
+                              [list(f) for f in i.facets]] for i in self.items])})
 
 
 @dataclass(frozen=True)

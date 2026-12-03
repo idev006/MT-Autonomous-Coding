@@ -1,0 +1,52 @@
+WP-P05-01 mutation check (scratch copy of the working tree; tests: tests.unit.test_business_analysis)
+BASELINE exit 0 (OK)
+KILLED   business.py 'if (self.decision is None) != (self.decision_ref is None):'
+KILLED   business.py "check_text(self.measure, 'objective.measure', 1000)"
+KILLED   business.py "check_text(self.target, 'objective.target', 500)"
+KILLED   business.py 'if not set(o.stakeholder_ids) <= known:'
+KILLED   business.py 'if not self.stakeholders or not self.objectives:'
+KILLED   business.py 'if v.id in seen:'
+KILLED   business.py 'if (self.state is BrdState.APPROVED) != (self.approval is not None):'
+KILLED   business.py "return {'project_id': self.project_id, 'id': self.id, 'intent_hash': s"
+KILLED   business.py 'if model.project_id != brd.project_id:'
+KILLED   business.py 'if model.content_hash != brd.intent_hash:'
+KILLED   business.py 'if any(c is None for c in cited):'
+KILLED   business.py 'if dims and not any(c.dimension in dims for c in cited):'
+KILLED   business.py 'if e.decision is None:'
+KILLED   business.py 'if all(c.kind is not IntentKind.EXPLICIT for c in cited):'
+KILLED   business.py 'if all(c.kind is not IntentKind.EXPLICIT for c in cited):'
+KILLED   business.py 'if e.confirmation_ref is None:'
+KILLED   business.py 'elif set(e.intent_ids) <= rejected:'
+KILLED   business.py 'if a.decision is Decision.REJECTED:'
+KILLED   business.py 'if item.dimension in (Dimension.BUSINESS_OBJECTIVES, Dimension.SUCCESS'
+KILLED   business.py 'if item.dimension is Dimension.STAKEHOLDERS and item.id not in covered'
+KILLED   business.py 'if s.id not in staked:'
+KILLED   business.py 'new = replace(brd, **sections, version=brd.version + 1,'
+KILLED   business.py 'if new.content_hash == brd.content_hash:'
+KILLED   business.py 'if unknown:'
+KILLED   business.py 'if owner_only:'
+KILLED   business.py 'elif actor.kind is ActorKind.SYSTEM:'
+KILLED   business.py 'check_revision(brd.revision, expected_revision)'
+KILLED   business.py "check_ref(ref, 'approval_ref')"
+KILLED   business.py 'check_revision(brd.revision, expected_revision)'
+KILLED   business.py 'if found:'
+KILLED   business.py 'and a.content_hash == brd.content_hash and not blockers(brd, model))'
+KILLED   business.py 'and a.content_hash == brd.content_hash and not blockers(brd, model))'
+KILLED   business.py 'return (brd.state is BrdState.APPROVED and a is not None and a.version'
+KILLED   business.py "if name == 'assumptions':"
+KILLED   business.py "if name != 'assumptions':"
+KILLED   intent.py "'items': sorted([[i.id, i.dimension.value, i.kind.value, i.statement,"
+KILLED   intent.py "'sources': sorted([s.id, s.content_hash] for s in self.brief.sources),"
+KILLED   sqlite_store.py 'if brd.content_hash != digest or brd.project_id != project_id:'
+KILLED   sqlite_store.py 'if brd.content_hash != digest or brd.project_id != project_id:'
+KILLED   sqlite_store.py 'if last is not None and brd.revision != last[0] + 1:'
+KILLED   sqlite_store.py 'WHEN NEW.revision <= COALESCE((SELECT max(v.revision) FROM brd_version'
+KILLED   sqlite_store.py "CHECK((state='APPROVED')=(json_extract(body_json,'$.approval') IS NOT "
+KILLED   sqlite_store.py 'CREATE TRIGGER brd_version_write_once_u BEFORE UPDATE ON brd_version'
+KILLED   sqlite_store.py 'CREATE TRIGGER brd_version_write_once_d BEFORE DELETE ON brd_version'
+KILLED   sqlite_store.py "'SELECT body_json,content_hash FROM brd_version v WHERE project_id=? A"
+KILLED   sqlite_store.py 'if not self.project_exists(brd.project_id):'
+KILLED   memory_store.py 'if versions and brd.revision != versions[-1].revision + 1:'
+KILLED   memory_store.py 'return tuple(v[-1] for (p, _), v in sorted(self._s.brds.items()) if p '
+KILLED   memory_store.py 'return tuple(v[-1] for (p, _), v in sorted(self._s.brds.items()) if p '
+49/49 killed
