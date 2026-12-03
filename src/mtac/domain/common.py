@@ -13,11 +13,12 @@ HEX64 = re.compile(r'^[0-9a-f]{64}$')
 
 
 class DomainError(ValueError):
-    """A domain rule was violated. `reason` is a stable code; `subject` names the field, never a value."""
+    """A domain rule was violated. `reason` is a stable code; `subject` names the field, never a value. A refusal
+    because a record or gate is blocked also carries every finding as (subject, reason) pairs of ids and codes."""
 
-    def __init__(self, reason, subject=None):
+    def __init__(self, reason, subject=None, findings=()):
         super().__init__(reason + (' (' + subject + ')' if subject else ''))
-        self.reason, self.subject = reason, subject
+        self.reason, self.subject, self.findings = reason, subject, tuple(findings)
 
 
 def check_id(value, kind):

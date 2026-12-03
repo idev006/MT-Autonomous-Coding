@@ -208,7 +208,7 @@ def approve(acc, plan, design, adrs, baseline, prd, manifest, *, actor, expected
         raise DomainError('acceptance_not_draft', 'acceptance.state')
     found = blockers(acc, plan, design, adrs, baseline, prd, manifest)
     if found:
-        raise DomainError('acceptance_blocked', found[0][1])
+        raise DomainError('acceptance_blocked', found[0][1], findings=found)
     return replace(acc, state=AcceptanceState.APPROVED, revision=acc.revision + 1,
                    approval=AcceptanceApproval(ref, actor.id, acc.version, acc.content_hash))
 

@@ -1,0 +1,30 @@
+=== WP-P05-07a refusal details: mutation check. Scratch copy of src/ and tests/; test module tests.unit.test_design_workflow; a timeout counts as killed.
+=== Two SyntaxWarning lines from the mutation script's own source were removed because they print a local path; they do not change the mutants.
+BASELINE exit 0 (OK)
+KILLED   common.py 'self.reason, self.subject, self.findings = reason, subject, tuple(find'
+KILLED   acceptance.py 'found[0][1], findings=found)'
+KILLED   business.py 'found[0][1], findings=found)'
+KILLED   plan.py 'found[0][1], findings=found)'
+KILLED   product.py 'found[0][1], findings=found)'
+KILLED   architecture.py "raise DomainError('adr_blocked', found[0][1], findings=found)"
+KILLED   architecture.py "raise DomainError('design_blocked', found[0][1], findings=found)"
+KILLED   design_workflow.py 'found[0][1], findings=found)'
+KILLED   messages.py 'if not isinstance(self.details, tuple) or len(self.details) > MAX_DETA'
+KILLED   messages.py 'len(self.details) > MAX_DETAILS or not all('
+KILLED   messages.py 'isinstance(d, tuple) and len(d) == 2 and isinstance(d[0], str)'
+KILLED   messages.py 'isinstance(d, tuple) and len(d) == 2 and isinstance(d[0], str)'
+KILLED   messages.py 'and DETAIL_SUBJECT.match(d[0]) and DETAIL_REASON.match(d[1]) for d'
+KILLED   messages.py 'and DETAIL_SUBJECT.match(d[0]) and DETAIL_REASON.match(d[1]) for d'
+KILLED   messages.py "DETAIL_SUBJECT = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.:/@>#-]{0,199}$'"
+KILLED   messages.py "DETAIL_REASON = re.compile(r'^[a-z][a-z0-9_]{0,63}$')"
+KILLED   messages.py 'MAX_DETAILS = 100'
+KILLED   facade.py 'if not found:'
+KILLED   facade.py "'Blocked by %d finding(s); each is listed in details.' % len(found), k"
+KILLED   facade.py 'if len(kept) < len(found) or len(kept) > MAX_DETAILS:'
+KILLED   facade.py 'if len(kept) < len(found) or len(kept) > MAX_DETAILS:'
+KILLED   facade.py "kept = kept[:MAX_DETAILS - 1] + (('details', 'incomplete'),)"
+KILLED   facade.py 'kept = tuple(d for d in found if DETAIL_SUBJECT.match(d[0]) and DETAIL'
+KILLED   facade.py "return ErrorInfo('contract.' + exc.reason, ErrorClass.BLOCKED,"
+KILLED   cli.py 'if res.error.details:'
+KILLED   cli.py "[{'subject': d[0], 'reason': d[1]} for d in res.error.details]"
+26/26 killed

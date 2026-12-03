@@ -117,11 +117,17 @@ class ErrorClass(Enum):          # blueprint §4.1: retryable, blocked, policy-d
     FATAL = 'FATAL'
 
 
+DETAIL_SUBJECT = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.:/@>#-]{0,199}$')   # ids, node and edge names; never text
+DETAIL_REASON = re.compile(r'^[a-z][a-z0-9_]{0,63}$')
+MAX_DETAILS = 100
+
+
 @dataclass(frozen=True)
 class ErrorInfo:
     code: str
     error_class: ErrorClass
     safe_message: str            # localizable human text; never a stack trace, path or credential
+    details: tuple = ()          # optional (subject, reason) pairs: what blocks a record or gate, ids and codes only
 
     def __post_init__(self):
         if not isinstance(self.code, str) or len(self.code) > 128 or not ERROR_CODE.match(self.code):
@@ -131,6 +137,10 @@ class ErrorInfo:
         if not isinstance(self.safe_message, str) or not self.safe_message.strip() or len(self.safe_message) > 500 \
                 or any(c in self.safe_message for c in '\r\n'):
             raise ContractError('invalid_safe_message', 'error.safe_message')
+        if not isinstance(self.details, tuple) or len(self.details) > MAX_DETAILS or not all(
+                isinstance(d, tuple) and len(d) == 2 and isinstance(d[0], str) and isinstance(d[1], str)
+                and DETAIL_SUBJECT.match(d[0]) and DETAIL_REASON.match(d[1]) for d in self.details):
+            raise ContractError('invalid_error_details', 'error.details')
 
     @property
     def retryable(self):

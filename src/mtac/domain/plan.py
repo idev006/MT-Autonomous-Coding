@@ -356,7 +356,7 @@ def approve(plan, design, adrs, baseline, prd, *, actor, expected_revision, ref)
         raise DomainError('plan_not_draft', 'plan.state')
     found = blockers(plan, design, adrs, baseline, prd)
     if found:
-        raise DomainError('plan_blocked', found[0][1])
+        raise DomainError('plan_blocked', found[0][1], findings=found)
     return replace(plan, state=PlanState.APPROVED, revision=plan.revision + 1,
                    approval=PlanApproval(ref, actor.id, plan.version, plan.content_hash))
 

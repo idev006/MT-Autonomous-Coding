@@ -354,7 +354,7 @@ def accept_adr(adr, baseline, adrs, *, actor, expected_revision, ref):
         raise DomainError('adr_not_proposed', 'adr.status')
     found = adr_blockers(adr, baseline)
     if found:
-        raise DomainError('adr_blocked', found[0][1])
+        raise DomainError('adr_blocked', found[0][1], findings=found)
     if adr.supersedes is not None:
         old = {a.id: a for a in adrs if a.project_id == adr.project_id}.get(adr.supersedes)
         if old is None or old.status is not AdrStatus.ACCEPTED:
@@ -408,7 +408,7 @@ def approve_design(design, adrs, baseline, *, actor, expected_revision, ref):
         raise DomainError('design_not_draft', 'design.state')
     found = design_blockers(design, adrs, baseline)
     if found:
-        raise DomainError('design_blocked', found[0][1])
+        raise DomainError('design_blocked', found[0][1], findings=found)
     return replace(design, state=DesignState.APPROVED, revision=design.revision + 1,
                    approval=DesignApproval(ref, actor.id, design.version, design.content_hash))
 

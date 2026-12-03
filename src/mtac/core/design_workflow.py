@@ -206,7 +206,7 @@ def transition(actor, project_id, to, *, ref, tx):
     elif gate == 'HG-03':
         found = design_gate(tx, project_id)
         if found:
-            raise DomainError('design_gate_blocked', found[0][1])
+            raise DomainError('design_gate_blocked', found[0][1], findings=found)
     elif to is ProjectState.DISCOVERY and active(tx.baselines(project_id)) is not None:
         raise DomainError('baseline_active', 'HG-08')               # reopen the baseline first
     tx.set_project_state(project_id, to)

@@ -343,7 +343,7 @@ def approve(brd, model, *, actor, expected_revision, ref):
         raise DomainError('brd_not_draft', 'brd.state')
     found = blockers(brd, model)
     if found:
-        raise DomainError('brd_blocked', found[0][1])
+        raise DomainError('brd_blocked', found[0][1], findings=found)
     return replace(brd, state=BrdState.APPROVED, revision=brd.revision + 1,
                    approval=BrdApproval(ref, actor.id, brd.version, brd.content_hash))
 

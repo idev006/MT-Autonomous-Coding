@@ -214,7 +214,7 @@ def approve(prd, brd, model, requirements, now, *, actor, expected_revision, ref
         raise DomainError('prd_not_draft', 'prd.state')
     found = blockers(prd, brd, model, requirements, now)
     if found:
-        raise DomainError('prd_blocked', found[0][1])
+        raise DomainError('prd_blocked', found[0][1], findings=found)
     return replace(prd, state=PrdState.APPROVED, revision=prd.revision + 1,
                    approval=PrdApproval(ref, actor.id, prd.version, prd.content_hash))
 

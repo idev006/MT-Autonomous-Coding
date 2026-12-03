@@ -30,7 +30,8 @@ from mtac.domain.project import ProjectState
 from mtac.domain.research import FindingKind, ResearchBudget, SourceClass
 from mtac.domain.research_workflow import OutcomeKind
 from mtac.domain.run import RunRecord, RunState
-from mtac.ports.messages import (Command, CommandResult, ContractError, ErrorClass, ErrorInfo, Event, MessageType,
+from mtac.ports.messages import (DETAIL_REASON, DETAIL_SUBJECT, MAX_DETAILS, Command, CommandResult, ContractError,
+                                 ErrorClass, ErrorInfo, Event, MessageType,
                                  Query, QueryResult, RecordedRefusal, ResultStatus, Role, thaw_json)
 from mtac.ports.store import Receipt, ReceiptKey
 
@@ -48,6 +49,19 @@ def _utc(text):
 
 def stream_of(project_id):
     return 'project:' + project_id
+
+
+def _refusal(exc):
+    """A refused request. A blocked record or gate lists every finding (ids and codes only) so the caller can see
+    what to fix without a second query; when any pair is cut or malformed, the last pair says the list is incomplete."""
+    found = tuple((str(s), str(r)) for s, r in getattr(exc, 'findings', ()))
+    if not found:
+        return ErrorInfo('contract.' + exc.reason, ErrorClass.FATAL, 'Invalid request.')
+    kept = tuple(d for d in found if DETAIL_SUBJECT.match(d[0]) and DETAIL_REASON.match(d[1]))
+    if len(kept) < len(found) or len(kept) > MAX_DETAILS:
+        kept = kept[:MAX_DETAILS - 1] + (('details', 'incomplete'),)
+    return ErrorInfo('contract.' + exc.reason, ErrorClass.BLOCKED,
+                     'Blocked by %d finding(s); each is listed in details.' % len(found), kept)
 
 
 class CoreFacade:
@@ -150,7 +164,7 @@ class CoreFacade:
             return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED, error=r.error)
         except (ContractError, DomainError) as exc:
             return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED,
-                                 error=ErrorInfo('contract.' + exc.reason, ErrorClass.FATAL, 'Invalid request.'))
+                                 error=_refusal(exc))
         except Exception:                                    # noqa: BLE001 - rolled back; no internals leak out
             return CommandResult(command.command_id, command.correlation_id, ResultStatus.FAILED,
                                  error=ErrorInfo('internal.error', ErrorClass.FATAL,

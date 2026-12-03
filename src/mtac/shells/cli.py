@@ -343,6 +343,8 @@ def _result(res):
     if res.error is not None:
         out['error'] = {'code': res.error.code, 'class': res.error.error_class.value,
                         'message': res.error.safe_message}
+        if res.error.details:
+            out['error']['details'] = [{'subject': d[0], 'reason': d[1]} for d in res.error.details]
     return out, EXIT[res.status]
 
 

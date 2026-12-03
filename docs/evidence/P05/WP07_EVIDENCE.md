@@ -72,3 +72,28 @@
 - **No gate decision:** the G05 suite and corpus are WP-08, and the decision packet is WP-09.
 - **Approval refs in tests are synthetic.** `TEST-HG02`, `TEST-HG03`, `TEST-HG08` and `TEST-DECIDE` record no owner decision.
 - **Reviews:** AI self-review only (C-6).
+
+## Follow-up: refusal replies list what blocks (owner request, 2026-12-03)
+- **Why:** the owner asked for this after the library demo. A refused approval or gate said only `contract.plan_blocked` and "Invalid request.", so the user had to run `design trace` to learn what was wrong.
+- **What changed:**
+  - **`DomainError` carries findings.** It now has `findings`: every (subject, reason) pair the domain already computed. Each `*_blocked` refusal passes its full `blockers(...)` list, not only the first reason. The refusals are BRD, PRD, ADR, design, plan and acceptance approval, and the HG-03 `design_gate_blocked`.
+  - **`ErrorInfo` has an optional `details` field.** It is a tuple of (subject, reason) pairs, at most 100, and is checked on construction:
+    - a subject is an id, node or edge name (`DETAIL_SUBJECT`), never record text;
+    - a reason is a snake_case code.
+  - **The facade reply.** A blocked refusal is now class `BLOCKED`, not `FATAL`. Its message says how many findings there are, and `details` lists them. If any pair was cut or malformed, the last pair is `('details', 'incomplete')`. A refusal without findings is unchanged.
+  - **The CLI** prints `error.details` as a list of `{subject, reason}`.
+- **Engineering decision (delegated, for the owner's review):**
+  - The protocol's error shape is `{code, retryable, safe_message}` (`docs/architecture/MT_COMMUNICATION_PROTOCOL.md`). `details` is optional and additive; the three fields are unchanged and the protocol document was not edited.
+  - `BLOCKED` is used because blueprint §4.1 names it for "cannot proceed until something changes".
+- **Tests:** 5 new in `test_design_workflow.py`, now 55. They cover:
+  - each of the six domain refusals carries exactly its `blockers(...)`;
+  - the default and tuple conversion of `findings`;
+  - every `ErrorInfo.details` rule, including the 100 limit;
+  - the facade reply: plain, blocked, more than 100, exactly 100, malformed;
+  - the HG-03 gate and a plan approval through the facade and the CLI.
+- **FULL** (`docs/evidence/P05/WP07_REFUSAL_FULL_OUTPUT.txt`, SHA-256 `2a509baa…`): every suite exited 0, and the known-gap check exited 1, as expected. Product 855/854/1, lab 102/84/18, specs 24/24.
+- **Mutation** (`docs/evidence/P05/WP07_REFUSAL_MUTATION_OUTPUT.txt`, SHA-256 `04cb09ce…`): **26/26 killed** on the first run. The mutants covered:
+  - the finding carry in each of the 7 refusals;
+  - each `details` check and both patterns, plus the limit;
+  - each branch of the facade reply: class, count, incomplete marker, filter, truncation boundary;
+  - both CLI lines.

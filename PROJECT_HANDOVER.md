@@ -499,3 +499,15 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Evidence:** `docs/evidence/P05/WP07_EVIDENCE.md`.
 - **Open:** test approval refs (`TEST-HG02`, `TEST-HG03`, `TEST-HG08`, `TEST-DECIDE`) record no owner decision.
 - **Next:** WP-P05-07b, intake through the facade (intent model, requirements, interview Q&A storage, HG-02 freeze, HG-08 reopen).
+
+## Update 2026-12-03 - refusal replies list what blocks (WP-P05-07a follow-up)
+- **Why:** owner request after the library demo. A blocked approval or gate said only `contract.plan_blocked` and "Invalid request.".
+- **Built:**
+  - `DomainError.findings` carries every blocker of the six `*_blocked` refusals and of HG-03 `design_gate_blocked`;
+  - `ErrorInfo.details` is optional and bounded: at most 100 (subject, reason) pairs of ids and codes, checked on construction;
+  - the facade answers a blocked refusal as class BLOCKED, with the count in the message and the findings in `details`;
+  - the CLI prints them.
+- **Decision for review:** `details` is an additive field next to the protocol's `{code, retryable, safe_message}`; the protocol document was not changed.
+- **Results:** 55 tests in `test_design_workflow.py`; FULL exit 0 (product 855/854/1, lab 102/84/18, specs 24/24); mutation 26/26 on the first run.
+- **Evidence:** `docs/evidence/P05/WP07_EVIDENCE.md` (follow-up section).
+- **Next:** WP-P05-07b, intake through the facade.

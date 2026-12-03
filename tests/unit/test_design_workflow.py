@@ -32,11 +32,11 @@ from mtac.domain import product as pd                                           
 from mtac.domain.architecture import AdrStatus                                            # noqa: E402
 from mtac.domain.common import Actor, ActorKind, DomainError                              # noqa: E402
 from mtac.domain.project import ProjectState as PS                                        # noqa: E402
-from mtac.core.facade import CoreFacade                                                   # noqa: E402
+from mtac.core.facade import CoreFacade, _refusal as facade_refusal                       # noqa: E402
 from mtac.infrastructure.memory_store import MemoryStore                                  # noqa: E402
 from mtac.infrastructure.sqlite_store import SQLiteStore                                  # noqa: E402
-from mtac.ports.messages import (Caller, Command, ContractError, Query, ResultStatus as RS, Role,  # noqa: E402
-                                 thaw_json)
+from mtac.ports.messages import (MAX_DETAILS, Caller, Command, ContractError, ErrorClass, ErrorInfo,  # noqa: E402
+                                 Query, ResultStatus as RS, Role, thaw_json)
 from mtac.shells import cli                                                               # noqa: E402
 
 WINDOWS = os.name == 'nt'
@@ -637,6 +637,118 @@ class SQLiteProjectState(ProjectStateStoreTests, unittest.TestCase):
         s = SQLiteStore(temp_db(self))
         self.addCleanup(s.close)
         return s
+
+
+# --- refusal details (blocked records and gates list every finding) -------------------------------------------------
+class RefusalDetailTests(unittest.TestCase):
+    def setUp(self):
+        self.c = tac.AccChain()
+
+    def findings(self, fn, *args, **kw):
+        with self.assertRaises(DomainError) as cm:
+            fn(*args, actor=OWNER, expected_revision=0, ref='TEST-DECIDE', **kw)
+        self.assertTrue(cm.exception.reason.endswith('_blocked'), cm.exception.reason)
+        return cm.exception.findings
+
+    def test_each_blocked_approval_carries_every_finding(self):
+        c, model = self.c, cf.demo_model(P)
+        b = draft_brd(model)
+        b = replace(b, stakeholders=(replace(b.stakeholders[0], intent_ids=('i-booking',)),))
+        self.assertEqual(self.findings(ba.approve, b, model), tuple(ba.blockers(b, model)))
+        prd = draft_prd(cf.demo_brd(P))
+        args = (cf.demo_brd(P), model, (), NOW)
+        self.assertEqual(self.findings(pd.approve, prd, *args), tuple(pd.blockers(prd, *args)))
+        adr = ta.adr(requirement_ids=('r-none',))
+        self.assertEqual(self.findings(ar.accept_adr, adr, c.base, ()), tuple(ar.adr_blockers(adr, c.base)))
+        d = ta.design(c.base)
+        self.assertEqual(self.findings(ar.approve_design, d, (), c.base), tuple(ar.design_blockers(d, (), c.base)))
+        gap = c.plan(tasks=tp.tasks()[:1])
+        self.assertEqual(self.findings(pl.approve, gap, c.design, c.adrs, c.base, c.prd),
+                         tuple(pl.blockers(gap, c.design, c.adrs, c.base, c.prd)))
+        acc = c.acc(criteria=(tac.crit(tasks=('t-model',)),))
+        self.assertEqual(self.findings(ac.approve, acc, *c.args()), tuple(ac.blockers(acc, *c.args())))
+        self.assertGreater(len(pl.blockers(gap, c.design, c.adrs, c.base, c.prd)), 1)   # more than the first one
+
+    def test_a_domain_error_has_no_findings_by_default(self):
+        self.assertEqual(DomainError('x').findings, ())
+        self.assertEqual(DomainError('x', 's', findings=[('a', 'b')]).findings, (('a', 'b'),))
+
+    def test_error_details_are_validated(self):
+        ok = ErrorInfo('contract.plan_blocked', ErrorClass.BLOCKED, 'Blocked.',
+                       (('requirement:r-return', 'requirement_not_planned'), ('test:tests/t.py::test_A', 'x_y')))
+        self.assertEqual(len(ok.details), 2)
+        self.assertEqual(ErrorInfo('a.b', ErrorClass.FATAL, 'm').details, ())
+        for bad in ([('a', 'b')], (('a', 'b', 'c'),), (('a',),), (('has space', 'b'),), (('ห้อง', 'b'),),
+                    (('a', 'Bad'),), (('a', 1),), ((1, 'b'),), (['a', 'b'],), (('', 'b'),),
+                    tuple(('s%d' % i, 'r') for i in range(MAX_DETAILS + 1))):
+            with self.assertRaises(ContractError) as cm:
+                ErrorInfo('a.b', ErrorClass.BLOCKED, 'm', bad)
+            self.assertEqual(cm.exception.reason, 'invalid_error_details', bad)
+        self.assertEqual(len(ErrorInfo('a.b', ErrorClass.BLOCKED, 'm',
+                                       tuple(('s%d' % i, 'r') for i in range(MAX_DETAILS))).details), MAX_DETAILS)
+
+    def test_the_refusal_reply(self):
+        plain = facade_refusal(DomainError('phase_closed', 'adr'))
+        self.assertEqual((plain.code, plain.error_class, plain.safe_message, plain.details),
+                         ('contract.phase_closed', ErrorClass.FATAL, 'Invalid request.', ()))
+        r = facade_refusal(DomainError('plan_blocked', 'x', findings=[('t-a', 'unknown_element'), ('r-b', 'y')]))
+        self.assertEqual((r.code, r.error_class, r.details), ('contract.plan_blocked', ErrorClass.BLOCKED,
+                                                             (('t-a', 'unknown_element'), ('r-b', 'y'))))
+        self.assertEqual(r.safe_message, 'Blocked by 2 finding(s); each is listed in details.')
+        many = facade_refusal(DomainError('plan_blocked', findings=[('t-%d' % i, 'r') for i in range(150)]))
+        self.assertEqual(len(many.details), MAX_DETAILS)
+        self.assertEqual(many.details[-1], ('details', 'incomplete'))
+        self.assertEqual(many.details[:3], (('t-0', 'r'), ('t-1', 'r'), ('t-2', 'r')))
+        self.assertIn('150 finding(s)', many.safe_message)
+        exact = facade_refusal(DomainError('plan_blocked', findings=[('t-%d' % i, 'r') for i in range(MAX_DETAILS)]))
+        self.assertEqual((len(exact.details), exact.details[-1]), (MAX_DETAILS, ('t-99', 'r')))
+        odd = facade_refusal(DomainError('plan_blocked', findings=[('t-a', 'r'), ('a b', 'r'), ('t-c', 'r')]))
+        self.assertEqual(odd.details, (('t-a', 'r'), ('t-c', 'r'), ('details', 'incomplete')))
+        self.assertEqual(facade_refusal(ContractError('unknown_project', 'p')).details, ())
+
+
+class RefusalFacadeTests(unittest.TestCase):
+    def setUp(self):
+        FacadeTests.setUp(self)
+
+    make_store, uuid, rev, cmd, ok, refused = (FacadeTests.make_store, FacadeTests.uuid, FacadeTests.rev,
+                                               FacadeTests.cmd, FacadeTests.ok, FacadeTests.refused)
+
+    def test_a_blocked_approval_and_gate_list_their_findings(self):
+        self.ok('project.transition', to='DESIGN', approval_ref='TEST-HG02')
+        res = self.cmd('project.transition', to='APPROVED', approval_ref='TEST-HG03')
+        with self.s.read() as r:
+            gate = dw.design_gate(r, P)
+        self.assertEqual((res.error.code, res.error.error_class, res.error.details),
+                         ('contract.design_gate_blocked', ErrorClass.BLOCKED, gate))
+        self.ok('design.record', kind='adr', record=self.b['adr'])
+        self.ok('design.approve', kind='adr', record_id=ADR, record_revision=0, approval_ref='TEST-DECIDE',
+                decision='ACCEPT')
+        self.ok('design.record', kind='design', record=self.b['design'])
+        self.ok('design.approve', kind='design', record_id='design-main', record_revision=0,
+                approval_ref='TEST-DECIDE')
+        gap = tac.AccChain().plan(tasks=tp.tasks()[:1])
+        self.ok('design.record', kind='plan', record=pl.plan_canonical(gap))
+        res = self.cmd('design.approve', kind='plan', record_id='plan-main', record_revision=0,
+                       approval_ref='TEST-DECIDE')
+        with self.s.read() as r:
+            want = tuple(pl.blockers(r.plans(P)[0], r.designs(P)[0], r.adrs(P), r.active_baseline(P),
+                                     r.product_definitions(P)[0]))
+        self.assertEqual(res.error.details, want)
+        self.assertGreater(len(want), 1)
+        self.assertEqual(res.error.safe_message, 'Blocked by %d finding(s); each is listed in details.' % len(want))
+        out = io.StringIO()
+        code = cli.main(['design', 'approve', '--kind', 'plan', '--record-id', 'plan-main', '--record-revision',
+                         '0', '--approval-ref', 'TEST-DECIDE', '--project', P, '--expected-revision',
+                         str(self.rev()), '--key', 'k-cli'], lambda: (self.core, C_OWNER, self.uuid, lambda: None),
+                        out)
+        err = json.loads(out.getvalue())['error']
+        self.assertEqual((code, err['class']), (3, 'BLOCKED'))
+        self.assertEqual(err['details'], [{'subject': a, 'reason': b} for a, b in want])
+        out = io.StringIO()
+        cli.main(['design', 'view', '--project', P, '--kind', 'adr', '--record-id', 'adr-none'],
+                 lambda: (self.core, C_OWNER, self.uuid, lambda: None), out)
+        self.assertNotIn('details', json.loads(out.getvalue())['error'])
 
 
 # --- the Markdown views --------------------------------------------------------------------------------------------
