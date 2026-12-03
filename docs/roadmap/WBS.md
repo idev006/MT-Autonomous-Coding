@@ -7,7 +7,8 @@ P02 | roots/config/DI, brief/intent, validation | G01 | G02
 P03 | facade/contracts, CLI, journal, isolated task/test | G02 | G03
 P04 | research/provenance, scoped memory | G03 | G04
 P05 | PRD/ADR/architecture/backlog | G04 | G05
-P06 | DAG/state/leases, retry, outbox/replay | G05 | G06
+P05A | Claude CLI provider: terms, doctor, auth, isolation, adapter, conformance (CR-001, MAC-APP-021) | G05 | G05A
+P06 | DAG/state/leases, retry, outbox/replay | G05; G05A before live Claude use | G06
 P07 | protected test oracle, evidence, security | G06 | G07
 P08 | backup/reconcile/watchdog/endurance | G07 | G08
 P09 | publisher, repo sync, PR/CI | G08 | G09

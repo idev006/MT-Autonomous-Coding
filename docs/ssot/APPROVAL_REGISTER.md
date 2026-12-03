@@ -258,3 +258,21 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - starting P05 (product and architecture: PRD, ADR, design, plan and acceptance trace) on a new phase branch from this candidate, with synthetic data;
   - each live batch, only with explicit owner approval.
 - **This does not authorize:** live research fetching or AI-assisted research before decisions 2 and 4, real data, unattended runs, merge to main, release, deployment, purchases, or gate bypasses.
+
+## MAC-APP-021 — 2026-12-03 — Claude CLI as a second v1.0 provider
+- **Owner's words:** after the AI explained that MTAC's runtime provider is Codex CLI (ADR-003) and that Claude is planned for P13 (MAC-024), the owner wrote: "มันควรรองรับทั้ง  Codex CLI ,Claude CLI นะ" (it should support both Codex CLI and Claude CLI).
+- **Question:** the AI asked how to handle this scope change, with three choices: "v1.0, after P05", "v1.0, start now" and "Keep at P13".
+- **Answer:** the owner chose "v1.0, after P05 (Recommended)". That choice was described as follows: record a change request now so that Claude CLI becomes a second v1.0 provider; finish P05 as planned (provider-neutral); and add a Claude CLI feasibility work package (authentication, Windows isolation, terms review, conformance AI-01..07) before engines go live in P06.
+- **Recorded as:**
+  - **Claude CLI is a v1.0 provider surface alongside Codex CLI.** The Claude CLI part of MAC-024 moves from P13 to v1.0. Other providers (Gemini, Ollama, OpenAI-compatible and the rest) stay in P13.
+  - The blueprint §4.4 phrase "Claude/Gemini/Ollama/OpenAI-compatible adapters later" and ADR-003's "No other provider" are superseded **for Claude CLI only**, as stated here. Every other clause of §4.4 and ADR-003 stands.
+  - The plan is `docs/roadmap/CR-001_CLAUDE_CLI_PROVIDER.md`: phase P05A after G05, ending at gate G05A before any live Claude use.
+- **This does not authorize:**
+  - any live Claude CLI run, sign-in check, download or install;
+  - real data;
+  - automatic fallback between providers;
+  - paid API use or purchases;
+  - skipping G05;
+  - merge, release or deployment.
+
+  Each of those needs its own owner decision or batch approval, as listed in CR-001.

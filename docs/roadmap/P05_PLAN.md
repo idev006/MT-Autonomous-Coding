@@ -65,4 +65,4 @@ This is a derived plan, not new scope. Contracts come from:
 3. **The design the owner accepts for G05 (WP-09).** Proposal: the synthetic booking project from the P03 slice, carried from brief to backlog and acceptance, so the trace reaches the existing protected oracle.
 
 ## Not in P05
-Executing the DAG, leases and retries (P06); the independent QA collector and full ADV suite (G07); live research egress and AI-assisted research (G04 R-1, R-2: decisions 2 and 4 of P04); publication (P09); the Qt shell (P10).
+Executing the DAG, leases and retries (P06); the independent QA collector and full ADV suite (G07); live research egress and AI-assisted research (G04 R-1, R-2: decisions 2 and 4 of P04); publication (P09); the Qt shell (P10); the Claude CLI provider (P05A after G05, `CR-001_CLAUDE_CLI_PROVIDER.md`, MAC-APP-021). P05 stays provider-neutral: engines reach a provider only through `EnginePort`.

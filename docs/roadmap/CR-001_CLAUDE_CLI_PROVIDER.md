@@ -1,0 +1,32 @@
+# CR-001 — Claude CLI as a second v1.0 provider (MAC-APP-021)
+
+- **Owner decision:** MAC-APP-021, 2026-12-03 (see `docs/ssot/APPROVAL_REGISTER.md`).
+- **Change:** MTAC supports both **Codex CLI** and **Claude CLI** as provider surfaces in v1.0. This moves the Claude CLI part of MAC-024 (multi-provider, §4.4) from P13 into v1.0. Gemini, Ollama, OpenAI-compatible and other providers stay in P13.
+- **When:** after P05 (G05). P05 continues unchanged and provider-neutral. The Claude CLI work runs as phase **P05A**, before any engine runs live in P06.
+- **Status:** PLANNED. Nothing is built or run by this change request.
+
+## What stays the same
+- **Gateway:** the provider-neutral Universal AI Gateway of blueprint §4.4. Every engine reaches a provider only through `EnginePort` and the gateway. The run contract names the provider by `ProviderRef` (id, version, capabilities hash), and a task never chooses one by itself.
+- **Explicit provider choice:** a run uses exactly the provider its frozen contract names. There is **no automatic fallback** between Codex CLI and Claude CLI, as §4.4 requires: "No unapproved fallback, no quota bypass".
+- **Proposals only:** provider output is a proposal. The core decides, the owner approves, and gate checks stay deterministic. No provider is a gate judge.
+- **No paid fallback:** no paid API use and no purchases. Unknown usage or quota is UNKNOWN, never zero or unlimited.
+- **The owner signs in;** the AI never handles credentials. Credential files are checked for existence only, never read or copied.
+- **Live use per batch:** each live batch needs explicit owner approval and stops on the first provider authentication failure. Data stays synthetic until the provider's data controls and terms are reviewed. This is the same rule as MAC-APP-007 for Codex.
+
+## Work packages (P05A, derived plan)
+| WP | Scope | Evidence before DONE |
+|---|---|---|
+| WP-P05A-00 terms and data controls | The owner reviews the Claude CLI subscription terms and data-use settings. The result is recorded as an owner decision, as MAC-APP-007 was for Codex. | Owner decision in the approval register |
+| WP-P05A-01 install and doctor | Detect the Claude CLI and its version and pin a supported range. The doctor reports a missing or unsupported CLI; it does not install anything silently. Any download needs the owner's permission. | Doctor tests (offline); a version probe on the target host |
+| WP-P05A-02 authentication and secret isolation | The owner signs in. MTAC checks the authenticated state only through the CLI's own status output, and confirms that no credential reaches the task environment, logs or evidence (AI-07). | Target-host evidence, with the owner present |
+| WP-P05A-03 isolation on Windows | The same isolation bar as ADR-007 and SEC-01/02 for Codex: launch policy, allowlisted environment, workspace write scope, process tree, cancellation and network control. Any gap is a typed refusal, not a silent downgrade. | Offline probes, then one owner-approved live batch |
+| WP-P05A-04 adapter and conformance | A Claude CLI adapter behind the gateway with a capability descriptor (supported, unsupported or unknown per capability), structured output and event normalization that keeps sanitized raw evidence. Conformance suites AI-01..AI-06 run offline against recorded and fake streams, and AI-07 runs live. | FULL and mutation runs; a conformance report for both providers |
+| WP-P05A-05 ADR and gate packet | An ADR amending ADR-003 (provider surfaces: Codex CLI and Claude CLI), RTM evidence, and a decision packet for gate **G05A** (both providers conformant; no live use before this gate). | Owner gate decision |
+
+**Order:** WP-00 → 01 → 02 → 03 → 04 → 05. WP-00 and WP-01 can start once G05 passes. Live steps (WP-02 to WP-04) each need their own batch approval.
+
+## Open points for the owner (asked when reached)
+1. The Claude CLI terms and data-control review (WP-00).
+2. The supported Claude CLI version range, once the version probe has run (WP-01).
+3. Each live batch (WP-02 to WP-04).
+4. The G05A gate decision (WP-05).

@@ -480,3 +480,10 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Evidence:** `docs/evidence/P05/WP06_EVIDENCE.md`.
 - **Note:** an objective without a measure, an unknown stakeholder and an ADR without alternatives are refused when the record is built, so the G05 corpus (WP-08) seeds them there.
 - **Next:** WP-P05-07, the design workflow, facade and CLI.
+
+## Update 2026-12-03 - owner decision MAC-APP-021: Claude CLI as a second v1.0 provider
+- **Decision:** the owner asked that MTAC support both Codex CLI and Claude CLI, and chose to bring the Claude CLI part of MAC-024 into v1.0, after P05. The decision is recorded in the approval register as MAC-APP-021.
+- **Plan:** `docs/roadmap/CR-001_CLAUDE_CLI_PROVIDER.md` adds phase P05A (WP-00..05): terms review, doctor, authentication, Windows isolation, adapter and conformance AI-01..07, then gate G05A before any live Claude use. Only explicit provider choice through the run contract is allowed; there is no fallback between providers.
+- **Changed:** the RTM row MAC-024 (Claude CLI to P05A/G05A; other providers stay at P13), the WBS (P05A row) and the P05 plan's "Not in P05" note.
+- **Nothing was run:** no Claude CLI check, sign-in, download or install.
+- **Next:** WP-P05-07 continues as planned.

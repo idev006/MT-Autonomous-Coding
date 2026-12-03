@@ -57,7 +57,7 @@ Status: PLANNED. No implementation or test evidence exists. All entries require 
 | MAC-021 Evaluation | §9 | BENCH-01 controlled comparison | P11/G11 | NOT RUN |
 | MAC-022 Plugin extensibility | §4.1 | EXT-01 trusted registry and compatibility | P13/G13 | NOT RUN |
 | MAC-023 Remote runner | §8 | EXT-02 isolated remote contract | P13/G13 | NOT RUN |
-| MAC-024 Multi-provider | §4.4 | EXT-03 provider conformance | P13/G13 | NOT RUN |
+| MAC-024 Multi-provider | §4.4 | EXT-03 provider conformance | Claude CLI: P05A/G05A (MAC-APP-021, CR-001); other providers: P13/G13 | NOT RUN |
 | SEC-01 OS isolation | §8 | ADV-14; PATH-04 | P01/G01 | NOT RUN |
 | SEC-02 Process tree | §8 | ADV-20/21 | P01/G01 | NOT RUN |
 | SEC-03 Network egress | §8 | SEC-T03 deny/allowlist | P01/G01 | NOT RUN |
