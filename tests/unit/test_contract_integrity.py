@@ -191,7 +191,9 @@ class SQLiteContractStorage(unittest.TestCase):
             with s.read() as r:
                 self.assertEqual(r.contract(h), cf.demo_contract('demo'))
                 self.assertEqual(r.active_manifest('demo', ManifestKind.POLICY), cf.policy_manifest('demo'))
-                self.assertIsNone(r.active_manifest('demo', ManifestKind.SSOT))
+                self.assertEqual(r.active_manifest('demo', ManifestKind.SSOT), cf.ssot_manifest('demo'))
+                self.assertIsNone(r.active_manifest('other', ManifestKind.SSOT))
+                self.assertEqual(r.requirements('demo'), (cf.demo_requirement('demo'),))
             s._conn.execute("UPDATE approved_contract SET contract_json=replace(contract_json,'STANDARD','FAST')")
             s._conn.execute("UPDATE approved_manifest SET entries_json=replace(entries_json,'network','netw0rk')")
             with s.read() as r:
@@ -306,7 +308,7 @@ class IntegrityGuardTests(unittest.TestCase):                                   
         f = self.verify(root=self.paths.workspace_dir('demo'))         # not under data_dir
         self.assertEqual(f.unreadable, 'tree.outside_root')
         with self.assertRaises(ContractError) as cm:
-            self.guard.verify('demo', ManifestKind.SSOT, self.policy, self.base, self.r.ids())
+            self.guard.verify('no-manifests', ManifestKind.SSOT, self.policy, self.base, self.r.ids())
         self.assertEqual(cm.exception.reason, 'no_approved_manifest')
         with self.assertRaises(ContractError):
             IntegrityGuard(self.r.core, self.r.store, FsTreeHasher(self.paths), tc.AGENT)

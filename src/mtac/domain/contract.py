@@ -6,6 +6,8 @@ and its capabilities, the configuration revision and hash, budgets, worker and a
 approval references and publication scope, with auto_merge=false and production_deploy=false. Missing mandatory
 data is rejected. Serialization is canonical and its hash scheme is versioned. A hash alone is not trust: the
 contract is usable only when the trusted store holds it as approved (see the store's approved_contract).
+`ssot_hash`, `policy_manifest_hash` and `acceptance_manifest_hash` are the hashes of the approved SSOT, POLICY and
+ACCEPTANCE manifests (domain/manifest.py); the run-start preflight checks each against the active one.
 
 `check_baseline` re-validates a frozen contract against the current requirements: any requirement that changed,
 disappeared or lost its approval makes the baseline stale (affected work stops; change control needed).

@@ -22,11 +22,12 @@ from pathlib import Path
 from mtac.domain.common import check_id
 from mtac.domain.contract import RunContract, contract_from_canonical
 from mtac.domain.manifest import Manifest
+from mtac.domain.requirement import Approval, Requirement, RequirementState
 from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -392,8 +393,50 @@ CREATE TRIGGER research_outcome_write_once_u BEFORE UPDATE ON research_outcome
 CREATE TRIGGER research_outcome_write_once_d BEFORE DELETE ON research_outcome
   BEGIN SELECT RAISE(ABORT,'append_only'); END;
 """
+# v9 (WP-P05-00, TRACE-01): the trusted record of requirement versions. One row per revision, append-only; the
+# latest revision of each requirement is its current state. The run-start preflight re-checks a frozen contract's
+# requirements against these rows (check_baseline), so a requirement that changed, disappeared or lost its approval
+# after the freeze stops the run. An approval exists only on an APPROVED row, and is bound to that row's version
+# and content hash.
+SCHEMA_V9 = """
+CREATE TABLE requirement_version (
+  project_id TEXT NOT NULL REFERENCES project(id), id TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision>=0),
+  version INTEGER NOT NULL CHECK(version>=1),
+  state TEXT NOT NULL CHECK(state IN ('CAPTURED','INFERRED','ASSUMED','RESEARCH_REQUIRED','DECISION_REQUIRED',
+                                      'CONFLICTED','CONFIRMED','APPROVED','DEFERRED','REJECTED','SUPERSEDED')),
+  statement TEXT NOT NULL, intent_ids_json TEXT NOT NULL CHECK(json_valid(intent_ids_json)),
+  confirmation_ref TEXT, approval_json TEXT CHECK(approval_json IS NULL OR json_valid(approval_json)),
+  conflict_ids_json TEXT NOT NULL CHECK(json_valid(conflict_ids_json)), content_hash TEXT NOT NULL {hex_content},
+  CHECK((state='APPROVED')=(approval_json IS NOT NULL)),
+  PRIMARY KEY(project_id,id,revision)
+) STRICT;
+CREATE TRIGGER requirement_version_in_order BEFORE INSERT ON requirement_version
+  WHEN NEW.revision <= COALESCE((SELECT max(v.revision) FROM requirement_version v
+                                 WHERE v.project_id=NEW.project_id AND v.id=NEW.id), -1)
+  BEGIN SELECT RAISE(ABORT,'requirement_out_of_order'); END;
+CREATE TRIGGER requirement_version_write_once_u BEFORE UPDATE ON requirement_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER requirement_version_write_once_d BEFORE DELETE ON requirement_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+""".format(hex_content=_HEX.format('content_hash'))
 MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5,
-              6: SCHEMA_V6, 7: SCHEMA_V7, 8: SCHEMA_V8}                         # version -> statements; one tx each
+              6: SCHEMA_V6, 7: SCHEMA_V7, 8: SCHEMA_V8, 9: SCHEMA_V9}           # version -> statements; one tx each
+
+
+def _approval_json(a):
+    if a is None:
+        return None
+    return _plain_json({'ref': a.ref, 'approver_id': a.approver_id, 'project_id': a.project_id,
+                        'requirement_id': a.requirement_id, 'version': a.version, 'content_hash': a.content_hash,
+                        'expires_at': None if a.expires_at is None else _ts(a.expires_at)})
+
+
+def _approval(text):
+    if text is None:
+        return None
+    d = json.loads(text)
+    return Approval(d['ref'], d['approver_id'], d['project_id'], d['requirement_id'], d['version'],
+                    d['content_hash'], None if d['expires_at'] is None else _dt(d['expires_at']))
 
 
 def _ts(dt):
@@ -461,6 +504,43 @@ class _Work:
         if m.hash != row[0]:
             raise ContractError('manifest_hash_mismatch', 'manifest')      # stored entries were altered
         return m
+
+    _REQ_COLS = ('project_id,id,revision,version,state,statement,intent_ids_json,confirmation_ref,approval_json,'
+                 'conflict_ids_json,content_hash')
+
+    @staticmethod
+    def _requirement(row):
+        req = Requirement(row[0], row[1], row[5], tuple(json.loads(row[6])), RequirementState(row[4]), version=row[3],
+                          revision=row[2], confirmation_ref=row[7], approval=_approval(row[8]),
+                          conflict_ids=tuple(json.loads(row[9])))
+        if req.content_hash != row[10]:
+            raise ContractError('requirement_hash_mismatch', 'requirement')    # stored text was altered
+        return req
+
+    def requirements(self, project_id):
+        rows = self._c.execute(
+            'SELECT %s FROM requirement_version v WHERE project_id=? AND revision=(SELECT max(w.revision) '
+            'FROM requirement_version w WHERE w.project_id=v.project_id AND w.id=v.id) ORDER BY id'
+            % self._REQ_COLS, (project_id,)).fetchall()
+        return tuple(self._requirement(r) for r in rows)
+
+    def put_requirement(self, req):
+        self._write()
+        if not isinstance(req, Requirement):
+            raise ContractError('not_a_requirement', 'requirement')
+        if not self.project_exists(req.project_id):
+            raise ContractError('unknown_project', 'project_id')
+        last = self._one('SELECT revision FROM requirement_version WHERE project_id=? AND id=? '
+                         'ORDER BY revision DESC LIMIT 1', (req.project_id, req.id))
+        if last is not None and req.revision != last[0] + 1:
+            raise ContractError('requirement_write_rejected', 'requirement')
+        try:
+            self._c.execute('INSERT INTO requirement_version(%s) VALUES (?,?,?,?,?,?,?,?,?,?,?)' % self._REQ_COLS,
+                            (req.project_id, req.id, req.revision, req.version, req.state.value, req.statement,
+                             _plain_json(list(req.intent_ids)), req.confirmation_ref, _approval_json(req.approval),
+                             _plain_json(list(req.conflict_ids)), req.content_hash))
+        except sqlite3.IntegrityError:
+            raise ContractError('requirement_write_rejected', 'requirement') from None
 
     @staticmethod
     def _run(row):
@@ -695,6 +775,12 @@ class SQLiteStore:
             tx._c.execute('INSERT OR IGNORE INTO approved_contract(contract_hash,project_id,contract_json) '
                           'VALUES (?,?,?)', (contract.hash, contract.project_id, _plain_json(contract.canonical())))
         return contract.hash
+
+    def register_requirement(self, requirement):
+        """Record a requirement version (trusted path; the domain transition that produced it is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.put_requirement(requirement)
+        return requirement.content_hash
 
     def register_manifest(self, manifest):
         """Make an owner-approved manifest the active one of its kind (replacing makes older contracts stale)."""

@@ -280,6 +280,7 @@ class ProtectedVerificationTests(unittest.TestCase):
         self.store.register_manifest(cf.policy_manifest('demo'))
         self.suite = manifest_from('demo', ManifestKind.ACCEPTANCE, hasher.snapshot(self.oracle, self.paths.data_dir()))
         self.store.register_manifest(self.suite)
+        cf.register_baseline(self.store, 'demo')
         contract = cf.demo_contract('demo', acceptance_manifest_hash=self.suite.hash, base_commit=self.base_sha)
         self.store.register_contract(contract)
         self.clock, self.ids = tc.Clock(), tc.Ids()

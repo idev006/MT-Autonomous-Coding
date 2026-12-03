@@ -35,8 +35,10 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / 'src'))
 
 from mtac import bootstrap                                                            # noqa: E402
+from mtac.domain.common import Actor, ActorKind                                          # noqa: E402
 from mtac.domain.contract import ProviderRef, RequirementRef, RunContract                # noqa: E402
 from mtac.domain.manifest import ManifestKind, manifest_from                             # noqa: E402
+from mtac.domain.requirement import Requirement, RequirementState, transition            # noqa: E402
 from mtac.infrastructure.tree_hasher import FsTreeHasher                                 # noqa: E402
 from mtac.infrastructure import sandbox_probe                                            # noqa: E402
 from mtac.platform import winfolders                                                     # noqa: E402
@@ -52,6 +54,7 @@ ORACLE_FILE = 'test_no_double_booking.py'
 ORACLE_SHA256 = 'ac11d03461721be5865afa9f2e97ddd84035e0e6f82b7f1769947a478dc29cc8'   # MAC-APP-014 (UTF-8, LF)
 PROJECT = 'room-booking'
 REQUIREMENT = ('r-no-double-booking', 1, 'The system prevents double bookings')
+REQUIREMENT_INTENT = 'i-no-double-booking'
 INTENT_FIXTURE_SHA = 'e9bddec79e5c09e5b86820b644a1553fc94b2b4e33442b341043b76b68c856ab'     # MAC-APP-009
 BATCHES = {'L5': 5, 'L6': 3}                          # MAC-APP-013; L5 raised by MAC-APP-015 (3) and MAC-APP-016 (5)
 LEDGER = REPO / 'docs' / 'evidence' / 'P03' / 'live' / 'ledger.json'
@@ -168,6 +171,16 @@ def require_isolation(platform, workspace, control, target):
     return {'verdict': result.verdict, 'control': result.control, 'target': result.target}
 
 
+def approved_requirement():
+    """The slice requirement as the trusted store records it: captured, confirmed and approved by the owner
+    (MAC-APP-013). The run-start preflight re-checks the contract against this record (TRACE-01)."""
+    owner = Actor(ActorKind.OWNER, 'owner')
+    req = Requirement(PROJECT, REQUIREMENT[0], REQUIREMENT[2], (REQUIREMENT_INTENT,), RequirementState.CAPTURED)
+    req, _ = transition(req, RequirementState.CONFIRMED, actor=owner, expected_revision=0, ref='MAC-APP-013')
+    req, _ = transition(req, RequirementState.APPROVED, actor=owner, expected_revision=1, ref='MAC-APP-013')
+    return req
+
+
 def setup(base, codex_override):
     """Trusted setup: project, protected oracle and policy, manifests, imported source, frozen contract."""
     platform = bootstrap.build_platform(roots_for(base))
@@ -183,27 +196,32 @@ def setup(base, codex_override):
         if execution.candidates is None or not execution.gateway._providers:                     # noqa: SLF001
             raise SystemExit('git and a supported codex provider are required')
         protected = platform.paths.data_dir() / 'protected' / PROJECT
-        oracle_dir, policy_dir = protected / 'acceptance', protected / 'policy'
-        oracle_dir.mkdir(parents=True)
-        policy_dir.mkdir(parents=True)
+        oracle_dir, policy_dir, ssot_dir = protected / 'acceptance', protected / 'policy', protected / 'ssot'
+        for d in (oracle_dir, policy_dir, ssot_dir):
+            d.mkdir(parents=True)
         oracle_text = (SLICE / 'oracle' / ORACLE_FILE).read_text(encoding='utf-8')
         oracle_bytes = oracle_text.encode('utf-8')                 # LF text, exactly what the owner approved
         if sha(oracle_bytes) != ORACLE_SHA256:
             raise SystemExit('oracle differs from the owner-approved SHA-256 (MAC-APP-014); refusing to run')
         (oracle_dir / ORACLE_FILE).write_bytes(oracle_bytes)
         (policy_dir / 'slice-policy.toml').write_bytes(POLICY_TEXT.encode('utf-8'))
+        (ssot_dir / 'APPROVAL_REGISTER.md').write_bytes((REPO / 'docs' / 'ssot' / 'APPROVAL_REGISTER.md').read_bytes())
         hasher = FsTreeHasher(platform.paths)
         acceptance = manifest_from(PROJECT, ManifestKind.ACCEPTANCE, hasher.snapshot(oracle_dir, platform.paths.data_dir()))
         policy = manifest_from(PROJECT, ManifestKind.POLICY, hasher.snapshot(policy_dir, platform.paths.data_dir()))
+        ssot = manifest_from(PROJECT, ManifestKind.SSOT, hasher.snapshot(ssot_dir, platform.paths.data_dir()))
         core.store.register_manifest(policy)
         core.store.register_manifest(acceptance)
+        core.store.register_manifest(ssot)
+        requirement = approved_requirement()
+        core.store.register_requirement(requirement)
         base_commit = git_source(base / 'source')
         execution.candidates.import_source(PROJECT, base / 'source')
         provider = next(iter(execution.gateway._providers.values())).describe()                    # noqa: SLF001
         contract = RunContract(
             project_id=PROJECT, profile='STANDARD',
-            requirements=(RequirementRef(REQUIREMENT[0], REQUIREMENT[1], sha(REQUIREMENT[2].encode('utf-8'))),),
-            intent_hash=INTENT_FIXTURE_SHA, ssot_hash=sha((REPO / 'docs' / 'ssot' / 'APPROVAL_REGISTER.md').read_bytes()),
+            requirements=(RequirementRef(requirement.id, requirement.version, requirement.content_hash),),
+            intent_hash=INTENT_FIXTURE_SHA, ssot_hash=ssot.hash,
             policy_manifest_hash=policy.hash, acceptance_manifest_hash=acceptance.hash, base_commit=base_commit,
             provider=ProviderRef(provider.provider_id, provider.version, capabilities_hash(provider)),
             config_revision=platform.config.load().revision, config_hash=platform.config.load().hash,

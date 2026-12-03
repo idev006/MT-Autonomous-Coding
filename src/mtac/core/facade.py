@@ -18,6 +18,7 @@ from mtac.communication.topics import validate
 from mtac.core.errors import Rejected, deny
 from mtac.core.governor import grant_approval
 from mtac.domain.common import Actor, ActorKind, DataClass, DomainError, canonical_hash
+from mtac.domain.contract import check_baseline
 from mtac.domain.lessons import Evidence, EvidenceKind
 from mtac.domain.manifest import ManifestKind
 from mtac.domain.memory import DeletionReason, MemoryRecord, Reader, Scope
@@ -182,7 +183,8 @@ class CoreFacade:
     # ---------------------------------------------------------------- handlers
     def _preflight(self, tx, project_id, contract_hash):
         """Blueprint §7 preflight: the frozen contract must be approved for this project, unexpired, and still bound
-        to the current configuration and the currently approved policy and acceptance manifests (SEC-07)."""
+        to the current configuration, to the currently approved policy, acceptance and SSOT manifests (SEC-07), and to
+        the current requirement baseline (TRACE-01: every frozen requirement unchanged and still approved)."""
         c = tx.contract(contract_hash)
         if c is None or c.project_id != project_id:
             raise Rejected('contract.not_approved', ErrorClass.POLICY_DENIED,
@@ -193,11 +195,15 @@ class CoreFacade:
             raise Rejected('contract.stale_config', ErrorClass.POLICY_DENIED,
                            'The configuration changed after the contract was frozen.')
         for kind, bound in ((ManifestKind.POLICY, c.policy_manifest_hash),
-                            (ManifestKind.ACCEPTANCE, c.acceptance_manifest_hash)):
+                            (ManifestKind.ACCEPTANCE, c.acceptance_manifest_hash),
+                            (ManifestKind.SSOT, c.ssot_hash)):
             active = tx.active_manifest(project_id, kind)
             if active is None or active.hash != bound:
                 raise Rejected('contract.stale_' + kind.value.lower(), ErrorClass.POLICY_DENIED,
                                'The approved %s changed after the contract was frozen.' % kind.value.lower())
+        if check_baseline(c, tx.requirements(project_id), self._clock()):
+            raise Rejected('contract.stale_baseline', ErrorClass.POLICY_DENIED,
+                           'A frozen requirement changed, disappeared or lost its approval; change control is needed.')
         return c
 
     def _run_start(self, tx, command):

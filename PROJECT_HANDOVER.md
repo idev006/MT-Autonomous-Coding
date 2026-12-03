@@ -399,3 +399,15 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   2. optional live model drafting;
   3. the synthetic design accepted for G05 (proposal: the P03 booking project).
 - **Next:** WP-P05-00.
+
+## Update 2026-12-03 - WP-P05-00 TRACE-01 carry-in done (G03 C-4 closed in code)
+- **Found:** the trusted store held no requirements, so `check_baseline` was never called by the core. The slice's `ssot_hash` was a single-file hash, and the preflight never checked it.
+- **Built:**
+  - schema v9 `requirement_version`: append-only, ordered revisions, approval only when APPROVED, hash re-checked on read; in both stores;
+  - the run-start preflight now refuses `contract.stale_ssot` (SSOT manifest missing or replaced) and `contract.stale_baseline` (a frozen requirement missing, changed or no longer approved);
+  - the P03 slice tool records its SSOT manifest and approved requirement.
+- **Results:** 35 new tests; FULL exit 0 (product 598/597/1, lab 102/84/18, specs 24/24); mutation 19/19 (run 1 17/19, 2 real gaps fixed).
+- **Evidence:** `docs/evidence/P05/WP00_EVIDENCE.md`.
+- **Not done:** requirement commands through the facade (WP-02/07); mid-run stop on change (P06); `intent_hash` is not yet compared (WP-01).
+- **Next:** WP-P05-01, the business analysis (BRD) domain.
+

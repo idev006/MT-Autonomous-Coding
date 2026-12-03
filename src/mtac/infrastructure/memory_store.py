@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from mtac.domain.common import check_id
 from mtac.domain.contract import RunContract
 from mtac.domain.manifest import Manifest
+from mtac.domain.requirement import Requirement
 from mtac.domain.run import RunRecord
 from mtac.ports.messages import ContractError, Event
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
@@ -19,6 +20,7 @@ class _State:
         self.projects = {}          # project_id -> revision
         self.contracts = {}         # contract_hash -> RunContract (approved frozen contracts)
         self.manifests = {}         # (project_id, ManifestKind) -> Manifest (active approved manifest)
+        self.requirements = {}      # (project_id, requirement_id) -> [Requirement], one per revision
         self.runs = {}              # (project_id, run_id) -> RunRecord
         self.receipts = {}          # ReceiptKey -> Receipt
         self.streams = {}           # stream_id -> [Event]
@@ -56,6 +58,20 @@ class _Work:
 
     def active_manifest(self, project_id, kind):
         return self._s.manifests.get((project_id, kind))
+
+    def requirements(self, project_id):
+        return tuple(v[-1] for (p, _), v in sorted(self._s.requirements.items()) if p == project_id)
+
+    def put_requirement(self, req):
+        self._write()
+        if not isinstance(req, Requirement):
+            raise ContractError('not_a_requirement', 'requirement')
+        if req.project_id not in self._s.projects:
+            raise ContractError('unknown_project', 'project_id')
+        versions = self._s.requirements.setdefault((req.project_id, req.id), [])
+        if versions and req.revision != versions[-1].revision + 1:
+            raise ContractError('requirement_write_rejected', 'requirement')
+        versions.append(req)
 
     def get_run(self, project_id, run_id):
         return self._s.runs.get((project_id, run_id))
@@ -161,6 +177,12 @@ class MemoryStore:
     def project_ids(self):
         with self.read() as r:
             return tuple(sorted(r._s.projects))
+
+    def register_requirement(self, requirement):
+        """Record a requirement version (trusted path; the domain transition that produced it is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.put_requirement(requirement)
+        return requirement.content_hash
 
     def register_manifest(self, manifest):
         """Make an owner-approved manifest the active one of its kind (replacing makes older contracts stale)."""

@@ -1,0 +1,29 @@
+WP-P05-00 mutation check (scratch copy of the working tree; tests: tests.unit.test_baseline_preflight, tests.unit.test_contract_integrity)
+== Run 1: 19 mutants
+BASELINE exit 0 (OK)
+KILLED   facade.py '(ManifestKind.SSOT, c.ssot_hash)):'
+KILLED   facade.py 'if check_baseline(c, tx.requirements(project_id), self._clock()):'
+SURVIVED contract.py 'current = {r.id: r for r in current_requirements if r.project_id == co'
+KILLED   contract.py 'elif req.version != ref.version or req.content_hash != ref.content_has'
+SURVIVED contract.py 'elif req.version != ref.version or req.content_hash != ref.content_has'
+KILLED   contract.py 'elif not implementation_eligible(req, now):'
+KILLED   contract.py 'if req is None:'
+KILLED   sqlite_store.py "'SELECT %s FROM requirement_version v WHERE project_id=? AND revision="
+KILLED   sqlite_store.py 'if req.content_hash != row[10]:'
+KILLED   sqlite_store.py 'if last is not None and req.revision != last[0] + 1:'
+KILLED   sqlite_store.py 'WHEN NEW.revision <= COALESCE((SELECT max(v.revision) FROM requirement'
+KILLED   sqlite_store.py "CHECK((state='APPROVED')=(approval_json IS NOT NULL)),"
+KILLED   sqlite_store.py 'CREATE TRIGGER requirement_version_write_once_u BEFORE UPDATE ON requi'
+KILLED   sqlite_store.py 'CREATE TRIGGER requirement_version_write_once_d BEFORE DELETE ON requi'
+KILLED   sqlite_store.py "'expires_at': None if a.expires_at is None else _ts(a.expires_at)})"
+KILLED   sqlite_store.py 'if not self.project_exists(req.project_id):'
+KILLED   memory_store.py 'if versions and req.revision != versions[-1].revision + 1:'
+KILLED   memory_store.py 'return tuple(v[-1] for (p, _), v in sorted(self._s.requirements.items('
+KILLED   memory_store.py 'return tuple(v[-1] for (p, _), v in sorted(self._s.requirements.items('
+17/19 killed
+
+== Run 2: the 2 run-1 survivors, after adding CheckBaselineTests (2 tests)
+BASELINE exit 0 (OK)
+KILLED   contract.py 'current = {r.id: r for r in current_requirements if r.project_id == co'
+KILLED   contract.py 'elif req.version != ref.version or req.content_hash != ref.content_has'
+2/2 killed
