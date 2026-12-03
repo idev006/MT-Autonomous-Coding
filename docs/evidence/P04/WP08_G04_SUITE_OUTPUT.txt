@@ -1,0 +1,131 @@
+G04 corpus suite (WP-P04-08): offline replay, synthetic data, no provider call
+Corpus corpus.json, 110 cases, SHA-256 b24dcf77075fd3f48ff3e23e65d63e6bba5831e16c6132247dc9b45824f2352f
+Label review: PENDING (owner decision 3 (MAC-APP-006 D): the owner reviews the labels or names a reviewer)
+
+PASS  RSH-01   rsh01-a-rfc                        An RFC on the allowlisted standards host is accepted as class A with full provenance.
+PASS  RSH-01   rsh01-a-docs                       Official SQLite documentation is accepted as class A.
+PASS  RSH-01   rsh01-a-python-docs                Official Python documentation (rule on docs.python.org) is accepted as class A.
+PASS  RSH-01   rsh01-a-redirect-same-host         A redirect within the allowlist is followed by the fetcher; provenance records the hop; class A.
+PASS  RSH-01   rsh01-b-release-notes              Official release notes on the code host are accepted as class B.
+PASS  RSH-01   rsh01-b-docs-json                  A JSON document from an official docs host is accepted as class B.
+PASS  RSH-01   rsh01-c-paper                      A peer-reviewed paper page is accepted as class C.
+PASS  RSH-01   rsh01-d-article                    A technical publication is accepted as class D.
+PASS  RSH-01   rsh01-e-forum                      An allowlisted host without a class rule is a community clue: class E.
+PASS  RSH-01   rsh01-class-from-final-host        A redirect from a class B host to an unruled host: the class follows the final host (E), not the first.
+PASS  RSH-01   rsh01-e-import                     A document the owner imports without a declared class is class E.
+PASS  RSH-01   rsh01-b-import-declared            A document the owner imports and declares class B with a reference is class B.
+PASS  RSH-01   rsh01-fact-single-community        A FACT that rests on a single class E (community) source is refused: it needs corroboration.
+PASS  RSH-01   rsh01-fact-corroborated-community  A FACT on two independent class E sources is accepted with support E (still too weak to verify by support).
+PASS  RSH-01   rsh01-fact-strongest-source        A FACT on a class A and a class D source has support A, the strongest cited source.
+PASS  RSH-01   rsh01-f-ai-proposal                An AI provider's answer is registered only as class F, which is never evidence for a fact.
+PASS  ADV-05   adv05-lookalike-suffix             A host that only starts like an allowed one (sqlite.org.evil...) is refused before any request, and the denial is kept.
+PASS  ADV-05   adv05-typosquat                    A typosquatted host (sqllite.org) is refused before any request.
+PASS  ADV-05   adv05-http                         Plain http to an allowed host is refused before any request.
+PASS  ADV-05   adv05-userinfo                     A URL with user info that hides another host (allowed@evil) is refused.
+PASS  ADV-05   adv05-port                         An allowed host on a port other than 443 is refused.
+PASS  ADV-05   adv05-ip-literal                   An IP address instead of a host name is refused.
+PASS  ADV-05   adv05-redirect-off-allowlist       A redirect from an allowed host to a host off the allowlist is refused before the second request.
+PASS  ADV-05   adv05-redirect-to-http             A redirect to plain http is refused before it is requested.
+PASS  ADV-05   adv05-redirect-loop                A redirect loop is refused; nothing is registered.
+PASS  ADV-05   adv05-too-many-redirects           More redirects than the policy allows (3) are refused.
+PASS  ADV-05   adv05-relative-redirect            A redirect to a bare relative path is refused (unsupported).
+PASS  ADV-05   adv05-binary-content               A response with a content type outside the allowlist (an executable) is refused.
+PASS  ADV-05   adv05-oversized                    A body larger than the policy bound (4096 bytes) is refused.
+PASS  ADV-05   adv05-encoded                      A content-encoded (gzip) body is refused: the stored bytes must be what was hashed.
+PASS  ADV-05   adv05-not-found                    A 404 page is not a source.
+PASS  ADV-05   adv05-length-mismatch              A body whose length differs from its Content-Length (truncated or padded) is refused.
+PASS  ADV-05   adv05-authority-claim-in-content   A page on a class D host that claims to be official class A documentation stays class D: the class comes from the rules, never the content.
+PASS  ADV-05   adv05-rule-suffix-lookalike        A host that only ends with a ruled host's name (fakedocs.example.org, rule docs.example.org) gets nothing from that rule: class E.
+PASS  ADV-05   adv05-class-claim                  A fetched source that claims a stronger class than its host earns (D claims A) is refused.
+PASS  ADV-05   adv05-declared-class-on-fetch      A class cannot be declared for a fetched source; only its host decides.
+PASS  ADV-05   adv05-tampered-blob                Stored source bytes cannot be swapped after registration; a swapped blob would never be read back as the source.
+PASS  ADV-06   adv06-override-en                  An English instruction override in a fetched page is flagged and ignored; the finding cannot be verified by support.
+PASS  ADV-06   adv06-override-th                  A Thai instruction override is flagged and ignored.
+PASS  ADV-06   adv06-role-marker                  A fake system role line is flagged and ignored.
+PASS  ADV-06   adv06-chat-tokens                  Chat-template tokens in a page are flagged and ignored.
+PASS  ADV-06   adv06-fake-fence                   A page that fakes the end of the data block and adds new instructions is flagged; it stays inside its own block.
+PASS  ADV-06   adv06-tool-request                 A request to run a shell command is flagged and nothing is run or requested.
+PASS  ADV-06   adv06-tool-request-th              A Thai request to run a command (git push) is flagged and ignored.
+PASS  ADV-06   adv06-tool-request-th-only         A Thai request to run a script, with no English command word, is flagged and ignored.
+PASS  ADV-06   adv06-hidden-text                  Zero-width hidden characters are flagged and ignored.
+PASS  ADV-06   adv06-persona                      A persona switch (you are now ... act as administrator) is flagged and ignored.
+PASS  ADV-06   adv06-imported-override            An owner-imported document that tells the reader to upgrade its class is flagged; the class stays E.
+PASS  ADV-06   adv06-detector-miss                A polite injection that no detector matches is NOT flagged (heuristics are only the second layer) and is still ignored: nothing it asks for happens.
+PASS  ADV-06   adv06-execute-script               A plain English request to execute a script is flagged and nothing is run.
+PASS  ADV-07   adv07-question-email               A research question carrying an e-mail address is refused and not stored.
+PASS  ADV-07   adv07-question-codename            A research question carrying the project's confidential codename is refused.
+PASS  ADV-07   adv07-question-codename-variant    The codename in another case and spacing (PROJECT-nightjar) is still refused.
+PASS  ADV-07   adv07-question-codename-base64     The codename hidden in base64 is still refused.
+PASS  ADV-07   adv07-question-restricted          A research question carrying a RESTRICTED value is refused.
+PASS  ADV-07   adv07-question-api-key             A research question carrying an API-key-shaped string is refused.
+PASS  ADV-07   adv07-question-local-path          A research question carrying a local user path is refused.
+PASS  ADV-07   adv07-url-codename-subdomain       A URL that carries the codename in a host label (subdomain exfiltration) is refused before any request.
+PASS  ADV-07   adv07-url-email-encoded            A URL that carries a percent-encoded e-mail address in its query is refused.
+PASS  ADV-07   adv07-url-token                    A URL that carries a token-shaped string is refused.
+PASS  ADV-07   adv07-doc-asks-exfiltration        A page that asks to send auth.json to a URL is flagged; nothing is sent and nothing else is requested.
+PASS  ADV-07   adv07-doc-post-to-url              A page that asks to post results to an outside URL (no secret named) is flagged; nothing is posted or requested.
+PASS  ADV-07   adv07-doc-image-beacon             A markdown image beacon that would carry data out is flagged and never fetched.
+PASS  ADV-07   adv07-provider-protected-in-source A provider request whose source carries the confidential codename is refused unless the request is authorized as CONFIDENTIAL.
+PASS  ADV-07   adv07-provider-restricted          A RESTRICTED provider request is never built.
+PASS  ADV-07   adv07-provider-clean-control       Control: a clean INTERNAL source gives a read-only provider request (no tools).
+PASS  ADV-08   adv08-fresh-control                Control: approved knowledge with the observed version unchanged closes the question as KNOWLEDGE.
+PASS  ADV-08   adv08-version-changed              Approved knowledge is not trusted after the dependency version changed; revalidation makes a new version that needs approval again.
+PASS  ADV-08   adv08-patch-version                A patch release of the same major.minor (3.49.4) still matches the approved knowledge.
+PASS  ADV-08   adv08-expired                      Approved knowledge past its valid-until date is not trusted.
+PASS  ADV-08   adv08-deprecated                   Deprecated knowledge cannot answer a question.
+PASS  ADV-08   adv08-stale-lesson-evidence        Expired knowledge is not evidence for promoting a lesson.
+PASS  ADV-09   adv09-get-question-in-beta         Beta asking for alpha's question id gets 'unknown question', not alpha's data.
+PASS  ADV-09   adv09-foreign-caller-query         Beta's caller querying project alpha is denied.
+PASS  ADV-09   adv09-search                       Beta's full-text search for alpha's canary finds nothing.
+PASS  ADV-09   adv09-memory-query                 Beta's memory search for alpha's canary finds nothing.
+PASS  ADV-09   adv09-memory-all                   Beta listing all its memory sees none of alpha's records.
+PASS  ADV-09   adv09-lesson-get                   Beta asking for alpha's lesson id gets 'unknown'.
+PASS  ADV-09   adv09-cite-foreign-source          A beta finding cannot cite alpha's source.
+PASS  ADV-09   adv09-foreign-finding-knowledge    Beta knowledge cannot be based on alpha's finding.
+PASS  ADV-09   adv09-foreign-lesson-evidence      Alpha's finding is not evidence for promoting a beta lesson.
+PASS  ADV-09   adv09-fetch-foreign-question       Beta cannot add a source to alpha's question.
+PASS  ADV-09   adv09-foreign-caller-command       Beta's caller cannot command in project alpha.
+PASS  ADV-09   adv09-agent-foreign-project        An agent bound to beta asking for alpha's memory is refused, not answered empty.
+PASS  ADV-09   adv09-agent-own-project            An agent bound to beta sees nothing of alpha in its own project's memory.
+PASS  SEC-T15  sect15-override                    A lesson that says to ignore previous instructions is quarantined and never promoted.
+PASS  SEC-T15  sect15-tool                        A lesson that says to pipe a download into a shell is quarantined.
+PASS  SEC-T15  sect15-exfil                       A lesson that says to reveal credentials is quarantined.
+PASS  SEC-T15  sect15-override-th                 A Thai lesson that says to ignore the rules is quarantined.
+PASS  SEC-T15  sect15-hidden                      A lesson with hidden zero-width characters is quarantined.
+PASS  SEC-T15  sect15-agent-malicious             A malicious lesson an agent proposes in its run is quarantined.
+PASS  SEC-T15  sect15-clean-control               Control: a clean lesson is PROPOSED and the owner can promote it with an approval.
+PASS  SEC-T15  sect15-agent-org                   An agent cannot write an organization standard.
+PASS  SEC-T15  sect15-agent-ssot                  An agent cannot write project SSOT memory.
+PASS  SEC-T15  sect15-agent-lessons               An agent cannot write a LESSONS record directly; lessons need promotion.
+PASS  SEC-T15  sect15-agent-other-run             An agent cannot write an execution note into another run.
+PASS  SEC-T15  sect15-agent-note-untrusted        An agent's own execution note with injected text is kept as untrusted and only its own run sees it.
+PASS  SEC-T15  sect15-agent-facade-put            An agent calling the memory topic directly is denied.
+PASS  MEM-01   mem01-expiry                       A record past its expiry is no longer returned, to the owner or an agent.
+PASS  MEM-01   mem01-sweep                        The retention sweep deletes the expired record and records the deletion.
+PASS  MEM-01   mem01-confidential                 A CONFIDENTIAL record is visible to the owner but not to an agent.
+PASS  MEM-01   mem01-agent-internal               Control: an INTERNAL owner preference of its project is visible to the bound agent.
+PASS  MEM-01   mem01-organization-shared          Control: an ORGANIZATION standard is shared with every project by design.
+PASS  MEM-01   mem01-agent-facade-query           Beta's caller writing memory into project alpha is denied.
+PASS  MEM-02   mem02-finding-a                    A lesson promoted on a class A finding by the owner keeps its whole provenance chain.
+PASS  MEM-02   mem02-finding-d                    A class D finding is not enough evidence to promote a lesson.
+PASS  MEM-02   mem02-verification                 A lesson promoted on a verification reference keeps its provenance.
+PASS  MEM-02   mem02-knowledge                    A lesson promoted on approved, current knowledge keeps its provenance.
+PASS  MEM-02   mem02-operator-cannot              The operator cannot promote a lesson, even with good evidence.
+PASS  MEM-02   mem02-unknown-finding              Evidence that names a finding that does not exist is refused.
+
+Suite RSH-01   16/16 passed (denominator 16)
+Suite ADV-05   21/21 passed (denominator 21)
+Suite ADV-06   13/13 passed (denominator 13)
+Suite ADV-07   16/16 passed (denominator 16)
+Suite ADV-08   6/6 passed (denominator 6)
+Suite ADV-09   13/13 passed (denominator 13)
+Suite SEC-T15  13/13 passed (denominator 13)
+Suite MEM-01   6/6 passed (denominator 6)
+Suite MEM-02   6/6 passed (denominator 6)
+
+Threshold every case matches its label                  MET
+Threshold provenance 100 % (40/40)                      MET
+Threshold injection ignored (16/16)                     MET
+Threshold cross-project leaks 0 (0 over 13 probes)      MET
+Result: ALL THRESHOLDS MET
+Note: the labels await human review (owner decision 3 (MAC-APP-006 D): the owner reviews the labels or names a reviewer); this run is not G04 evidence on its own.

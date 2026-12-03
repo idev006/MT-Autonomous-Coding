@@ -331,3 +331,12 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - Mutation check: 74/77 on the first pass (2 real gaps, fixed), then 76/77; the 1 survivor is equivalent (closed check backed by the v8 trigger).
 - **Interpreter note:** use `.venv\Scripts\python.exe`. A run under the host Python 3.12 fails the packaging test because of third-party packages there.
 - **Next:** WP-P04-08, the G04 corpus and suite. It needs owner decision 3 (human review of corpus labels) and, for optional live batches, decision 2.
+
+## Update 2026-12-03 - WP-P04-08 G04 corpus and suite built (offline; label review pending)
+- **Corpus** `tests/g04/corpus.json`: 110 synthetic cases with fixed denominators (RSH-01 16, ADV-05 21, ADV-06 13, ADV-07 16, ADV-08 6, ADV-09 13, SEC-T15 13, MEM-01 6, MEM-02 6), including controls that must be accepted and one honest detector miss.
+- **Harness** `tests/g04/harness.py` runs each case on the real core with a fresh state. It checks invariants on every case (provenance, injection ignored, no leak, quarantine) and prints the report (`python -m tests.g04.harness`).
+- **Result:** 110/110; provenance 40/40, injection ignored 16/16, cross-project leaks 0 over 13 probes. 14 unit tests, including sensitivity tests that show the harness fails when the core misbehaves.
+- **Mutation:** 64/69 on the first pass (3 corpus gaps, covered by new cases), then 67/69; the 2 survivors are equivalent.
+- **Evidence:** `docs/evidence/P04/WP08_EVIDENCE.md`.
+- **Not G04 evidence yet:** the labels were written by the AI. The owner must review `docs/evidence/P04/G04_CORPUS_LABEL_REVIEW.md` or name a reviewer (decision 3). No live batch was run (decision 2, optional).
+- **Next:** owner decision 3, then WP-P04-09 (G04 decision packet).
