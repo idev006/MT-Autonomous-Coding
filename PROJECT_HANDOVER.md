@@ -446,3 +446,15 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Evidence:** `docs/evidence/P05/WP03_EVIDENCE.md`.
 - **Open:** owner decision 2 (live drafting) was not needed; the engine in tests is a deterministic stand-in.
 - **Next:** WP-P05-04, the plan: WBS, task DAG and backlog.
+
+## Update 2026-12-03 - WP-P05-04 plan: WBS, task DAG and backlog done
+- **Built:**
+  - `domain/plan.py`: plans bound to the active HG-02 freeze and one HG-03 design; work packages (WBS) and tasks with requirements, design elements, dependencies, ready criteria and an estimate as a bound in minutes;
+  - DAG cycle search and a deterministic order; blockers for bindings, scope (exclusions, outside the baseline, unknown or non-serving elements), structure and coverage both ways;
+  - owner-only approval bound to version and hash; revise makes a new DRAFT; `eligible_tasks` computes the backlog with a reason for each blocked task;
+  - `core/planning.py`: the `planning.propose` engine request from the approved design and baselined needs only; `admit` refuses authority claims, scope faults, unknown dependencies and cycles;
+  - schema v13 `plan_version`, append-only, in both stores.
+- **Results:** 28 tests; FULL exit 0 (product 739/738/1, lab 102/84/18, specs 24/24); mutation 84/89, then 5/5 after 4 real gaps were fixed and 1 unreachable condition was removed.
+- **Evidence:** `docs/evidence/P05/WP04_EVIDENCE.md`.
+- **Open:** owner decision 2 (live drafting) was not needed; the engine in tests is a deterministic stand-in. Executing the DAG is P06.
+- **Next:** WP-P05-05, the acceptance design.

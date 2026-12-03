@@ -110,6 +110,8 @@ class UnitOfWork(Protocol):
     def put_adr(self, adr) -> None: ...                    # append a version; revision must follow the last one
     def designs(self, project_id) -> tuple: ...            # the current version of each design (HG-03)
     def put_design(self, design) -> None: ...              # append a version; revision must follow the last one
+    def plans(self, project_id) -> tuple: ...              # the current version of each plan (PLAN-01, WP-P05-04)
+    def put_plan(self, plan) -> None: ...                  # append a version; revision must follow the last one
     def baselines(self, project_id) -> tuple: ...          # ordered HG-02 freezes and HG-08 reopens
     def active_baseline(self, project_id): ...             # the last entry if it is a freeze, else None
     def append_baseline(self, entry) -> None: ...          # seq must be the next one; a freeze names stored records
