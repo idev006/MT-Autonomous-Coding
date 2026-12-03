@@ -1,0 +1,113 @@
+WP-P05-05 mutation check (scratch copy of the working tree; tests: tests.unit.test_acceptance)
+--- Run 1 (103 mutants) ---
+BASELINE exit 0 (OK)
+KILLED   acceptance.py 'check_rel_path(self.path)'
+KILLED   acceptance.py "check_ref(self.test_id, 'oracle.test_id')"
+KILLED   acceptance.py 'if not isinstance(self.sha256, str) or not HEX64.match(self.sha256):'
+KILLED   acceptance.py "check_id(self.id, 'criterion.id')"
+KILLED   acceptance.py "check_id(self.requirement_id, 'criterion.requirement_id')"
+KILLED   acceptance.py "check_text(self.given, 'criterion.given', 4000)"
+KILLED   acceptance.py "check_text(self.when, 'criterion.when', 4000)"
+KILLED   acceptance.py "check_text(self.then, 'criterion.then', 4000)"
+KILLED   acceptance.py 'if not isinstance(self.oracles, tuple) or not self.oracles or \\'
+KILLED   acceptance.py 'if not isinstance(self.oracles, tuple) or not self.oracles or \\'
+KILLED   acceptance.py 'not all(isinstance(o, OracleRef) for o in self.oracles):'
+KILLED   acceptance.py 'if len(set(keys)) != len(keys):'
+KILLED   acceptance.py "object.__setattr__(self, 'oracles', tuple(sorted(self.oracles, key=lam"
+KILLED   acceptance.py "object.__setattr__(self, 'task_ids', pl._ids(self.task_ids, 'criterion"
+KILLED   acceptance.py "check_id(self.project_id, 'acceptance.project_id')"
+KILLED   acceptance.py "check_id(self.id, 'acceptance.id')"
+KILLED   acceptance.py 'if not isinstance(self.baseline, BaselineRef):'
+KILLED   acceptance.py 'if not isinstance(self.plan, DocRef):'
+KILLED   acceptance.py 'if not isinstance(self.manifest_hash, str) or not HEX64.match(self.man'
+KILLED   acceptance.py "pl._section(self, 'criteria', Criterion, 'acceptance.criteria')"
+KILLED   acceptance.py 'if type(self.version) is not int or self.version < 1 or type(self.revi'
+KILLED   acceptance.py 'if type(self.version) is not int or self.version < 1 or type(self.revi'
+KILLED   acceptance.py 'if type(self.version) is not int or self.version < 1 or type(self.revi'
+KILLED   acceptance.py 'if type(self.version) is not int or self.version < 1 or type(self.revi'
+KILLED   acceptance.py 'if not isinstance(self.state, AcceptanceState):'
+KILLED   acceptance.py 'if (self.state is AcceptanceState.APPROVED) != (self.approval is not N'
+KILLED   acceptance.py "'manifest_hash': self.manifest_hash,"
+KILLED   acceptance.py '[[o.path, o.test_id, o.sha256] for o in c.oracles]'
+KILLED   acceptance.py "'plan': [self.plan.id, self.plan.version, self.plan.content_hash],"
+KILLED   acceptance.py "'criteria': [[c.id, c.requirement_id, list(c.task_ids), c.given, c.whe"
+KILLED   acceptance.py 'if baseline is None:'
+KILLED   acceptance.py 'if baseline.project_id != acc.project_id or plan.project_id != acc.pro'
+KILLED   acceptance.py 'if baseline.project_id != acc.project_id or plan.project_id != acc.pro'
+KILLED   acceptance.py 'if (baseline.seq, baseline.content_hash) != (acc.baseline.seq, acc.bas'
+KILLED   acceptance.py 'if (baseline.seq, baseline.content_hash) != (acc.baseline.seq, acc.bas'
+KILLED   acceptance.py 'if (plan.id, plan.version, plan.content_hash) != (acc.plan.id, acc.pla'
+KILLED   acceptance.py 'if (plan.id, plan.version, plan.content_hash) != (acc.plan.id, acc.pla'
+KILLED   acceptance.py 'return isinstance(manifest, Manifest) and manifest.kind is ManifestKin'
+KILLED   acceptance.py 'manifest.project_id == project_id'
+KILLED   acceptance.py 'if manifest.hash != acc.manifest_hash:'
+KILLED   acceptance.py 'if not pl.approved(plan, design, adrs, baseline, prd):'
+KILLED   acceptance.py 'if c.requirement_id in excluded:'
+KILLED   acceptance.py 'elif c.requirement_id not in frozen:'
+KILLED   acceptance.py 'excluded = prd.excluded_requirements if prd is not None else frozenset'
+KILLED   acceptance.py 'if t not in tasks:'
+KILLED   acceptance.py 'elif c.requirement_id not in tasks[t].requirement_ids:'
+KILLED   acceptance.py 'if o.path not in files:'
+KILLED   acceptance.py 'elif files[o.path] != o.sha256:'
+KILLED   acceptance.py 'for r in sorted(frozen - covered_r):'
+KILLED   acceptance.py 'for t in sorted(set(tasks) - covered_t):'
+KILLED   acceptance.py "require_owner(actor, 'acceptance')"
+KILLED   acceptance.py 'elif actor.kind is ActorKind.SYSTEM:'
+KILLED   acceptance.py 'if not isinstance(actor, Actor):'
+KILLED   acceptance.py 'check_revision(acc.revision, expected_revision)'
+KILLED   acceptance.py "if set(changes) - {'baseline', 'plan', 'manifest_hash', 'criteria'}:"
+KILLED   acceptance.py "if set(changes) - {'baseline', 'plan', 'manifest_hash', 'criteria'}:"
+KILLED   acceptance.py 'if new.content_hash == acc.content_hash:'
+KILLED   acceptance.py 'state=AcceptanceState.DRAFT, approval=None)'
+KILLED   acceptance.py 'check_revision(acc.revision, expected_revision)'
+KILLED   acceptance.py "check_ref(ref, 'approval_ref')"
+KILLED   acceptance.py 'if acc.state is not AcceptanceState.DRAFT:'
+KILLED   acceptance.py 'if found:'
+KILLED   acceptance.py 'return (acc.state is AcceptanceState.APPROVED and a is not None and a.'
+KILLED   acceptance.py 'and a.content_hash == acc.content_hash and not blockers('
+KILLED   acceptance.py 'and a.content_hash == acc.content_hash and not blockers(acc, plan, des'
+SURVIVED acceptance.py 'out.setdefault(t, set()).update(c.oracles)'
+KILLED   acceptance.py 'return {t: tuple(sorted(v, key=lambda o: (o.path, o.test_id))) for t, '
+KILLED   acceptance.py 'if approved(acc, plan, design, adrs, baseline, prd, manifest):'
+KILLED   acceptance.py "return {t: tuple(sorted(set(why) | {'acceptance_not_approved'})) for t"
+KILLED   acceptance.py 'if baseline is None:'
+KILLED   acceptance.py 'if plan is None or plan.project_id != baseline.project_id or plan.stat'
+KILLED   acceptance.py 'if plan is None or plan.project_id != baseline.project_id or plan.stat'
+KILLED   acceptance.py '(plan.baseline.seq, plan.baseline.content_hash) != (baseline.seq, base'
+KILLED   acceptance.py '(plan.baseline.seq, plan.baseline.content_hash) != (baseline.seq, base'
+KILLED   acceptance.py 'if not isinstance(manifest, Manifest) or manifest.kind is not Manifest'
+KILLED   acceptance.py 'manifest.project_id != baseline.project_id:'
+KILLED   acceptance.py "raise DomainError('requirement_missing', ref.requirement_id)"
+KILLED   acceptance.py "'requirements': needs, 'test_files': [p for p, _ in manifest.entries]}"
+KILLED   acceptance.py 'if path not in files:'
+KILLED   acceptance.py "if p.get('kind') != 'acceptance':"
+KILLED   acceptance.py 'if set(p) & AUTHORITY_FIELDS:'
+KILLED   acceptance.py "AUTHORITY_FIELDS = frozenset({'status', 'approval', 'version', 'revisi"
+KILLED   acceptance.py 'if set(p) - ACCEPTANCE_FIELDS:'
+KILLED   acceptance.py "if p.get('project_id', project_id) != project_id:"
+KILLED   acceptance.py 'except _UnknownFile:'
+KILLED   acceptance.py 'if reqs & prd.excluded_requirements:'
+KILLED   acceptance.py 'if reqs - frozen:'
+KILLED   acceptance.py 'if any(t not in tasks for c in acc.criteria for t in c.task_ids):'
+KILLED   acceptance.py 'if not isinstance(result, EngineResult):'
+KILLED   acceptance.py '_check_inputs(plan, baseline, manifest)'
+KILLED   acceptance.py 'if baseline.project_id != project_id:'
+KILLED   acceptance.py 'if prd is None or (prd.id, prd.version, prd.content_hash) != (baseline'
+KILLED   acceptance.py 'if result.outcome is not EngineOutcome.SUCCEEDED:'
+SURVIVED acceptance.py "project_id, p['id'], BaselineRef(baseline.seq, baseline.content_hash),"
+SURVIVED acceptance.py 'DocRef(plan.id, plan.version, plan.content_hash), manifest.hash,'
+KILLED   sqlite_store.py 'if rec.content_hash != digest or rec.project_id != project_id:'
+KILLED   sqlite_store.py 'if rec.content_hash != digest or rec.project_id != project_id:'
+KILLED   sqlite_store.py 'if last is not None and rec.revision != last[0] + 1:'
+KILLED   sqlite_store.py 'WHEN NEW.revision <= COALESCE((SELECT max(v.revision) FROM acceptance_'
+KILLED   sqlite_store.py 'CREATE TRIGGER acceptance_version_write_once_d BEFORE DELETE ON accept'
+KILLED   sqlite_store.py "'SELECT body_json,content_hash FROM acceptance_version v WHERE project"
+KILLED   memory_store.py 'if versions and rec.revision != versions[-1].revision + 1:'
+KILLED   memory_store.py 'return tuple(v[-1] for (p, _), v in sorted(self._s.acceptance.items())'
+100/103 killed
+--- After run 1: tests added for task_oracles merging the oracles of two criteria that share a task (no shared oracle), and for admission against a baseline at seq 3 and a plan at version 2. Run 2 on the same copy with the updated tests ---
+BASELINE exit 0 (OK)
+KILLED   acceptance.py 'out.setdefault(t, set()).update(c.oracles)'
+KILLED   acceptance.py "project_id, p['id'], BaselineRef(baseline.seq, baseline.content_hash),"
+KILLED   acceptance.py 'DocRef(plan.id, plan.version, plan.content_hash), manifest.hash,'
+3/3 killed

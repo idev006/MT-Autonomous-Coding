@@ -28,13 +28,14 @@ from mtac.domain.contract import RunContract, contract_from_canonical
 from mtac.domain.intent import IntentModel, model_canonical, model_from_canonical
 from mtac.domain.manifest import Manifest
 from mtac.domain.plan import Plan, plan_canonical, plan_from_canonical
+from mtac.domain.acceptance import AcceptanceDesign, acceptance_canonical, acceptance_from_canonical
 from mtac.domain.product import ProductDefinition, prd_canonical, prd_from_canonical
 from mtac.domain.requirement import Approval, Requirement, RequirementState
 from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey, check_baseline_refs
 
-SCHEMA_VERSION = 13
+SCHEMA_VERSION = 14
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -551,9 +552,30 @@ CREATE TRIGGER plan_version_write_once_u BEFORE UPDATE ON plan_version
 CREATE TRIGGER plan_version_write_once_d BEFORE DELETE ON plan_version
   BEGIN SELECT RAISE(ABORT,'append_only'); END;
 """.format(hex_content=_HEX.format('content_hash'))
+# v14 (WP-P05-05, INT-07 PLAN-01, MAC-APP-006 D): acceptance design versions, one row per revision, append-only; the
+# latest revision is the current state. An approval exists only on an APPROVED row. Bodies are canonical records,
+# rebuilt and hash-checked on read.
+SCHEMA_V14 = """
+CREATE TABLE acceptance_version (
+  project_id TEXT NOT NULL REFERENCES project(id), id TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision>=0),
+  version INTEGER NOT NULL CHECK(version>=1), state TEXT NOT NULL CHECK(state IN ('DRAFT','APPROVED')),
+  content_hash TEXT NOT NULL {hex_content}, body_json TEXT NOT NULL CHECK(json_valid(body_json)),
+  CHECK((state='APPROVED')=(json_extract(body_json,'$.approval') IS NOT NULL)),
+  PRIMARY KEY(project_id,id,revision)
+) STRICT;
+CREATE TRIGGER acceptance_version_in_order BEFORE INSERT ON acceptance_version
+  WHEN NEW.revision <= COALESCE((SELECT max(v.revision) FROM acceptance_version v
+                                 WHERE v.project_id=NEW.project_id AND v.id=NEW.id), -1)
+  BEGIN SELECT RAISE(ABORT,'acceptance_out_of_order'); END;
+CREATE TRIGGER acceptance_version_write_once_u BEFORE UPDATE ON acceptance_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER acceptance_version_write_once_d BEFORE DELETE ON acceptance_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+""".format(hex_content=_HEX.format('content_hash'))
 MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5,
               6: SCHEMA_V6, 7: SCHEMA_V7, 8: SCHEMA_V8, 9: SCHEMA_V9, 10: SCHEMA_V10,
-              11: SCHEMA_V11, 12: SCHEMA_V12, 13: SCHEMA_V13}   # version -> statements; one tx each
+              11: SCHEMA_V11, 12: SCHEMA_V12, 13: SCHEMA_V13,
+              14: SCHEMA_V14}   # version -> statements; one tx each
 
 
 def _approval_json(a):
@@ -846,6 +868,36 @@ class _Work:
                              _plain_json(plan_canonical(rec))))
         except sqlite3.IntegrityError:
             raise ContractError('plan_write_rejected', 'plan') from None
+
+    def acceptance_designs(self, project_id):
+        rows = self._c.execute(
+            'SELECT body_json,content_hash FROM acceptance_version v WHERE project_id=? AND revision=(SELECT max(w.revision) '
+            'FROM acceptance_version w WHERE w.project_id=v.project_id AND w.id=v.id) ORDER BY id', (project_id,)).fetchall()
+        out = []
+        for body, digest in rows:
+            rec = acceptance_from_canonical(json.loads(body))
+            if rec.content_hash != digest or rec.project_id != project_id:
+                raise ContractError('acceptance_hash_mismatch', 'acceptance')          # stored body was altered
+            out.append(rec)
+        return tuple(out)
+
+    def put_acceptance(self, rec):
+        self._write()
+        if not isinstance(rec, AcceptanceDesign):
+            raise ContractError('not_an_acceptance_design', 'acceptance')
+        if not self.project_exists(rec.project_id):
+            raise ContractError('unknown_project', 'project_id')
+        last = self._one('SELECT revision FROM acceptance_version WHERE project_id=? AND id=? ORDER BY revision DESC LIMIT 1',
+                         (rec.project_id, rec.id))
+        if last is not None and rec.revision != last[0] + 1:
+            raise ContractError('acceptance_write_rejected', 'acceptance')
+        try:
+            self._c.execute('INSERT INTO acceptance_version(project_id,id,revision,version,state,content_hash,body_json) '
+                            'VALUES (?,?,?,?,?,?,?)',
+                            (rec.project_id, rec.id, rec.revision, rec.version, rec.state.value, rec.content_hash,
+                             _plain_json(acceptance_canonical(rec))))
+        except sqlite3.IntegrityError:
+            raise ContractError('acceptance_write_rejected', 'acceptance') from None
 
     def baselines(self, project_id):
         out = []
@@ -1154,6 +1206,12 @@ class SQLiteStore:
         with self.transaction() as tx:
             tx.put_plan(plan)
         return plan.content_hash
+
+    def register_acceptance(self, acceptance):
+        """Record an acceptance design version (trusted path; the domain step that produced it is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.put_acceptance(acceptance)
+        return acceptance.content_hash
 
     def register_baseline(self, entry):
         """Append an HG-02 freeze or HG-08 reopen (trusted path; the owner's decision is the caller's duty)."""

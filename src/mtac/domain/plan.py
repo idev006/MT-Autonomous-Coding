@@ -370,7 +370,7 @@ def approved(plan, design, adrs, baseline, prd):
 def eligible_tasks(plan, design, adrs, baseline, prd, requirements, now, done=frozenset()):
     """§7 BACKLOG -> READY eligibility, computed (not stored): the plan is approved, the task's requirements are
     implementation-eligible now, and every dependency is in `done` (accepted tasks; none exist before P06).
-    Returns {task id: () if eligible else sorted reasons}. The acceptance oracle check joins with WP-P05-05."""
+    Returns {task id: () if eligible else sorted reasons}. The acceptance oracle joins in `acceptance.ready_tasks`."""
     if not approved(plan, design, adrs, baseline, prd):
         return {t.id: ('plan_not_approved',) for t in plan.tasks}
     reqs = {r.id: r for r in requirements if r.project_id == plan.project_id}

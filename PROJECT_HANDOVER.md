@@ -458,3 +458,15 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Evidence:** `docs/evidence/P05/WP04_EVIDENCE.md`.
 - **Open:** owner decision 2 (live drafting) was not needed; the engine in tests is a deterministic stand-in. Executing the DAG is P06.
 - **Next:** WP-P05-05, the acceptance design.
+
+## Update 2026-12-03 - WP-P05-05 acceptance design done
+- **Built:**
+  - `domain/acceptance.py`: acceptance designs bound to the active HG-02 freeze, one approved plan and the approved ACCEPTANCE manifest; given/when/then criteria per baselined requirement, each accepting plan tasks and citing protected tests bound by file SHA-256;
+  - blockers for bindings, scope, task and oracle references (unknown or changed test file) and coverage both ways (every requirement and every task has a criterion);
+  - owner-only review before use as an oracle (MAC-APP-006 D), bound to version and hash; revise makes a new DRAFT; `task_oracles` per task; `ready_tasks` adds the reviewed oracle to plan eligibility;
+  - `core/acceptance.py`: the `acceptance.propose` engine request from the approved plan, baselined needs and test paths only; `admit` binds oracle hashes from the manifest itself and refuses authority claims, unknown test files, scope faults and unknown tasks;
+  - schema v14 `acceptance_version`, append-only, in both stores.
+- **Results:** 28 tests; FULL exit 0 (product 767/766/1, lab 102/84/18, specs 24/24); mutation 100/103, then 3/3 after 3 real gaps were fixed.
+- **Evidence:** `docs/evidence/P05/WP05_EVIDENCE.md`.
+- **Open:** the fixtures' `TEST-ACC` review records no owner decision; owner decision 1 (review of G05 labels and acceptance criteria) is asked at WP-08. Owner decision 2 (live drafting) was not needed.
+- **Next:** WP-P05-06, the trace engine and orphan check.

@@ -14,6 +14,7 @@ from mtac.domain.contract import RunContract
 from mtac.domain.intent import IntentModel
 from mtac.domain.manifest import Manifest
 from mtac.domain.plan import Plan
+from mtac.domain.acceptance import AcceptanceDesign
 from mtac.domain.product import ProductDefinition
 from mtac.domain.requirement import Requirement
 from mtac.domain.run import RunRecord
@@ -33,6 +34,7 @@ class _State:
         self.adrs = {}              # (project_id, adr_id) -> [Adr], one per revision
         self.designs = {}           # (project_id, design_id) -> [Design], one per revision
         self.plans = {}             # (project_id, plan_id) -> [Plan], one per revision
+        self.acceptance = {}        # (project_id, acceptance_id) -> [AcceptanceDesign], one per revision
         self.baselines = {}         # project_id -> [RequirementBaseline | BaselineReopen], ordered by seq
         self.runs = {}              # (project_id, run_id) -> RunRecord
         self.receipts = {}          # ReceiptKey -> Receipt
@@ -167,6 +169,20 @@ class _Work:
         versions = self._s.plans.setdefault((rec.project_id, rec.id), [])
         if versions and rec.revision != versions[-1].revision + 1:
             raise ContractError('plan_write_rejected', 'plan')
+        versions.append(rec)
+
+    def acceptance_designs(self, project_id):
+        return tuple(v[-1] for (p, _), v in sorted(self._s.acceptance.items()) if p == project_id)
+
+    def put_acceptance(self, rec):
+        self._write()
+        if not isinstance(rec, AcceptanceDesign):
+            raise ContractError('not_an_acceptance_design', 'acceptance')
+        if rec.project_id not in self._s.projects:
+            raise ContractError('unknown_project', 'project_id')
+        versions = self._s.acceptance.setdefault((rec.project_id, rec.id), [])
+        if versions and rec.revision != versions[-1].revision + 1:
+            raise ContractError('acceptance_write_rejected', 'acceptance')
         versions.append(rec)
 
     def baselines(self, project_id):
@@ -331,6 +347,12 @@ class MemoryStore:
         with self.transaction() as tx:
             tx.put_plan(plan)
         return plan.content_hash
+
+    def register_acceptance(self, acceptance):
+        """Record an acceptance design version (trusted path; the domain step that produced it is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.put_acceptance(acceptance)
+        return acceptance.content_hash
 
     def register_baseline(self, entry):
         """Append an HG-02 freeze or HG-08 reopen (trusted path; the owner's decision is the caller's duty)."""
