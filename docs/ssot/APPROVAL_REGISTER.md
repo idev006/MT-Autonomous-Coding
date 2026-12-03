@@ -237,3 +237,24 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - change MAC-APP-006 D for other oracles or later phases;
   - decide G04, which still needs the WP-P04-09 decision packet and the owner's gate decision;
   - authorize live egress (decision 2), live Codex runs (decision 4), real data, merge, release or deployment.
+
+## MAC-APP-020 — 2026-12-03 — G04 gate decision
+- **Question:** the AI sent `docs/handover/G04_DECISION_PACKET.md` (commit `a803bfd`) and asked: "What is your G04 decision?"
+- **Answer:** the owner chose "G04 PASS with R-1..R-6".
+- **Recorded as:** **G04 = PASS (offline, synthetic)**, on the evidence in the packet:
+  - **candidate:** commit `552e30a1c598fe7263937f62d8e9085d44393c40` (tree `e7bad27b09babfe6962c2744f225e97ed6fa3b7b`) on `phase/P04-research`, confirmed on the remote branch;
+  - **FULL** on this tree (`docs/evidence/P04/G04_FULL_OUTPUT.txt`): product 563 run / 562 pass / 1 skip / 0 fail; lab 102 run / 84 pass / 18 skip; specs 24/24;
+  - **G04 suite** (`docs/evidence/P04/G04_SUITE_OUTPUT.txt`): corpus `b7d18699…`, 151/151; provenance 72/72; injection ignored 19/19; cross-project leaks 0 over 29 probes;
+  - **live:** none. No network request and no provider call was made in P04.
+- **G04 constraints carried forward**, binding on P05 and later:
+- **R-1, offline research only:** no live network fetch until owner decision 2. The product composition root has no fetcher. A live transport must add DNS and private-address checks and re-run ADV-05 live before use.
+- **R-2, no AI-assisted research:** the provider-assisted research step is not wired. Live Codex use in research needs decision 4 and its own batch approval. Injection resistance with a live model is not shown.
+- **R-3, before real data:** the owner approves the retention values; candidate-text erasure on owner request is built; per-project research settings (source rules, allowlist, protected values) come with live egress.
+- **R-4, oracle review exception (MAC-APP-019):** no person reviewed the G04 labels. Any label change needs a new review or owner decision.
+- **R-5, in-process isolation:** project and scope isolation is a partition in one process and database. The agent's OS identity over IPC comes with the transport (G07/G10).
+- **R-6, engineering decisions open to the owner:** knowledge freshness compares major.minor; injection flags are per span; source classes rank whole hosts.
+- **G03 constraints C-2..C-7 (MAC-APP-017) still apply.** C-1 is met on this host (MAC-APP-018). C-6 now also covers P04. **G01 (MAC-APP-008) and G02 (MAC-APP-012) constraints still apply.**
+- **This authorizes:**
+  - starting P05 (product and architecture: PRD, ADR, design, plan and acceptance trace) on a new phase branch from this candidate, with synthetic data;
+  - each live batch, only with explicit owner approval.
+- **This does not authorize:** live research fetching or AI-assisted research before decisions 2 and 4, real data, unattended runs, merge to main, release, deployment, purchases, or gate bypasses.

@@ -1,6 +1,6 @@
 # Live traceability status — handover snapshot
 
-Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acceptance, except the G02 rows (AES-002, AES-003, INT-01–04, MAC-001), which are PASS for their G02 part by owner decision MAC-APP-012 (2026-12-01, candidate ade6977). The G03 rows (AES-001, 004, 005, 008, 010, 012, 013, 015; MAC-002, 007, 016; SEC-07, SEC-12) carry their G03 status by owner decision MAC-APP-017 (2026-12-02, candidate 71772d6), with constraints C-1..C-7; PARTIAL rows were accepted at G03 as recorded. Rows with later gates stay open for those gates. Related feasibility evidence is PARTIAL only; no formal COM/ADV/benchmark case is closed. Update this companion using candidate-bound evidence. Baseline reproduction: 35/35 Linux tests at R4 commit c1d0fef7f1102005ca432b5a2c0aa16862803c3f; see R4_REPRODUCTION_OUTPUT.txt.
+Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acceptance, except the G02 rows (AES-002, AES-003, INT-01–04, MAC-001), which are PASS for their G02 part by owner decision MAC-APP-012 (2026-12-01, candidate ade6977). The G03 rows (AES-001, 004, 005, 008, 010, 012, 013, 015; MAC-002, 007, 016; SEC-07, SEC-12) carry their G03 status by owner decision MAC-APP-017 (2026-12-02, candidate 71772d6), with constraints C-1..C-7; PARTIAL rows were accepted at G03 as recorded. The G04 rows (INT-05, INT-10, INT-11; MAC-003, MAC-008; SEC-05, SEC-13, SEC-14, SEC-15) carry their G04 status by owner decision MAC-APP-020 (2026-12-03, candidate 552e30a), offline and synthetic, with constraints R-1..R-6; their labels were reviewed by the AI team, not a person (MAC-APP-019). Rows with later gates stay open for those gates. Related feasibility evidence is PARTIAL only; no formal COM/ADV/benchmark case is closed. Update this companion using candidate-bound evidence. Baseline reproduction: 35/35 Linux tests at R4 commit c1d0fef7f1102005ca432b5a2c0aa16862803c3f; see R4_REPRODUCTION_OUTPUT.txt.
 
 | Requirement | Gate(s) | Full acceptance | Related probe / limitation |
 |---|---|---|---|
@@ -26,22 +26,22 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | INT-02 | P02/G02, P11/G11 | PASS (G02 part, owner acceptance MAC-APP-009; G11 open) | G02 PASS MAC-APP-012, candidate ade6977: INT-T02 automated part PASS; rubric accepted by owner from AI-team review (MAC-APP-009, not an independent human review); docs/handover/G02_DECISION_PACKET.md |
 | INT-03 | P02/G02 | PASS (G02) | G02 PASS MAC-APP-012, candidate ade6977: INT-T03 PASS on seeded set; docs/handover/G02_DECISION_PACKET.md |
 | INT-04 | P02/G02 | PASS (G02, seeded set) | G02 PASS MAC-APP-012, candidate ade6977: INT-T04 3/3 seeded conflicts on AI-labelled oracle; docs/handover/G02_DECISION_PACKET.md |
-| INT-05 | P04/G04 | NOT_RUN | No full acceptance evidence |
+| INT-05 | P04/G04 | PASS (G04, offline) | G04 PASS MAC-APP-020, candidate 552e30a, offline synthetic (R-1..R-6; labels not human-reviewed, MAC-APP-019 R-4): RSH-01 22/22 source validity; RSH-02 via ADV-06/07; research workflow with owner approval of knowledge; no live fetch or AI step (R-1, R-2); docs/handover/G04_DECISION_PACKET.md |
 | INT-06 | P05/G05 | NOT_RUN | No full acceptance evidence |
 | INT-07 | P05/G05 | NOT_RUN | No full acceptance evidence |
 | INT-08 | P05/G05, P07/G07 | NOT_RUN | No full acceptance evidence |
 | INT-09 | P06/G06 | NOT_RUN | No full acceptance evidence |
-| INT-10 | P04/G04 | NOT_RUN | No full acceptance evidence |
-| INT-11 | P04/G04 | NOT_RUN | No full acceptance evidence |
+| INT-10 | P04/G04 | PASS (G04) | G04 PASS MAC-APP-020, candidate 552e30a, offline synthetic (R-1..R-6; labels not human-reviewed, MAC-APP-019 R-4): MEM-01 11/11 isolation, expiry, deletion with index, consent; retention values not approved (R-3); docs/handover/G04_DECISION_PACKET.md |
+| INT-11 | P04/G04 | PASS (G04) | G04 PASS MAC-APP-020, candidate 552e30a, offline synthetic (R-1..R-6; labels not human-reviewed, MAC-APP-019 R-4): MEM-02 8/8 verified promotion with full provenance chain; candidate-text erasure not built (R-3); docs/handover/G04_DECISION_PACKET.md |
 | INT-12 | P13/G13 | NOT_RUN | No full acceptance evidence |
 | MAC-001 | P02/G02 | PASS (G02) | G02 PASS MAC-APP-012, candidate ade6977: PROJ-01 PASS (derived state model, HG-08 pending); docs/handover/G02_DECISION_PACKET.md |
 | MAC-002 | P03/G03 | PARTIAL (accepted at G03, C-4) | G03 PASS MAC-APP-017, candidate 71772d6: TRACE-01 frozen contract and check_baseline; core does not re-check requirement baselines at run start; SSOT manifest not bound; docs/handover/G03_DECISION_PACKET.md |
-| MAC-003 | P04/G04 | NOT_RUN | No full acceptance evidence |
+| MAC-003 | P04/G04 | PASS (G04, offline) | G04 PASS MAC-APP-020, candidate 552e30a, offline synthetic (R-1..R-6; labels not human-reviewed, MAC-APP-019 R-4): RSH-01 22/22 source validation by host rule on the final host; host-wide class rules (R-6); no live host classified (R-1); docs/handover/G04_DECISION_PACKET.md |
 | MAC-004 | P01/G01 | NOT_RUN | Live synthetic Codex tasks: 3 tasks x 3 trials passed hidden oracle 9/9, read-only 3/3 no change, timeout stop 0 survivors (lab/p01/LIVE_L1_EVIDENCE.md); quota UNKNOWN |
 | MAC-005 | P05/G05 | NOT_RUN | No full acceptance evidence |
 | MAC-006 | P06/G06 | NOT_RUN | No full acceptance evidence |
 | MAC-007 | P03/G03 | PASS (G03, supervised) | G03 PASS MAC-APP-017, candidate 71772d6: EXEC-01 Job Object tree, no shell, env allowlist, .cmd/.bat refused (L5-1 finding); Job Object is not a sandbox (G07); docs/handover/G03_DECISION_PACKET.md |
-| MAC-008 | P04/G04 | NOT_RUN | No full acceptance evidence |
+| MAC-008 | P04/G04 | PASS (G04, in-process) | G04 PASS MAC-APP-020, candidate 552e30a, offline synthetic (R-1..R-6; labels not human-reviewed, MAC-APP-019 R-4): MEM-01 scoped memory, every read names project and scope; in-process partition (R-5); docs/handover/G04_DECISION_PACKET.md |
 | MAC-009 | P06/G06 | NOT_RUN | Journal/restart probe, not complete checkpoint |
 | MAC-010 | P08/G08 | NOT_RUN | Synthetic abrupt-exit only |
 | MAC-011 | P07/G07 | NOT_RUN | No full acceptance evidence |
@@ -62,7 +62,7 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | SEC-02 | P01/G01 | NOT_RUN | Linux POSIX group cancellation; Windows Job Object tree kill/breakaway/crash probe 5/5; sandbox-identity command contained (lab/p01/WIN_JOB_SPIKE_EVIDENCE.md, LIVE_CODEX_EVIDENCE.md); live exec stop of a running CodexSandboxOffline command 3/3, 0 survivors (LIVE_L2_EVIDENCE.md L2b) |
 | SEC-03 | P01/G01 | NOT_RUN | Offline sandbox identity: external egress denied, loopback reachable |
 | SEC-04 | P01/G01 | NOT_RUN | Probe PARTIAL (was FAIL): default ~/.codex still openable by the sandbox; MTAC CODEX_HOME with keyring store and secrets deny closes it on this host (lab/p01/T09_CODEX_HOME_EVIDENCE.md); env allowlist mitigation shown; codex exec passes caller env to sandboxed commands by default (L2 FAIL), two-layer mitigation: allowlisted env (offline) + inherit="core" verified live 1 run (lab/p01/LIVE_L2_EVIDENCE.md) |
-| SEC-05 | P04/G04 | NOT_RUN | No full acceptance evidence |
+| SEC-05 | P04/G04 | PASS (G04, offline) | G04 PASS MAC-APP-020, candidate 552e30a, offline synthetic (R-1..R-6; labels not human-reviewed, MAC-APP-019 R-4): ADV-06 16/16, ADV-07 25/25; injection ignored 19/19; no live model exposed to injection (R-2); docs/handover/G04_DECISION_PACKET.md |
 | SEC-06 | P12/G12 | NOT_RUN | No full acceptance evidence |
 | SEC-07 | P03/G03 | PASS (G03, P03 slice layout) | G03 PASS MAC-APP-017, candidate 71772d6: ADV-10/11 IntegrityGuard; oracle read-denied to the sandbox (probe ISOLATED, L6-1); product roots not protected (C-1); docs/handover/G03_DECISION_PACKET.md |
 | SEC-08 | P07/G07 | NOT_RUN | No full acceptance evidence |
@@ -70,9 +70,9 @@ Canonical RTM stays byte-identical. Every row below remains NOT_RUN for full acc
 | SEC-10 | P01/G01, P08/G08 | NOT_RUN | Offline emergency stop under telemetry flood via control lane (lab/p01/STEP1_OFFLINE_EVIDENCE.md); no live/endurance evidence |
 | SEC-11 | P07/G07 | NOT_RUN | No full acceptance evidence |
 | SEC-12 | P03/G03 | PASS (G03) | G03 PASS MAC-APP-017, candidate 71772d6: ADV-04/16 approval binding; live L6-1 approval bound to candidate e4e440a and policy before gate.passed; docs/handover/G03_DECISION_PACKET.md |
-| SEC-13 | P04/G04 | NOT_RUN | No full acceptance evidence |
-| SEC-14 | P04/G04 | NOT_RUN | Synthetic project partition, not full identity isolation |
-| SEC-15 | P04/G04 | NOT_RUN | No full acceptance evidence |
+| SEC-13 | P04/G04 | PASS (G04, offline) | G04 PASS MAC-APP-020, candidate 552e30a, offline synthetic (R-1..R-6; labels not human-reviewed, MAC-APP-019 R-4): ADV-05 25/25 fake sources refused before any request; ADV-08 7/7 stale knowledge revalidated; DNS/private-address checks with live transport (R-1); docs/handover/G04_DECISION_PACKET.md |
+| SEC-14 | P04/G04 | PASS (G04, in-process) | G04 PASS MAC-APP-020, candidate 552e30a, offline synthetic (R-1..R-6; labels not human-reviewed, MAC-APP-019 R-4): ADV-09 20/20; 0 leaks over 29 probes; synthetic project partition, not OS identity isolation (R-5, G07/G10); docs/handover/G04_DECISION_PACKET.md |
+| SEC-15 | P04/G04 | PASS (G04, offline) | G04 PASS MAC-APP-020, candidate 552e30a, offline synthetic (R-1..R-6; labels not human-reviewed, MAC-APP-019 R-4): SEC-T15 17/17 poisoned records quarantined, never promoted; per-span flags (R-6); docs/handover/G04_DECISION_PACKET.md |
 | SEC-16 | P07/G07 | NOT_RUN | No full acceptance evidence |
 | SEC-17 | P09/G09 | NOT_RUN | No full acceptance evidence |
 | SEC-18 | P08/G08 | NOT_RUN | No full acceptance evidence |

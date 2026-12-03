@@ -1,5 +1,7 @@
 # G04 decision packet — P04 Research and knowledge (Windows target host)
 
+> **Decided 2026-12-03: G04 = PASS (offline, synthetic) with R-1..R-6** by the owner (MAC-APP-020) on candidate `552e30a`. See `docs/handover/G04_RECEIPT.md`.
+
 **Prepared:** 2026-12-03 by Claude Code. This is AI self-review and AI-team review, not an independent human review.
 **Decision owner:** the Product Owner. Every mandatory G04 check must pass on its own; there is no averaging. This packet recommends; it does not decide.
 

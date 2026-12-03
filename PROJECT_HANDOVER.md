@@ -377,3 +377,12 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - R-6 engineering decisions open to the owner.
 - **Next:** the owner's G04 decision. On a decision, record it in the approval register, write `G04_RECEIPT.md` and update `TRACEABILITY_STATUS.md`. Until then every G04 RTM row stays NOT_RUN.
 
+## Update 2026-12-03 - G04 PASS (MAC-APP-020)
+- **Decision:** the owner chose "G04 PASS with R-1..R-6". **G04 = PASS (offline, synthetic)** on candidate `552e30a` (tree `e7bad27b…`).
+- **Receipt:** `docs/handover/G04_RECEIPT.md`. The packet header records the decision. `TRACEABILITY_STATUS.md` now carries the nine G04 rows with their limitations.
+- **Constraints carried forward:**
+  - R-1..R-6 (MAC-APP-020): offline research only; no AI-assisted research; retention approval and candidate-text erasure before real data; the label-review exception; in-process isolation; engineering decisions open to the owner;
+  - G03 C-2..C-7; G01 and G02 constraints.
+- **Authorized next:** P05 (product and architecture: PRD, ADR, design, plan and acceptance trace; exit gate G05) on a new phase branch from this candidate, with synthetic data. Decisions 2 and 4 remain open.
+- **Not authorized:** live research fetching or AI-assisted research, real data, unattended runs, merge to main, release or deployment.
+
