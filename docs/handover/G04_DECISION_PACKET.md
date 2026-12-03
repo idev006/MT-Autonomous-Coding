@@ -150,7 +150,7 @@ The proposed status is the AI's assessment; status words follow EVIDENCE_PROTOCO
 **The decision is the owner's.** This packet does not pass the gate.
 
 ## If G04 passes: what P05 may and may not do
-- **May:** start P05 (product and architecture: PRD, ADR, design, plan and acceptance trace; MASTER_BLUEPRINT §9, exit gate G05) on a new phase branch from this candidate, with synthetic data.
+- **May:** start P05 (product and architecture: PRD, ADR, design, plan and acceptance trace; MASTER_BLUEPRINT §10, exit gate G05) on a new phase branch from this candidate, with synthetic data.
 - **Must:** respect R-1..R-6 and C-2..C-7, and get owner approval for each live batch.
 - **May not:**
   - fetch live or use AI in research before decisions 2 and 4;
