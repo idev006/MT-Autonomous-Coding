@@ -434,3 +434,15 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Results:** 53 tests; FULL exit 0 (product 678/677/1, lab 102/84/18, specs 24/24); mutation 81/85, then 7/7 after 4 real gaps were fixed.
 - **Evidence:** `docs/evidence/P05/WP02_EVIDENCE.md`.
 - **Next:** WP-P05-03, architecture and ADR records.
+
+## Update 2026-12-03 - WP-P05-03 architecture and ADR records done
+- **Built:**
+  - `domain/architecture.py`: ADRs with context, at least two options with pros and cons, criteria, a complete categorical decision matrix, decision, rationale and consequences;
+  - owner-only accept, reject and supersede, bound to version and hash; revise only while PROPOSED;
+  - designs of COMPONENT, PORT and DATA elements bound to the active HG-02 freeze; blockers check the trace both ways; HG-03 owner approval;
+  - `core/architecture.py`: the `architecture.propose` engine request from baselined needs only; `admit` turns engine output into PROPOSED and DRAFT records and refuses authority claims, non-design proposals, scope outside the baseline and duplicate ids;
+  - schema v12 `adr_version` and `design_version`, append-only, in both stores.
+- **Results:** 33 tests; FULL exit 0 (product 711/710/1, lab 102/84/18, specs 24/24); mutation 90/92, then 3/3 after 2 real gaps were fixed.
+- **Evidence:** `docs/evidence/P05/WP03_EVIDENCE.md`.
+- **Open:** owner decision 2 (live drafting) was not needed; the engine in tests is a deterministic stand-in.
+- **Next:** WP-P05-04, the plan: WBS, task DAG and backlog.

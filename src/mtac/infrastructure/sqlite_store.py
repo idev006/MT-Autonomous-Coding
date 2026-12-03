@@ -20,6 +20,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from mtac.domain.common import check_id
+from mtac.domain.architecture import (Adr, Design, adr_canonical, adr_from_canonical, design_canonical,
+                                      design_from_canonical)
 from mtac.domain.baseline import BaselineReopen, RequirementBaseline, entry_canonical, entry_from_canonical
 from mtac.domain.business import BusinessAnalysis, brd_canonical, brd_from_canonical
 from mtac.domain.contract import RunContract, contract_from_canonical
@@ -31,7 +33,7 @@ from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey, check_baseline_refs
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -492,9 +494,45 @@ CREATE TRIGGER requirement_baseline_write_once_u BEFORE UPDATE ON requirement_ba
 CREATE TRIGGER requirement_baseline_write_once_d BEFORE DELETE ON requirement_baseline
   BEGIN SELECT RAISE(ABORT,'append_only'); END;
 """.format(hex_content=_HEX.format('content_hash'))
+# v12 (WP-P05-03, INT-07, HG-03): ADR versions and design versions, one row per revision, append-only; the latest
+# revision is the current state. An owner decision exists only on a decided ADR row (not PROPOSED) and an approval
+# only on an APPROVED design row. Bodies are canonical records, rebuilt and hash-checked on read.
+SCHEMA_V12 = """
+CREATE TABLE adr_version (
+  project_id TEXT NOT NULL REFERENCES project(id), id TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision>=0),
+  version INTEGER NOT NULL CHECK(version>=1),
+  status TEXT NOT NULL CHECK(status IN ('PROPOSED','ACCEPTED','REJECTED','SUPERSEDED')),
+  content_hash TEXT NOT NULL {hex_content}, body_json TEXT NOT NULL CHECK(json_valid(body_json)),
+  CHECK((status='PROPOSED')=(json_extract(body_json,'$.approval') IS NULL)),
+  PRIMARY KEY(project_id,id,revision)
+) STRICT;
+CREATE TRIGGER adr_version_in_order BEFORE INSERT ON adr_version
+  WHEN NEW.revision <= COALESCE((SELECT max(v.revision) FROM adr_version v
+                                 WHERE v.project_id=NEW.project_id AND v.id=NEW.id), -1)
+  BEGIN SELECT RAISE(ABORT,'adr_out_of_order'); END;
+CREATE TRIGGER adr_version_write_once_u BEFORE UPDATE ON adr_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER adr_version_write_once_d BEFORE DELETE ON adr_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TABLE design_version (
+  project_id TEXT NOT NULL REFERENCES project(id), id TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision>=0),
+  version INTEGER NOT NULL CHECK(version>=1), state TEXT NOT NULL CHECK(state IN ('DRAFT','APPROVED')),
+  content_hash TEXT NOT NULL {hex_content}, body_json TEXT NOT NULL CHECK(json_valid(body_json)),
+  CHECK((state='APPROVED')=(json_extract(body_json,'$.approval') IS NOT NULL)),
+  PRIMARY KEY(project_id,id,revision)
+) STRICT;
+CREATE TRIGGER design_version_in_order BEFORE INSERT ON design_version
+  WHEN NEW.revision <= COALESCE((SELECT max(v.revision) FROM design_version v
+                                 WHERE v.project_id=NEW.project_id AND v.id=NEW.id), -1)
+  BEGIN SELECT RAISE(ABORT,'design_out_of_order'); END;
+CREATE TRIGGER design_version_write_once_u BEFORE UPDATE ON design_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER design_version_write_once_d BEFORE DELETE ON design_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+""".format(hex_content=_HEX.format('content_hash'))
 MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5,
               6: SCHEMA_V6, 7: SCHEMA_V7, 8: SCHEMA_V8, 9: SCHEMA_V9, 10: SCHEMA_V10,
-              11: SCHEMA_V11}   # version -> statements; one tx each
+              11: SCHEMA_V11, 12: SCHEMA_V12}   # version -> statements; one tx each
 
 
 def _approval_json(a):
@@ -697,6 +735,66 @@ class _Work:
                              _plain_json(prd_canonical(prd))))
         except sqlite3.IntegrityError:
             raise ContractError('prd_write_rejected', 'prd') from None
+
+    def adrs(self, project_id):
+        rows = self._c.execute(
+            'SELECT body_json,content_hash FROM adr_version v WHERE project_id=? AND revision=(SELECT max(w.revision) '
+            'FROM adr_version w WHERE w.project_id=v.project_id AND w.id=v.id) ORDER BY id', (project_id,)).fetchall()
+        out = []
+        for body, digest in rows:
+            rec = adr_from_canonical(json.loads(body))
+            if rec.content_hash != digest or rec.project_id != project_id:
+                raise ContractError('adr_hash_mismatch', 'adr')          # stored body was altered
+            out.append(rec)
+        return tuple(out)
+
+    def put_adr(self, rec):
+        self._write()
+        if not isinstance(rec, Adr):
+            raise ContractError('not_an_adr', 'adr')
+        if not self.project_exists(rec.project_id):
+            raise ContractError('unknown_project', 'project_id')
+        last = self._one('SELECT revision FROM adr_version WHERE project_id=? AND id=? ORDER BY revision DESC LIMIT 1',
+                         (rec.project_id, rec.id))
+        if last is not None and rec.revision != last[0] + 1:
+            raise ContractError('adr_write_rejected', 'adr')
+        try:
+            self._c.execute('INSERT INTO adr_version(project_id,id,revision,version,status,content_hash,body_json) '
+                            'VALUES (?,?,?,?,?,?,?)',
+                            (rec.project_id, rec.id, rec.revision, rec.version, rec.status.value, rec.content_hash,
+                             _plain_json(adr_canonical(rec))))
+        except sqlite3.IntegrityError:
+            raise ContractError('adr_write_rejected', 'adr') from None
+
+    def designs(self, project_id):
+        rows = self._c.execute(
+            'SELECT body_json,content_hash FROM design_version v WHERE project_id=? AND revision=(SELECT max(w.revision) '
+            'FROM design_version w WHERE w.project_id=v.project_id AND w.id=v.id) ORDER BY id', (project_id,)).fetchall()
+        out = []
+        for body, digest in rows:
+            rec = design_from_canonical(json.loads(body))
+            if rec.content_hash != digest or rec.project_id != project_id:
+                raise ContractError('design_hash_mismatch', 'design')          # stored body was altered
+            out.append(rec)
+        return tuple(out)
+
+    def put_design(self, rec):
+        self._write()
+        if not isinstance(rec, Design):
+            raise ContractError('not_a_design', 'design')
+        if not self.project_exists(rec.project_id):
+            raise ContractError('unknown_project', 'project_id')
+        last = self._one('SELECT revision FROM design_version WHERE project_id=? AND id=? ORDER BY revision DESC LIMIT 1',
+                         (rec.project_id, rec.id))
+        if last is not None and rec.revision != last[0] + 1:
+            raise ContractError('design_write_rejected', 'design')
+        try:
+            self._c.execute('INSERT INTO design_version(project_id,id,revision,version,state,content_hash,body_json) '
+                            'VALUES (?,?,?,?,?,?,?)',
+                            (rec.project_id, rec.id, rec.revision, rec.version, rec.state.value, rec.content_hash,
+                             _plain_json(design_canonical(rec))))
+        except sqlite3.IntegrityError:
+            raise ContractError('design_write_rejected', 'design') from None
 
     def baselines(self, project_id):
         out = []
@@ -987,6 +1085,18 @@ class SQLiteStore:
         with self.transaction() as tx:
             tx.put_product_definition(prd)
         return prd.content_hash
+
+    def register_adr(self, adr):
+        """Record an ADR version (trusted path; the domain step that produced it is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.put_adr(adr)
+        return adr.content_hash
+
+    def register_design(self, design):
+        """Record a design version (trusted path; the domain step that produced it is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.put_design(design)
+        return design.content_hash
 
     def register_baseline(self, entry):
         """Append an HG-02 freeze or HG-08 reopen (trusted path; the owner's decision is the caller's duty)."""

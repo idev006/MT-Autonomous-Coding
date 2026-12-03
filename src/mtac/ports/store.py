@@ -106,6 +106,10 @@ class UnitOfWork(Protocol):
     def put_intent_model(self, model) -> str: ...           # write-once snapshot; returns its content hash
     def product_definitions(self, project_id) -> tuple: ... # the current version of each PRD (INT-07)
     def put_product_definition(self, prd) -> None: ...     # append a version; revision must follow the last one
+    def adrs(self, project_id) -> tuple: ...               # the current version of each ADR (INT-07, WP-P05-03)
+    def put_adr(self, adr) -> None: ...                    # append a version; revision must follow the last one
+    def designs(self, project_id) -> tuple: ...            # the current version of each design (HG-03)
+    def put_design(self, design) -> None: ...              # append a version; revision must follow the last one
     def baselines(self, project_id) -> tuple: ...          # ordered HG-02 freezes and HG-08 reopens
     def active_baseline(self, project_id): ...             # the last entry if it is a freeze, else None
     def append_baseline(self, entry) -> None: ...          # seq must be the next one; a freeze names stored records

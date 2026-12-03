@@ -1,0 +1,102 @@
+WP-P05-03 mutation check (scratch copy of the working tree; tests: tests.unit.test_architecture)
+--- Run 1 (92 mutants) ---
+BASELINE exit 0 (OK)
+KILLED   architecture.py "_texts(self.cons, 'option.cons')"
+KILLED   architecture.py "_texts(self.pros, 'option.pros')"
+KILLED   architecture.py 'if not isinstance(values, tuple) or (required and not values):'
+KILLED   architecture.py 'if not isinstance(self.rating, Rating):'
+KILLED   architecture.py 'if len(self.options) < 2:'
+KILLED   architecture.py 'if len(self.options) < 2:'
+KILLED   architecture.py 'if not self.criteria:'
+KILLED   architecture.py 'if len(set(keys)) != len(keys) or set(keys) != want:'
+KILLED   architecture.py 'if len(set(keys)) != len(keys) or set(keys) != want:'
+KILLED   architecture.py 'if len(set(ids)) != len(ids):'
+KILLED   architecture.py 'if self.decision is not None and self.decision not in {o.id for o in s'
+KILLED   architecture.py 'if (self.decision is None) != (self.rationale is None):'
+KILLED   architecture.py 'if self.supersedes == self.id:'
+KILLED   architecture.py 'if (self.status is AdrStatus.PROPOSED) != (self.approval is None):'
+KILLED   architecture.py '(self.decision is None or not self.consequences):'
+KILLED   architecture.py "'matrix': [[c.option_id, c.criterion_id, c.rating.value, c.note] for c"
+KILLED   architecture.py "object.__setattr__(self, 'requirement_ids', _ids(self.requirement_ids,"
+KILLED   architecture.py 'if not isinstance(self.kind, ElementKind):'
+KILLED   architecture.py 'if type(self.seq) is not int or self.seq < 1:'
+KILLED   architecture.py 'if not self.elements:'
+KILLED   architecture.py 'if (self.state is DesignState.APPROVED) != (self.approval is not None)'
+KILLED   architecture.py "'baseline': [self.baseline.seq, self.baseline.content_hash],"
+KILLED   architecture.py 'if baseline.project_id != adr.project_id:'
+KILLED   architecture.py "found = [(r, 'outside_baseline') for r in adr.requirement_ids if r not"
+KILLED   architecture.py 'if adr.decision is None:'
+KILLED   architecture.py 'if not adr.consequences:'
+KILLED   architecture.py 'if owner_only:'
+KILLED   architecture.py 'elif actor.kind is ActorKind.SYSTEM:'
+KILLED   architecture.py 'check_revision(adr.revision, expected_revision)'
+KILLED   architecture.py 'if adr.status is not AdrStatus.PROPOSED:'
+KILLED   architecture.py 'if set(changes) - _ADR_FIELDS:'
+KILLED   architecture.py 'new = replace(adr, **changes, version=adr.version + 1,'
+KILLED   architecture.py 'if new.content_hash == adr.content_hash:'
+KILLED   architecture.py 'check_revision(adr.revision, expected_revision)'
+KILLED   architecture.py 'if adr.status is not AdrStatus.PROPOSED:'
+KILLED   architecture.py 'if found:'
+KILLED   architecture.py 'if old is None or old.status is not AdrStatus.ACCEPTED:'
+KILLED   architecture.py 'old = {a.id: a for a in adrs if a.project_id == adr.project_id}.get(ad'
+KILLED   architecture.py 'if adr.status is not AdrStatus.PROPOSED:'
+KILLED   architecture.py 'if old.status is not AdrStatus.ACCEPTED:'
+KILLED   architecture.py 'if by.project_id != old.project_id or by.supersedes != old.id or by.st'
+KILLED   architecture.py 'if by.project_id != old.project_id or by.supersedes != old.id or by.st'
+KILLED   architecture.py 'if by.project_id != old.project_id or by.supersedes != old.id or by.st'
+KILLED   architecture.py 'return (adr.status is not AdrStatus.PROPOSED and a is not None and a.s'
+KILLED   architecture.py 'and a.version == adr.version and a.content_hash == adr.content_hash)'
+KILLED   architecture.py 'if baseline.project_id != design.project_id:'
+KILLED   architecture.py 'if (baseline.seq, baseline.content_hash) != (design.baseline.seq, desi'
+SURVIVED architecture.py 'if (baseline.seq, baseline.content_hash) != (design.baseline.seq, desi'
+KILLED   architecture.py 'by_id = {a.id: a for a in adrs if a.project_id == design.project_id}'
+KILLED   architecture.py 'if r not in frozen:'
+KILLED   architecture.py 'if a not in by_id:'
+KILLED   architecture.py 'elif by_id[a].status is not AdrStatus.ACCEPTED:'
+KILLED   architecture.py 'for r in sorted(frozen - served):'
+KILLED   architecture.py "if set(changes) - {'baseline', 'elements'}:"
+KILLED   architecture.py 'if new.content_hash == design.content_hash:'
+KILLED   architecture.py 'new = replace(design, **changes, version=design.version + 1, revision='
+KILLED   architecture.py 'check_revision(design.revision, expected_revision)'
+KILLED   architecture.py 'if design.state is not DesignState.DRAFT:'
+KILLED   architecture.py 'if found:'
+KILLED   architecture.py 'and a.content_hash == design.content_hash and not design_blockers(desi'
+KILLED   architecture.py 'and a.content_hash == design.content_hash and not design_blockers(desi'
+KILLED   architecture.py 'by_ref = {(r.id, r.version, r.content_hash): r for r in requirements i'
+KILLED   architecture.py 'by_ref = {(r.id, r.version, r.content_hash): r for r in requirements i'
+KILLED   architecture.py 'if req is None:'
+KILLED   architecture.py "if kind not in ('adr', 'design'):"
+KILLED   architecture.py 'if set(p) & AUTHORITY_FIELDS:'
+KILLED   architecture.py "AUTHORITY_FIELDS = frozenset({'status', 'approval', 'version', 'revisi"
+KILLED   architecture.py "if set(p) - (ADR_FIELDS if kind == 'adr' else DESIGN_FIELDS):"
+KILLED   architecture.py "if set(p) - (ADR_FIELDS if kind == 'adr' else DESIGN_FIELDS):"
+KILLED   architecture.py "if p.get('project_id', project_id) != project_id:"
+KILLED   architecture.py 'if any(r not in frozen for r in cited):'
+KILLED   architecture.py "cited = record.requirement_ids if kind == 'adr' else [r for e in recor"
+KILLED   architecture.py "if kind == 'adr' and record.id in known_adrs:"
+KILLED   architecture.py 'known = {a.id for a in adrs if a.project_id == project_id}'
+KILLED   architecture.py 'known.add(record.id)'
+KILLED   architecture.py 'if baseline is None or baseline.project_id != project_id:'
+KILLED   architecture.py 'if result.outcome is not EngineOutcome.SUCCEEDED:'
+KILLED   architecture.py 'if not isinstance(result, EngineResult):'
+SURVIVED architecture.py "project_id, p['id'], ar.BaselineRef(baseline.seq, baseline.content_has"
+KILLED   sqlite_store.py 'if rec.content_hash != digest or rec.project_id != project_id:'
+KILLED   sqlite_store.py 'if rec.content_hash != digest or rec.project_id != project_id:'
+KILLED   sqlite_store.py 'if last is not None and rec.revision != last[0] + 1:'
+KILLED   sqlite_store.py 'if last is not None and rec.revision != last[0] + 1:'
+KILLED   sqlite_store.py 'WHEN NEW.revision <= COALESCE((SELECT max(v.revision) FROM adr_version'
+KILLED   sqlite_store.py 'WHEN NEW.revision <= COALESCE((SELECT max(v.revision) FROM design_vers'
+KILLED   sqlite_store.py "CHECK((status='PROPOSED')=(json_extract(body_json,'$.approval') IS NUL"
+KILLED   sqlite_store.py 'CREATE TRIGGER design_version_write_once_d BEFORE DELETE ON design_ver'
+KILLED   sqlite_store.py 'CREATE TRIGGER adr_version_write_once_u BEFORE UPDATE ON adr_version'
+KILLED   sqlite_store.py "'SELECT body_json,content_hash FROM adr_version v WHERE project_id=? A"
+KILLED   memory_store.py 'if versions and rec.revision != versions[-1].revision + 1:'
+KILLED   memory_store.py 'return tuple(v[-1] for (p, _), v in sorted(self._s.designs.items()) if'
+KILLED   memory_store.py 'return tuple(v[-1] for (p, _), v in sorted(self._s.adrs.items()) if p '
+90/92 killed
+--- Tests added after run 1: a design reference with the active baseline's hash but another seq; admission against a baseline at seq 3 (after a reopen). Run 2 on the same copy with the new test file: both baseline-reference variants (seq only, hash only; they share a label) and the admission mutant ---
+BASELINE exit 0 (OK)
+KILLED   architecture.py 'if (baseline.seq, baseline.content_hash) != (design.baseline.seq, desi'
+KILLED   architecture.py 'if (baseline.seq, baseline.content_hash) != (design.baseline.seq, desi'
+KILLED   architecture.py "project_id, p['id'], ar.BaselineRef(baseline.seq, baseline.content_has"
+3/3 killed

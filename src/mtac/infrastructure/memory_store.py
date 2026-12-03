@@ -7,6 +7,7 @@ import threading
 from contextlib import contextmanager
 
 from mtac.domain.common import check_id
+from mtac.domain.architecture import Adr, Design
 from mtac.domain.baseline import BaselineReopen, RequirementBaseline
 from mtac.domain.business import BusinessAnalysis
 from mtac.domain.contract import RunContract
@@ -28,6 +29,8 @@ class _State:
         self.brds = {}              # (project_id, brd_id) -> [BusinessAnalysis], one per revision
         self.intents = {}           # (project_id, content_hash) -> IntentModel (write-once snapshots)
         self.prds = {}              # (project_id, prd_id) -> [ProductDefinition], one per revision
+        self.adrs = {}              # (project_id, adr_id) -> [Adr], one per revision
+        self.designs = {}           # (project_id, design_id) -> [Design], one per revision
         self.baselines = {}         # project_id -> [RequirementBaseline | BaselineReopen], ordered by seq
         self.runs = {}              # (project_id, run_id) -> RunRecord
         self.receipts = {}          # ReceiptKey -> Receipt
@@ -121,6 +124,34 @@ class _Work:
         if versions and prd.revision != versions[-1].revision + 1:
             raise ContractError('prd_write_rejected', 'prd')
         versions.append(prd)
+
+    def adrs(self, project_id):
+        return tuple(v[-1] for (p, _), v in sorted(self._s.adrs.items()) if p == project_id)
+
+    def put_adr(self, rec):
+        self._write()
+        if not isinstance(rec, Adr):
+            raise ContractError('not_an_adr', 'adr')
+        if rec.project_id not in self._s.projects:
+            raise ContractError('unknown_project', 'project_id')
+        versions = self._s.adrs.setdefault((rec.project_id, rec.id), [])
+        if versions and rec.revision != versions[-1].revision + 1:
+            raise ContractError('adr_write_rejected', 'adr')
+        versions.append(rec)
+
+    def designs(self, project_id):
+        return tuple(v[-1] for (p, _), v in sorted(self._s.designs.items()) if p == project_id)
+
+    def put_design(self, rec):
+        self._write()
+        if not isinstance(rec, Design):
+            raise ContractError('not_a_design', 'design')
+        if rec.project_id not in self._s.projects:
+            raise ContractError('unknown_project', 'project_id')
+        versions = self._s.designs.setdefault((rec.project_id, rec.id), [])
+        if versions and rec.revision != versions[-1].revision + 1:
+            raise ContractError('design_write_rejected', 'design')
+        versions.append(rec)
 
     def baselines(self, project_id):
         return tuple(self._s.baselines.get(project_id, ()))
@@ -266,6 +297,18 @@ class MemoryStore:
         with self.transaction() as tx:
             tx.put_product_definition(prd)
         return prd.content_hash
+
+    def register_adr(self, adr):
+        """Record an ADR version (trusted path; the domain step that produced it is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.put_adr(adr)
+        return adr.content_hash
+
+    def register_design(self, design):
+        """Record a design version (trusted path; the domain step that produced it is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.put_design(design)
+        return design.content_hash
 
     def register_baseline(self, entry):
         """Append an HG-02 freeze or HG-08 reopen (trusted path; the owner's decision is the caller's duty)."""
