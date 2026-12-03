@@ -5,6 +5,8 @@ composition root from the process's OS identity. Output is one JSON object per i
 errors carry a stable code and a safe message, never a stack trace. Exit codes:
   0 SUCCEEDED/ACCEPTED   2 usage   3 REJECTED   4 FAILED   5 UNKNOWN (reconcile, do not blindly retry)
   6 environment (store locked or unavailable)
+Research and lesson subcommands (WP-P04-07) map one-to-one onto the `research.*` and `lesson.*` topics; `research
+import` reads the named UTF-8 file in the shell and sends its text.
 """
 import argparse
 import json
@@ -15,6 +17,235 @@ from mtac.ports.messages import Command, ContractError, Query, ResultStatus, tha
 EXIT = {ResultStatus.SUCCEEDED: 0, ResultStatus.ACCEPTED: 0, ResultStatus.REJECTED: 3, ResultStatus.FAILED: 4,
         ResultStatus.UNKNOWN: 5}
 PROTOCOL = '1.0'
+
+
+MAX_DOCUMENT_BYTES = 4 * 1024 * 1024          # an imported document is read whole; the core bounds its characters
+
+
+def _mutating(sp, name, help_text):
+    """A subcommand that dispatches a command: project, expected revision and idempotency key."""
+    c = sp.add_parser(name, help=help_text)
+    c.add_argument('--project', required=True)
+    c.add_argument('--expected-revision', required=True, type=int)
+    c.add_argument('--key', required=True, help='idempotency key (reuse it to retry safely)')
+    return c
+
+
+def _pair(text):
+    """`subject=version` -> {'subject', 'version'} (argparse type; a malformed pair is a usage error)."""
+    subject, sep, version = text.partition('=')
+    if not sep or not subject or not version:
+        raise argparse.ArgumentTypeError('expected subject=version')
+    return {'subject': subject, 'version': version}
+
+
+def _span(text):
+    """`source:start:end` -> {'source_id', 'start', 'end'} (argparse type)."""
+    parts = text.rsplit(':', 2)
+    if len(parts) != 3 or not parts[1].isdigit() or not parts[2].isdigit():
+        raise argparse.ArgumentTypeError('expected source:start:end')
+    return {'source_id': parts[0], 'start': int(parts[1]), 'end': int(parts[2])}
+
+
+def _pairs(values):
+    return list(values or ())
+
+
+def _spans(values):
+    return list(values or ())
+
+
+def _research_parsers(sub):
+    rs = sub.add_parser('research', help='research workflow (questions, sources, findings, knowledge)')
+    sp = rs.add_subparsers(dest='action', required=True)
+    c = _mutating(sp, 'open', 'open a research question with its budget')
+    c.add_argument('--question-id', required=True)
+    c.add_argument('--gap', required=True)
+    c.add_argument('--question', required=True)
+    c.add_argument('--max-iterations', required=True, type=int)
+    c.add_argument('--max-seconds', required=True, type=int)
+    c.add_argument('--max-sources', required=True, type=int)
+    c.add_argument('--requirement', action='append', default=[])
+    c = _mutating(sp, 'import', 'import a UTF-8 document as a source (owner)')
+    c.add_argument('--question-id', required=True)
+    c.add_argument('--source-id', required=True)
+    c.add_argument('--document-ref', required=True)
+    c.add_argument('--file', required=True, help='UTF-8 text file to import')
+    c.add_argument('--declared-class', choices=['A', 'B', 'C', 'D', 'E'])
+    c.add_argument('--declared-ref')
+    c.add_argument('--license')
+    c.add_argument('--version', dest='doc_version')
+    c = _mutating(sp, 'fetch', 'fetch a URL through the trusted fetcher (offline replay)')
+    c.add_argument('--question-id', required=True)
+    c.add_argument('--source-id', required=True)
+    c.add_argument('--url', required=True)
+    c.add_argument('--license')
+    c.add_argument('--version', dest='doc_version')
+    c = _mutating(sp, 'finding', 'record a finding citing byte spans of sources')
+    c.add_argument('--question-id', required=True)
+    c.add_argument('--finding-id', required=True)
+    c.add_argument('--claim', required=True)
+    c.add_argument('--kind', required=True, choices=['FACT', 'INFERENCE'])
+    c.add_argument('--span', action='append', default=[], type=_span, help='source:start:end (byte offsets)')
+    c.add_argument('--based-on', action='append', default=[])
+    c.add_argument('--limits')
+    c.add_argument('--applicability')
+    c = _mutating(sp, 'propose-knowledge', 'propose a knowledge record from the question\'s findings')
+    c.add_argument('--question-id', required=True)
+    c.add_argument('--record-id', required=True)
+    c.add_argument('--statement', required=True)
+    c.add_argument('--finding', action='append', required=True)
+    c.add_argument('--valid-until', required=True, help='UTC, e.g. 2027-06-30T00:00:00Z')
+    c.add_argument('--applies', action='append', default=[], type=_pair, help='subject=version')
+    c = _mutating(sp, 'review', 'mark a knowledge record reviewed')
+    c.add_argument('--record-id', required=True)
+    c.add_argument('--review-ref', required=True)
+    c = _mutating(sp, 'verify', 'verify a knowledge record with evidence')
+    c.add_argument('--record-id', required=True)
+    c.add_argument('--evidence-ref', help='verification:<id> (otherwise A/B support of every finding)')
+    c.add_argument('--observed', action='append', default=[], type=_pair, help='subject=version observed now')
+    c = _mutating(sp, 'approve', 'approve a verified knowledge record (owner)')
+    c.add_argument('--record-id', required=True)
+    c.add_argument('--approval-ref', required=True)
+    c.add_argument('--observed', action='append', default=[], type=_pair, help='subject=version observed now')
+    c = _mutating(sp, 'deprecate', 'deprecate a knowledge record (owner)')
+    c.add_argument('--record-id', required=True)
+    c.add_argument('--ref', required=True)
+    c = _mutating(sp, 'revalidate', 'start a new version of stale knowledge')
+    c.add_argument('--record-id', required=True)
+    c.add_argument('--valid-until', required=True)
+    c.add_argument('--applies', action='append', type=_pair, help='subject=version')
+    c = _mutating(sp, 'close', 'close a question: KNOWLEDGE, ADR_INPUT or BLOCKER')
+    c.add_argument('--question-id', required=True)
+    c.add_argument('--outcome', required=True, choices=['KNOWLEDGE', 'ADR_INPUT', 'BLOCKER'])
+    c.add_argument('--summary', required=True)
+    c.add_argument('--record-id')
+    c.add_argument('--finding', action='append', default=[])
+    c.add_argument('--observed', action='append', default=[], type=_pair, help='subject=version observed now')
+    c = sp.add_parser('show', help='a question with its usage, sources, findings, knowledge and outcome')
+    c.add_argument('--project', required=True)
+    c.add_argument('--question-id', required=True)
+    c = sp.add_parser('search', help='search sources, findings and knowledge of a project')
+    c.add_argument('--project', required=True)
+    c.add_argument('--text', required=True)
+    c.add_argument('--limit', type=int, default=20)
+
+
+def _lesson_parsers(sub):
+    ls = sub.add_parser('lesson', help='lessons: propose, promote with evidence, quarantine, reject')
+    sp = ls.add_subparsers(dest='action', required=True)
+    c = _mutating(sp, 'propose', 'propose a lesson')
+    c.add_argument('--candidate-id', required=True)
+    c.add_argument('--text', required=True)
+    c.add_argument('--origin-ref', required=True)
+    c.add_argument('--data-class', default='INTERNAL', choices=['PUBLIC', 'INTERNAL', 'CONFIDENTIAL'])
+    c = _mutating(sp, 'promote', 'promote a lesson with evidence (owner)')
+    c.add_argument('--candidate-id', required=True)
+    c.add_argument('--evidence-kind', required=True, choices=['FINDING', 'KNOWLEDGE', 'VERIFICATION',
+                                                              'OWNER_APPROVAL'])
+    c.add_argument('--evidence-ref', required=True)
+    c.add_argument('--memory-id', required=True)
+    c.add_argument('--observed', action='append', default=[], type=_pair, help='subject=version observed now')
+    c = _mutating(sp, 'quarantine', 'quarantine a lesson')
+    c.add_argument('--candidate-id', required=True)
+    c.add_argument('--reason', required=True)
+    c = _mutating(sp, 'reject', 'reject a lesson (owner)')
+    c.add_argument('--candidate-id', required=True)
+    c.add_argument('--reason', required=True)
+    c = sp.add_parser('show', help='a lesson with its state history')
+    c.add_argument('--project', required=True)
+    c.add_argument('--candidate-id', required=True)
+
+
+def _opt(payload, **values):
+    """Add optional fields that were given."""
+    payload.update({k: v for k, v in values.items() if v is not None})
+    return payload
+
+
+def _read_document(path):
+    with open(path, 'rb') as fh:
+        data = fh.read(MAX_DOCUMENT_BYTES + 1)
+    if len(data) > MAX_DOCUMENT_BYTES:
+        raise ValueError('document_too_large')
+    return data.decode('utf-8')
+
+
+def _research_payload(a):
+    """(topic, payload) for a mutating research subcommand."""
+    if a.action == 'open':
+        return 'research.open_question', _opt({
+            'question_id': a.question_id, 'gap': a.gap, 'question': a.question, 'max_iterations': a.max_iterations,
+            'max_seconds': a.max_seconds, 'max_sources': a.max_sources}, requirement_ids=a.requirement or None)
+    if a.action == 'import':
+        return 'research.import_document', _opt({
+            'question_id': a.question_id, 'source_id': a.source_id, 'document_ref': a.document_ref,
+            'content': _read_document(a.file)}, declared_class=a.declared_class, declared_ref=a.declared_ref,
+            license=a.license, version=a.doc_version)
+    if a.action == 'fetch':
+        return 'research.fetch', _opt({'question_id': a.question_id, 'source_id': a.source_id, 'url': a.url},
+                                      license=a.license, version=a.doc_version)
+    if a.action == 'finding':
+        return 'research.add_finding', _opt({
+            'question_id': a.question_id, 'finding_id': a.finding_id, 'claim': a.claim, 'kind': a.kind},
+            spans=_spans(a.span) or None, based_on=a.based_on or None, limits=a.limits,
+            applicability=a.applicability)
+    if a.action == 'propose-knowledge':
+        return 'research.propose_knowledge', _opt({
+            'question_id': a.question_id, 'record_id': a.record_id, 'statement': a.statement,
+            'finding_ids': a.finding, 'valid_until': a.valid_until}, applies_to=_pairs(a.applies) or None)
+    if a.action == 'review':
+        return 'research.review_knowledge', {'record_id': a.record_id, 'review_ref': a.review_ref}
+    if a.action == 'verify':
+        return 'research.verify_knowledge', _opt({'record_id': a.record_id}, evidence_ref=a.evidence_ref,
+                                                 observed_versions=_pairs(a.observed) or None)
+    if a.action == 'approve':
+        return 'research.approve_knowledge', _opt({'record_id': a.record_id, 'approval_ref': a.approval_ref},
+                                                  observed_versions=_pairs(a.observed) or None)
+    if a.action == 'deprecate':
+        return 'research.deprecate_knowledge', {'record_id': a.record_id, 'deprecation_ref': a.ref}
+    if a.action == 'revalidate':
+        return 'research.revalidate_knowledge', _opt({'record_id': a.record_id, 'valid_until': a.valid_until},
+                                                     applies_to=_pairs(a.applies) if a.applies else None)
+    if a.action == 'close':
+        return 'research.close_question', _opt({
+            'question_id': a.question_id, 'outcome': a.outcome, 'summary': a.summary}, record_id=a.record_id,
+            finding_ids=a.finding or None, observed_versions=_pairs(a.observed) or None)
+    raise AssertionError('unreachable: argparse enforces the research actions')
+
+
+def _lesson_payload(a):
+    if a.action == 'propose':
+        return 'lesson.propose', {'candidate_id': a.candidate_id, 'text': a.text, 'origin_ref': a.origin_ref,
+                                  'data_class': a.data_class}
+    if a.action == 'promote':
+        return 'lesson.promote', _opt({'candidate_id': a.candidate_id, 'evidence_kind': a.evidence_kind,
+                                       'evidence_ref': a.evidence_ref, 'memory_id': a.memory_id},
+                                      observed_versions=_pairs(a.observed) or None)
+    if a.action in ('quarantine', 'reject'):
+        return 'lesson.' + a.action, {'candidate_id': a.candidate_id, 'reason': a.reason}
+    raise AssertionError('unreachable: argparse enforces the lesson actions')
+
+
+def _dispatch(app, caller, new_id, args, topic, payload):
+    payload.update({'expected_revision': args.expected_revision, 'idempotency_key': args.key})
+    return _result(app.dispatch(Command(topic, 1, new_id(), new_id(), caller, args.project, payload,
+                                        args.expected_revision, args.key)))
+
+
+def _workflow(args, app, caller, new_id):
+    """research and lesson subcommands: one dispatch or one query each."""
+    if args.action == 'show':
+        if args.command == 'research':
+            return _result(app.query(Query('research.get_question', 1, new_id(), new_id(), caller, args.project,
+                                           {'question_id': args.question_id})))
+        return _result(app.query(Query('lesson.get', 1, new_id(), new_id(), caller, args.project,
+                                       {'candidate_id': args.candidate_id})))
+    if args.action == 'search':
+        return _result(app.query(Query('research.search', 1, new_id(), new_id(), caller, args.project,
+                                       {'text': args.text, 'limit': args.limit})))
+    topic, payload = (_research_payload if args.command == 'research' else _lesson_payload)(args)
+    return _dispatch(app, caller, new_id, args, topic, payload)
 
 
 def parser():
@@ -46,6 +277,8 @@ def parser():
     a.add_argument('--expires', required=True, help='UTC expiry, e.g. 2026-12-31T00:00:00Z')
     a.add_argument('--expected-revision', required=True, type=int)
     a.add_argument('--key', required=True)
+    _research_parsers(sub)
+    _lesson_parsers(sub)
     return p
 
 
@@ -86,6 +319,12 @@ def execute(args, app, caller, new_id):
     if args.command == 'receipt':
         return _result(app.query(Query('command.get_receipt', 1, new_id(), new_id(), caller, args.project,
                                        {'topic': args.topic, 'idempotency_key': args.key})))
+    if args.command in ('research', 'lesson'):
+        try:
+            return _workflow(args, app, caller, new_id)
+        except (OSError, ValueError):                      # unreadable, oversized or non-UTF-8 document
+            return {'status': 'REJECTED', 'error': {'code': 'cli.unreadable_document', 'class': 'FATAL',
+                                                    'message': 'The document could not be read as UTF-8 text.'}}, 2
     if args.command == 'events':
         try:
             evs = app.events(caller, 'project:' + args.project, args.after, args.limit)

@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from mtac.domain.common import ActorKind, DataClass, DomainError, check_aware, check_id, check_ref
 from mtac.domain.lessons import check_lesson_record
 from mtac.domain.memory import (DeletionReason, MemoryRecord, Reader, Scope, check_delete, check_write, visible)
+from mtac.infrastructure import txn
 from mtac.ports.messages import ContractError
 
 MAX_QUERY = 200
@@ -55,9 +56,7 @@ class SQLiteMemoryStore:
         self._store = store
 
     def _tx(self, tx, write):
-        if tx is not None:
-            return _Given(tx)
-        return self._store.transaction() if write else self._store.read()
+        return txn.scope(self._store, tx, write)
 
     # --- writes ------------------------------------------------------------------------------------------------------
     @_contract
@@ -215,16 +214,3 @@ class SQLiteMemoryStore:
         if rec.content_hash != row[13]:
             raise ContractError('memory_hash_mismatch', 'record')
         return rec
-
-
-class _Given:
-    """Use the caller's open transaction as a context manager without committing or rolling it back."""
-
-    def __init__(self, tx):
-        self._tx = tx
-
-    def __enter__(self):
-        return self._tx
-
-    def __exit__(self, *exc):
-        return False

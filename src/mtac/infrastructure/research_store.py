@@ -38,6 +38,7 @@ from mtac.domain.research import (Finding, FindingKind, KnowledgeApproval, Knowl
                                   check_content, support_class)
 from mtac.domain.memory import Scope
 from mtac.domain.untrusted import Channel, ContentFlag, FlagKind, OutboundDenial, flags_for, scan_content
+from mtac.infrastructure import txn
 from mtac.ports.messages import ContractError
 
 SCOPES = tuple(s.value for s in Scope)                 # the six memory scopes (one definition: domain.memory)
@@ -63,6 +64,8 @@ def _domain(fn):
     def wrapped(*a, **kw):
         try:
             return fn(*a, **kw)
+        except ContractError:
+            raise                                     # kept as raised (a RecordedRefusal stays one)
         except DomainError as exc:
             raise ContractError(exc.reason, exc.subject) from None
     wrapped.__name__, wrapped.__doc__ = fn.__name__, fn.__doc__
@@ -84,10 +87,10 @@ class SQLiteResearchStore:
 
     # --- questions -----------------------------------------------------------------------------------------------
     @_domain
-    def add_question(self, q):
+    def add_question(self, q, *, tx=None):
         if not isinstance(q, ResearchQuestion):
             raise ContractError('not_a_question', 'question')
-        with self._store.transaction() as tx:
+        with txn.scope(self._store, tx, True) as tx:
             self._project(tx, q.project_id)
             self._insert(tx, 'INSERT INTO research_question VALUES (?,?,?,?,?,?,?)',
                          (q.project_id, q.id, q.gap, q.question,
@@ -96,8 +99,8 @@ class SQLiteResearchStore:
                           _j(list(q.requirement_ids)), _ts(q.created_at)), 'duplicate_question')
 
     @_domain
-    def question(self, project_id, question_id):
-        with self._store.read() as r:
+    def question(self, project_id, question_id, *, tx=None):
+        with txn.scope(self._store, tx, False) as r:
             row = r._c.execute('SELECT * FROM research_question WHERE project_id=? AND id=?',
                                (check_id(project_id, 'project_id'), check_id(question_id, 'question_id'))).fetchone()
         if row is None:
@@ -108,16 +111,16 @@ class SQLiteResearchStore:
 
     # --- sources and content ---------------------------------------------------------------------------------------
     @_domain
-    def add_source(self, source, content):
+    def add_source(self, source, content, *, tx=None):
         """Store a registered source with exactly its content (write-once)."""
         if not isinstance(source, SourceRecord):
             raise ContractError('not_a_source', 'source')
         check_content(source, content)
-        with self._store.transaction() as tx:
+        with txn.scope(self._store, tx, True) as tx:
             self._put_source(tx, source, content)
 
     @_domain
-    def add_fetched_source(self, source, content, provenance):
+    def add_fetched_source(self, source, content, provenance, *, tx=None):
         """Store a fetched source, its content and its fetch provenance together (write-once, one transaction).
         The provenance must describe exactly this source: URLs, hash, length and retrieval time (schema v6)."""
         if not isinstance(source, SourceRecord):
@@ -127,7 +130,7 @@ class SQLiteResearchStore:
         check_content(source, content)
         if not provenance.matches(source):
             raise ContractError('provenance_mismatch', 'provenance')
-        with self._store.transaction() as tx:
+        with txn.scope(self._store, tx, True) as tx:
             self._put_source(tx, source, content)
             self._insert(tx, 'INSERT INTO research_fetch VALUES (?,?,?,?,?,?,?,?,?,?,?)',
                          (provenance.project_id, provenance.source_id, provenance.mode.value,
@@ -137,9 +140,9 @@ class SQLiteResearchStore:
                           provenance.content_length, _ts(provenance.retrieved_at)), 'duplicate_fetch')
 
     @_domain
-    def fetch_provenance(self, project_id, source_id):
+    def fetch_provenance(self, project_id, source_id, *, tx=None):
         """The fetch provenance of a fetched source, or None."""
-        with self._store.read() as r:
+        with txn.scope(self._store, tx, False) as r:
             row = r._c.execute('SELECT * FROM research_fetch WHERE project_id=? AND source_id=?',
                                (check_id(project_id, 'project_id'), check_id(source_id, 'source_id'))).fetchone()
         if row is None:
@@ -169,8 +172,8 @@ class SQLiteResearchStore:
                            f.detector))
 
     @_domain
-    def source(self, project_id, source_id):
-        with self._store.read() as r:
+    def source(self, project_id, source_id, *, tx=None):
+        with txn.scope(self._store, tx, False) as r:
             return self._source(r, project_id, source_id)
 
     @staticmethod
@@ -183,9 +186,9 @@ class SQLiteResearchStore:
                             SourceClass(row[9]), row[10], row[11], row[12])
 
     @_domain
-    def content(self, project_id, source_id):
+    def content(self, project_id, source_id, *, tx=None):
         """The source's bytes, re-checked against its recorded hash (a tampered blob raises content_mismatch)."""
-        with self._store.read() as r:
+        with txn.scope(self._store, tx, False) as r:
             return self._content(r, project_id, source_id)
 
     def _content(self, r, project_id, source_id):
@@ -201,9 +204,9 @@ class SQLiteResearchStore:
         return bytes(row[0])
 
     @_domain
-    def flags(self, project_id, source_id):
+    def flags(self, project_id, source_id, *, tx=None):
         """The heuristic flags recorded with a source, in content order."""
-        with self._store.read() as r:
+        with txn.scope(self._store, tx, False) as r:
             return self._flags(r, project_id, source_id)
 
     @staticmethod
@@ -214,22 +217,22 @@ class SQLiteResearchStore:
         return tuple(ContentFlag(source_id, FlagKind(k), a, b, h, d) for k, a, b, h, d in rows)
 
     @_domain
-    def finding_flags(self, project_id, finding_id):
+    def finding_flags(self, project_id, finding_id, *, tx=None):
         """Flags overlapping a span the finding cites (shown with the finding; its support is unchanged)."""
-        f = self.finding(project_id, finding_id)
+        f = self.finding(project_id, finding_id, tx=tx)
         if f is None:
             raise ContractError('unknown_finding', 'finding_id')
-        with self._store.read() as r:
+        with txn.scope(self._store, tx, False) as r:
             flags = tuple(x for sid in sorted({s.source_id for s in f.spans}) for x in self._flags(r, project_id, sid))
         return flags_for(f, flags)
 
     # --- denials ---------------------------------------------------------------------------------------------------
     @_domain
-    def add_denial(self, denial):
+    def add_denial(self, denial, *, tx=None):
         """Record a refused outbound text or research action (write-once; the text itself is never stored)."""
         if not isinstance(denial, OutboundDenial):
             raise ContractError('not_a_denial', 'denial')
-        with self._store.transaction() as tx:
+        with txn.scope(self._store, tx, True) as tx:
             self._project(tx, denial.project_id)
             if tx._c.execute('SELECT 1 FROM research_question WHERE project_id=? AND id=?',
                              (denial.project_id, denial.question_id)).fetchone() is None:
@@ -239,8 +242,8 @@ class SQLiteResearchStore:
                           denial.subject, denial.text_sha256, _ts(denial.at)), 'duplicate_denial')
 
     @_domain
-    def denials(self, project_id, question_id):
-        with self._store.read() as r:
+    def denials(self, project_id, question_id, *, tx=None):
+        with txn.scope(self._store, tx, False) as r:
             rows = r._c.execute('SELECT * FROM research_denial WHERE project_id=? AND question_id=? ORDER BY id',
                                 (check_id(project_id, 'project_id'),
                                  check_id(question_id, 'question_id'))).fetchall()
@@ -248,11 +251,11 @@ class SQLiteResearchStore:
 
     # --- findings --------------------------------------------------------------------------------------------------
     @_domain
-    def add_finding(self, finding):
+    def add_finding(self, finding, *, tx=None):
         """Store a finding after checking every citation against stored content; returns its support class."""
         if not isinstance(finding, Finding):
             raise ContractError('not_a_finding', 'finding')
-        with self._store.transaction() as tx:
+        with txn.scope(self._store, tx, True) as tx:
             self._project(tx, finding.project_id)
             if tx._c.execute('SELECT 1 FROM research_question WHERE project_id=? AND id=?',
                              (finding.project_id, finding.question_id)).fetchone() is None:
@@ -279,8 +282,8 @@ class SQLiteResearchStore:
         return support
 
     @_domain
-    def finding(self, project_id, finding_id):
-        with self._store.read() as r:
+    def finding(self, project_id, finding_id, *, tx=None):
+        with txn.scope(self._store, tx, False) as r:
             row = r._c.execute('SELECT * FROM research_finding WHERE project_id=? AND id=?',
                                (check_id(project_id, 'project_id'), check_id(finding_id, 'finding_id'))).fetchone()
         if row is None:
@@ -289,8 +292,8 @@ class SQLiteResearchStore:
                        tuple(Span(*s) for s in json.loads(row[5])), tuple(json.loads(row[6])), row[7], row[8])
 
     @_domain
-    def finding_support(self, project_id, finding_id):
-        with self._store.read() as r:
+    def finding_support(self, project_id, finding_id, *, tx=None):
+        with txn.scope(self._store, tx, False) as r:
             row = r._c.execute('SELECT support_class FROM research_finding WHERE project_id=? AND id=?',
                                (check_id(project_id, 'project_id'), check_id(finding_id, 'finding_id'))).fetchone()
         if row is None:
@@ -299,7 +302,7 @@ class SQLiteResearchStore:
 
     # --- knowledge (append-only versions) --------------------------------------------------------------------------
     @_domain
-    def put_knowledge(self, record, *, actor_id, recorded_at, scope='RESEARCH'):
+    def put_knowledge(self, record, *, actor_id, recorded_at, scope='RESEARCH', tx=None):
         """Append `record` as the next revision. The first row must be revision 0; later rows must be exactly the
         current revision + 1, of the same project, and in the same scope."""
         if not isinstance(record, KnowledgeRecord):
@@ -309,7 +312,7 @@ class SQLiteResearchStore:
         check_aware(recorded_at, 'recorded_at')
         if not isinstance(actor_id, str) or not actor_id:
             raise ContractError('actor_required', 'actor_id')
-        with self._store.transaction() as tx:
+        with txn.scope(self._store, tx, True) as tx:
             self._project(tx, record.project_id)
             head = tx._c.execute('SELECT revision, version, scope FROM knowledge_version WHERE project_id=? AND '
                                  'record_id=? ORDER BY revision DESC LIMIT 1',
@@ -333,14 +336,14 @@ class SQLiteResearchStore:
             self._index(tx, record.statement, record.project_id, 'knowledge', record.id, record.revision)
 
     @_domain
-    def knowledge(self, project_id, record_id):
+    def knowledge(self, project_id, record_id, *, tx=None):
         """Current (latest) version, or None."""
-        h = self.knowledge_history(project_id, record_id)
+        h = self.knowledge_history(project_id, record_id, tx=tx)
         return h[-1] if h else None
 
     @_domain
-    def knowledge_history(self, project_id, record_id):
-        with self._store.read() as r:
+    def knowledge_history(self, project_id, record_id, *, tx=None):
+        with txn.scope(self._store, tx, False) as r:
             rows = r._c.execute('SELECT * FROM knowledge_version WHERE project_id=? AND record_id=? ORDER BY '
                                 'revision', (check_id(project_id, 'project_id'),
                                              check_id(record_id, 'record_id'))).fetchall()
@@ -355,15 +358,15 @@ class SQLiteResearchStore:
         return tuple(out)
 
     @_domain
-    def knowledge_scope(self, project_id, record_id):
-        with self._store.read() as r:
+    def knowledge_scope(self, project_id, record_id, *, tx=None):
+        with txn.scope(self._store, tx, False) as r:
             row = r._c.execute('SELECT scope FROM knowledge_version WHERE project_id=? AND record_id=? LIMIT 1',
                                (check_id(project_id, 'project_id'), check_id(record_id, 'record_id'))).fetchone()
         return row[0] if row else None
 
     # --- search -----------------------------------------------------------------------------------------------------
     @_domain
-    def search(self, project_id, text, kinds=KINDS, limit=20):
+    def search(self, project_id, text, kinds=KINDS, limit=20, *, tx=None):
         """References (kind, ref_id, revision) in this project whose indexed text contains `text` (≥ 3 characters,
         trigram). Knowledge hits are only the current revision of each record."""
         check_id(project_id, 'project_id')
@@ -375,7 +378,7 @@ class SQLiteResearchStore:
         if not isinstance(limit, int) or isinstance(limit, bool) or not 0 < limit <= MAX_RESULTS:
             raise ContractError('invalid_limit', 'limit')
         phrase = '"' + text.strip().replace('"', '""') + '"'
-        with self._store.read() as r:
+        with txn.scope(self._store, tx, False) as r:
             rows = r._c.execute(
                 'SELECT kind, ref_id, revision FROM research_fts WHERE research_fts MATCH ? AND project_id=? '
                 'AND kind IN (%s) ORDER BY rank' % ','.join('?' * len(kinds)),

@@ -19,7 +19,8 @@ from datetime import datetime, timezone
 from mtac.domain.common import ActorKind, DataClass, DomainError, check_id
 from mtac.domain.lessons import (Evidence, EvidenceKind, LessonCandidate, LessonEvent, LessonPromotion, LessonState,
                                  check_change, check_proposer, initial_state, promote, screen)
-from mtac.ports.messages import ContractError
+from mtac.infrastructure import txn
+from mtac.ports.messages import ContractError, RecordedRefusal
 
 
 def _ts(dt):
@@ -34,6 +35,8 @@ def _contract(fn):
     def wrapped(*a, **kw):
         try:
             return fn(*a, **kw)
+        except ContractError:
+            raise                                     # kept as raised (a RecordedRefusal stays one)
         except DomainError as exc:
             raise ContractError(exc.reason, exc.subject) from None
     wrapped.__name__, wrapped.__doc__ = fn.__name__, fn.__doc__
@@ -48,13 +51,13 @@ class SQLiteLessonStore:
 
     # --- writes ------------------------------------------------------------------------------------------------------
     @_contract
-    def propose(self, candidate, *, actor_kind, actor_id, project_id):
+    def propose(self, candidate, *, actor_kind, actor_id, project_id, tx=None):
         """Store a candidate and its first event: PROPOSED, or QUARANTINED when the screen finds anything."""
         check_proposer(candidate, actor_kind=actor_kind, actor_id=actor_id, project_id=project_id)
         state, reason = initial_state(candidate)
         event = LessonEvent(candidate.project_id, candidate.id, 1, state, actor_kind, actor_id, candidate.proposed_at,
                             reason=reason)
-        with self._store.transaction() as tx:
+        with txn.scope(self._store, tx, True) as tx:
             if not tx.project_exists(candidate.project_id):
                 raise ContractError('unknown_project', 'project_id')
             if self._row(tx, candidate.project_id, candidate.id) is not None:
@@ -68,10 +71,10 @@ class SQLiteLessonStore:
 
     @_contract
     def promote(self, project_id, candidate_id, *, actor_kind, actor_id, evidence, memory_id, now, support=None,
-                knowledge_trusted=False):
+                knowledge_trusted=False, tx=None):
         """Promote a PROPOSED candidate with evidence. Returns (memory record, promotion)."""
         refused = None
-        with self._store.transaction() as tx:
+        with txn.scope(self._store, tx, True) as tx:
             cand, events = self._load(tx, project_id, candidate_id)
             try:
                 record, promotion = promote(cand, events[-1].state, actor_kind=actor_kind, actor_id=actor_id,
@@ -90,20 +93,21 @@ class SQLiteLessonStore:
                 self._event(tx, LessonEvent(project_id, candidate_id, len(events) + 1, LessonState.PROMOTED,
                                             actor_kind, actor_id, now, evidence=evidence))
                 self._memory.put_lesson(record, candidate=cand, promotion=promotion, tx=tx)
-        if refused is not None:                     # the quarantine is committed; the promotion is not
-            raise ContractError(refused.reason, refused.subject)
+        if refused is not None:                     # the quarantine is kept (committed); the promotion is not
+            raise RecordedRefusal(refused.reason, refused.subject)
         return record, promotion
 
     @_contract
-    def quarantine(self, project_id, candidate_id, *, actor_kind, actor_id, reason, now):
-        return self._change(project_id, candidate_id, LessonState.QUARANTINED, actor_kind, actor_id, reason, now)
+    def quarantine(self, project_id, candidate_id, *, actor_kind, actor_id, reason, now, tx=None):
+        return self._change(project_id, candidate_id, LessonState.QUARANTINED, actor_kind, actor_id, reason, now,
+                            tx)
 
     @_contract
-    def reject(self, project_id, candidate_id, *, actor_kind, actor_id, reason, now):
-        return self._change(project_id, candidate_id, LessonState.REJECTED, actor_kind, actor_id, reason, now)
+    def reject(self, project_id, candidate_id, *, actor_kind, actor_id, reason, now, tx=None):
+        return self._change(project_id, candidate_id, LessonState.REJECTED, actor_kind, actor_id, reason, now, tx)
 
-    def _change(self, project_id, candidate_id, to, actor_kind, actor_id, reason, now):
-        with self._store.transaction() as tx:
+    def _change(self, project_id, candidate_id, to, actor_kind, actor_id, reason, now, tx):
+        with txn.scope(self._store, tx, True) as tx:
             _, events = self._load(tx, project_id, candidate_id)
             check_change(events[-1].state, to, actor_kind=actor_kind)
             event = LessonEvent(project_id, candidate_id, len(events) + 1, to, actor_kind, actor_id, now, reason=reason)
@@ -112,27 +116,27 @@ class SQLiteLessonStore:
 
     # --- reads -------------------------------------------------------------------------------------------------------
     @_contract
-    def candidate(self, project_id, candidate_id):
-        with self._store.read() as r:
+    def candidate(self, project_id, candidate_id, *, tx=None):
+        with txn.scope(self._store, tx, False) as r:
             row = self._row(r, project_id, candidate_id)
         return None if row is None else self._candidate(row)
 
     @_contract
-    def events(self, project_id, candidate_id):
-        with self._store.read() as r:
+    def events(self, project_id, candidate_id, *, tx=None):
+        with txn.scope(self._store, tx, False) as r:
             return self._events(r, project_id, candidate_id)
 
     @_contract
-    def state(self, project_id, candidate_id):
-        events = self.events(project_id, candidate_id)
+    def state(self, project_id, candidate_id, *, tx=None):
+        events = self.events(project_id, candidate_id, tx=tx)
         if not events:
             raise ContractError('unknown_candidate', 'candidate_id')
         return events[-1].state
 
     @_contract
-    def provenance(self, project_id, memory_record_id):
+    def provenance(self, project_id, memory_record_id, *, tx=None):
         """The chain behind a LESSONS record: (candidate, events, promotion), or None."""
-        with self._store.read() as r:
+        with txn.scope(self._store, tx, False) as r:
             row = r._c.execute('SELECT * FROM lesson_promotion WHERE project_id=? AND memory_record_id=?',
                                (check_id(project_id, 'project_id'),
                                 check_id(memory_record_id, 'memory_record_id'))).fetchone()

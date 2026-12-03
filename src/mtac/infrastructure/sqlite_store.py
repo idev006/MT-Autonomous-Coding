@@ -26,7 +26,7 @@ from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -332,8 +332,68 @@ CREATE TRIGGER lesson_promotion_write_once_u BEFORE UPDATE ON lesson_promotion
 CREATE TRIGGER lesson_promotion_write_once_d BEFORE DELETE ON lesson_promotion
   BEGIN SELECT RAISE(ABORT,'append_only'); END;
 """.format(hex_candidate=_HEX.format('content_hash'), hex_promotion=_HEX.format('candidate_hash'))
+# v8 (WP-P04-07): the research workflow. Each question has a write-once list of steps (OPENED first, numbered without
+# gaps), knowledge records are linked to the question they were proposed from, and each question has at most one
+# outcome. After the outcome no step is taken. A KNOWLEDGE outcome needs a record linked to the same question whose
+# current state is APPROVED; ADR input names findings; only the owner or the trusted core takes steps.
+SCHEMA_V8 = """
+CREATE TABLE research_step (
+  project_id TEXT NOT NULL, question_id TEXT NOT NULL, seq INTEGER NOT NULL CHECK(seq>=1),
+  kind TEXT NOT NULL CHECK(kind IN ('OPENED','SOURCE','DENIED','FINDING','KNOWLEDGE')),
+  ref TEXT NOT NULL, actor_kind TEXT NOT NULL CHECK(actor_kind IN ('OWNER','SYSTEM')), actor_id TEXT NOT NULL,
+  at TEXT NOT NULL,
+  CHECK((seq=1)=(kind='OPENED')),
+  PRIMARY KEY(project_id,question_id,seq),
+  FOREIGN KEY(project_id,question_id) REFERENCES research_question(project_id,id)
+) STRICT;
+CREATE TABLE research_knowledge_link (
+  project_id TEXT NOT NULL, record_id TEXT NOT NULL, question_id TEXT NOT NULL,
+  PRIMARY KEY(project_id,record_id),
+  FOREIGN KEY(project_id,question_id) REFERENCES research_question(project_id,id)
+) STRICT;
+CREATE TABLE research_outcome (
+  project_id TEXT NOT NULL, question_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK(kind IN ('KNOWLEDGE','ADR_INPUT','BLOCKER')), record_id TEXT,
+  finding_ids_json TEXT NOT NULL CHECK(json_valid(finding_ids_json)), summary TEXT NOT NULL,
+  actor_kind TEXT NOT NULL CHECK(actor_kind IN ('OWNER','SYSTEM')), actor_id TEXT NOT NULL, closed_at TEXT NOT NULL,
+  CHECK((kind='KNOWLEDGE')=(record_id IS NOT NULL)),
+  CHECK(kind<>'ADR_INPUT' OR json_array_length(finding_ids_json)>0),
+  PRIMARY KEY(project_id,question_id),
+  FOREIGN KEY(project_id,question_id) REFERENCES research_question(project_id,id)
+) STRICT;
+CREATE TRIGGER research_step_in_order BEFORE INSERT ON research_step
+  WHEN NEW.seq <> (SELECT count(*) FROM research_step s WHERE s.project_id=NEW.project_id
+                   AND s.question_id=NEW.question_id) + 1
+  BEGIN SELECT RAISE(ABORT,'step_out_of_order'); END;
+CREATE TRIGGER research_step_after_close BEFORE INSERT ON research_step
+  WHEN EXISTS (SELECT 1 FROM research_outcome o WHERE o.project_id=NEW.project_id AND o.question_id=NEW.question_id)
+  BEGIN SELECT RAISE(ABORT,'question_closed'); END;
+CREATE TRIGGER research_link_requires_record BEFORE INSERT ON research_knowledge_link
+  WHEN NOT EXISTS (SELECT 1 FROM knowledge_version v WHERE v.project_id=NEW.project_id
+                   AND v.record_id=NEW.record_id AND v.revision=0)
+  BEGIN SELECT RAISE(ABORT,'link_requires_record'); END;
+CREATE TRIGGER research_outcome_knowledge_approved BEFORE INSERT ON research_outcome
+  WHEN NEW.kind='KNOWLEDGE' AND (
+    NOT EXISTS (SELECT 1 FROM research_knowledge_link l WHERE l.project_id=NEW.project_id
+                AND l.record_id=NEW.record_id AND l.question_id=NEW.question_id)
+    OR COALESCE((SELECT v.state FROM knowledge_version v WHERE v.project_id=NEW.project_id
+                 AND v.record_id=NEW.record_id ORDER BY v.revision DESC LIMIT 1), '')<>'APPROVED')
+  BEGIN SELECT RAISE(ABORT,'outcome_refused'); END;
+CREATE TRIGGER research_step_write_once_u BEFORE UPDATE ON research_step
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_step_write_once_d BEFORE DELETE ON research_step
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_knowledge_link_write_once_u BEFORE UPDATE ON research_knowledge_link
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_knowledge_link_write_once_d BEFORE DELETE ON research_knowledge_link
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_outcome_write_once_u BEFORE UPDATE ON research_outcome
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER research_outcome_write_once_d BEFORE DELETE ON research_outcome
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+"""
 MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5,
-              6: SCHEMA_V6, 7: SCHEMA_V7}                         # version -> statements; one tx each
+              6: SCHEMA_V6, 7: SCHEMA_V7, 8: SCHEMA_V8}                         # version -> statements; one tx each
 
 
 def _ts(dt):

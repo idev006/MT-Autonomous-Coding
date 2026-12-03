@@ -20,6 +20,11 @@ class ContractError(DomainError):
     """A port contract was violated (stable reason code; never echoes values)."""
 
 
+class RecordedRefusal(ContractError):
+    """A request was refused *and* the refusal was recorded (a denial, a quarantine, a blocker) in the same
+    transaction. The record must be kept: a caller holding the transaction commits it, then reports the refusal."""
+
+
 def check_uuid(value, kind):
     if not isinstance(value, str) or not UUID.match(value):
         raise ContractError('invalid_uuid', kind)

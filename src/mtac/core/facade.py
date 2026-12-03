@@ -17,12 +17,15 @@ from datetime import datetime
 from mtac.communication.topics import validate
 from mtac.core.errors import Rejected, deny
 from mtac.core.governor import grant_approval
-from mtac.domain.common import ActorKind, DataClass, DomainError, canonical_hash
+from mtac.domain.common import Actor, ActorKind, DataClass, DomainError, canonical_hash
+from mtac.domain.lessons import Evidence, EvidenceKind
 from mtac.domain.manifest import ManifestKind
 from mtac.domain.memory import DeletionReason, MemoryRecord, Reader, Scope
+from mtac.domain.research import FindingKind, ResearchBudget, SourceClass
+from mtac.domain.research_workflow import OutcomeKind
 from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import (Command, CommandResult, ContractError, ErrorClass, ErrorInfo, Event, MessageType,
-                                 Query, QueryResult, ResultStatus, Role, thaw_json)
+                                 Query, QueryResult, RecordedRefusal, ResultStatus, Role, thaw_json)
 from mtac.ports.store import Receipt, ReceiptKey
 
 
@@ -33,16 +36,23 @@ class Effect:
     status: ResultStatus = ResultStatus.ACCEPTED
 
 
+def _utc(text):
+    return datetime.fromisoformat(text.replace('Z', '+00:00'))
+
+
 def stream_of(project_id):
     return 'project:' + project_id
 
 
 class CoreFacade:
-    def __init__(self, registry, store, clock, new_id, state_identity, config_hash, memory=None):
+    def __init__(self, registry, store, clock, new_id, state_identity, config_hash, memory=None, research=None,
+                 lessons=None):
         """`clock()` returns an aware UTC datetime; `new_id()` returns a fresh UUID string; `state_identity` is the
         trusted Caller the core itself uses for state events (role STATE_MANAGER); `config_hash()` returns the hash
         of the current effective configuration snapshot (a frozen contract must match it to start). `memory` is the
-        scoped memory store (WP-P04-05); without it the memory topics are not offered."""
+        scoped memory store (WP-P04-05), `research` the ResearchWorkflow and `lessons` the LessonService
+        (WP-P04-07); the topics of a service that is not given are not offered (`research.fetch` only when the
+        workflow has a fetcher)."""
         if not state_identity.has(Role.STATE_MANAGER):
             raise ContractError('state_identity_required', 'state_identity')
         if not callable(config_hash):
@@ -57,6 +67,24 @@ class CoreFacade:
             self._commands.update({'memory.put': self._memory_put, 'memory.delete': self._memory_delete,
                                    'memory.set_hold': self._memory_set_hold})
             self._queries['memory.query'] = self._memory_query
+        self._research, self._lessons = research, lessons
+        if research is not None:
+            self._commands.update({
+                'research.open_question': self._research_open, 'research.import_document': self._research_import,
+                'research.add_finding': self._research_finding, 'research.propose_knowledge': self._research_propose,
+                'research.review_knowledge': self._research_review, 'research.verify_knowledge': self._research_verify,
+                'research.approve_knowledge': self._research_approve,
+                'research.deprecate_knowledge': self._research_deprecate,
+                'research.revalidate_knowledge': self._research_revalidate,
+                'research.close_question': self._research_close})
+            if research.can_fetch:
+                self._commands['research.fetch'] = self._research_fetch
+            self._queries.update({'research.get_question': self._research_get,
+                                  'research.search': self._research_search})
+        if lessons is not None:
+            self._commands.update({'lesson.propose': self._lesson_propose, 'lesson.promote': self._lesson_promote,
+                                   'lesson.quarantine': self._lesson_quarantine, 'lesson.reject': self._lesson_reject})
+            self._queries['lesson.get'] = self._lesson_get
 
     # ---------------------------------------------------------------- commands
     def dispatch(self, command):
@@ -86,14 +114,27 @@ class CoreFacade:
                 current = tx.project_revision(command.project_id)
                 if command.expected_revision != current:
                     raise Rejected('revision.stale', ErrorClass.BLOCKED, 'The project changed; reload and retry.')
-                effect = self._commands[topic.name](tx, command)
-                now = self._clock()
-                for ev_topic, run_id, payload in effect.events:
-                    self._append(tx, ev_topic, command.project_id, run_id, payload, command.correlation_id,
-                                 command.command_id, now)
-                tx.set_project_revision(command.project_id, current + 1)
-                receipt = Receipt(key, digest, 'rcpt-' + self._new_id(), effect.status, effect.result, now)
-                tx.put_receipt(receipt)
+                try:
+                    effect = self._commands[topic.name](tx, command)
+                except RecordedRefusal as exc:
+                    # refused, but what was recorded (a denial, a blocker, a quarantine) is kept: commit it with a
+                    # new revision. No receipt: only effects that happened are receipted, and a retry is refused
+                    # again by the recorded state.
+                    tx.set_project_revision(command.project_id, current + 1)
+                    refused = exc
+                else:
+                    refused = None
+                    now = self._clock()
+                    for ev_topic, run_id, payload in effect.events:
+                        self._append(tx, ev_topic, command.project_id, run_id, payload, command.correlation_id,
+                                     command.command_id, now)
+                    tx.set_project_revision(command.project_id, current + 1)
+                    receipt = Receipt(key, digest, 'rcpt-' + self._new_id(), effect.status, effect.result, now)
+                    tx.put_receipt(receipt)
+            if refused is not None:
+                return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED,
+                                     error=ErrorInfo('refused.' + refused.reason, ErrorClass.POLICY_DENIED,
+                                                     'Refused. The refusal was recorded.'))
             return CommandResult(command.command_id, command.correlation_id, effect.status, effect.result,
                                  receipt_id=receipt.receipt_id)
         except Rejected as r:
@@ -212,6 +253,160 @@ class CoreFacade:
         self._memory.set_hold(command.project_id, p['record_id'], p['hold_ref'], actor_kind=ActorKind.OWNER, tx=tx)
         return Effect({'record_id': p['record_id'], 'hold_ref': p['hold_ref']}, (), ResultStatus.SUCCEEDED)
 
+    # research workflow (WP-P04-07). OPERATOR topics run as the trusted core (SYSTEM) on the operator's behalf, with the
+    # operator's principal recorded as the actor; APPROVER topics run as the OWNER. Each change commits with its
+    # receipt in one transaction. A recorded refusal (URL denial, budget blocker, quarantine at promotion) is kept
+    # and answered REJECTED (see `dispatch`).
+    @staticmethod
+    def _operator(command):
+        return Actor(ActorKind.SYSTEM, command.caller.principal)
+
+    @staticmethod
+    def _owner(command):
+        return Actor(ActorKind.OWNER, command.caller.principal)
+
+    @staticmethod
+    def _versions(items):
+        return {i['subject']: i['version'] for i in items or ()}
+
+    @staticmethod
+    def _applies(items):
+        return tuple((i['subject'], i['version']) for i in items or ())
+
+    def _research_open(self, tx, command):
+        p = command.payload
+        q = self._research.open_question(
+            self._operator(command), command.project_id, p['question_id'], gap=p['gap'], question=p['question'],
+            budget=ResearchBudget(p['max_iterations'], p['max_seconds'], p['max_sources']),
+            requirement_ids=tuple(p.get('requirement_ids', ())), tx=tx)
+        return Effect({'question_id': q.id}, (), ResultStatus.SUCCEEDED)
+
+    def _acquiring(self, tx, command, step):
+        """Run an acquisition step; a budget blocker also emits `research.completed` (BLOCKER) before refusing."""
+        try:
+            return step()
+        except RecordedRefusal as exc:
+            if exc.reason == 'budget_exhausted':
+                self._append(tx, 'research.completed', command.project_id, None,
+                             {'question_id': command.payload['question_id'], 'outcome': 'BLOCKER',
+                              'record_id': None, 'findings': 0},
+                             command.correlation_id, command.command_id, self._clock())
+            raise
+
+    def _research_import(self, tx, command):
+        p = command.payload
+        declared = p.get('declared_class')
+        source = self._acquiring(tx, command, lambda: self._research.import_document(
+            self._owner(command), command.project_id, p['question_id'], p['source_id'],
+            document_ref=p['document_ref'], content=p['content'].encode('utf-8'),
+            declared_class=SourceClass(declared) if declared else None, declared_ref=p.get('declared_ref'),
+            license=p.get('license', 'UNKNOWN'), version=p.get('version'), tx=tx))
+        return Effect({'source_id': source.id, 'class': source.source_class.value,
+                       'content_sha256': source.content_sha256}, (), ResultStatus.SUCCEEDED)
+
+    def _research_fetch(self, tx, command):
+        p = command.payload
+        source, prov = self._acquiring(tx, command, lambda: self._research.fetch(
+            self._operator(command), command.project_id, p['question_id'], p['source_id'], url=p['url'],
+            license=p.get('license', 'UNKNOWN'), version=p.get('version'), tx=tx))
+        return Effect({'source_id': source.id, 'class': source.source_class.value,
+                       'content_sha256': source.content_sha256, 'final_url': prov.final_url,
+                       'redirects': len(prov.redirects)}, (), ResultStatus.SUCCEEDED)
+
+    def _research_finding(self, tx, command):
+        p = command.payload
+        finding, support = self._acquiring(tx, command, lambda: self._research.add_finding(
+            self._operator(command), command.project_id, p['question_id'], p['finding_id'], claim=p['claim'],
+            kind=FindingKind(p['kind']), spans=tuple((s['source_id'], s['start'], s['end'])
+                                                     for s in p.get('spans', ())),
+            based_on=tuple(p.get('based_on', ())), limits=p.get('limits'), applicability=p.get('applicability'),
+            tx=tx))
+        return Effect({'finding_id': finding.id, 'support': support.value if support else None},
+                      (), ResultStatus.SUCCEEDED)
+
+    def _research_propose(self, tx, command):
+        p = command.payload
+        rec = self._acquiring(tx, command, lambda: self._research.propose_knowledge(
+            self._operator(command), command.project_id, p['question_id'], p['record_id'], statement=p['statement'],
+            finding_ids=tuple(p['finding_ids']), valid_until=_utc(p['valid_until']),
+            applies_to=self._applies(p.get('applies_to')), tx=tx))
+        return self._knowledge_effect(rec)
+
+    @staticmethod
+    def _knowledge_effect(rec):
+        return Effect({'record_id': rec.id, 'state': rec.state.value, 'version': rec.version,
+                       'revision': rec.revision, 'content_hash': rec.content_hash}, (), ResultStatus.SUCCEEDED)
+
+    def _research_review(self, tx, command):
+        p = command.payload
+        return self._knowledge_effect(self._research.review(self._operator(command), command.project_id,
+                                                            p['record_id'], review_ref=p['review_ref'], tx=tx))
+
+    def _research_verify(self, tx, command):
+        p = command.payload
+        return self._knowledge_effect(self._research.verify(
+            self._operator(command), command.project_id, p['record_id'], evidence_ref=p.get('evidence_ref'),
+            observed_versions=self._versions(p.get('observed_versions')), tx=tx))
+
+    def _research_approve(self, tx, command):
+        p = command.payload
+        return self._knowledge_effect(self._research.approve(
+            self._owner(command), command.project_id, p['record_id'], approval_ref=p['approval_ref'],
+            observed_versions=self._versions(p.get('observed_versions')), tx=tx))
+
+    def _research_deprecate(self, tx, command):
+        p = command.payload
+        return self._knowledge_effect(self._research.deprecate(self._owner(command), command.project_id,
+                                                               p['record_id'], ref=p['deprecation_ref'], tx=tx))
+
+    def _research_revalidate(self, tx, command):
+        p = command.payload
+        applies = p.get('applies_to')
+        return self._knowledge_effect(self._research.revalidate(
+            self._operator(command), command.project_id, p['record_id'], valid_until=_utc(p['valid_until']),
+            applies_to=self._applies(applies) if applies is not None else None, tx=tx))
+
+    def _research_close(self, tx, command):
+        p = command.payload
+        out = self._research.close(
+            self._operator(command), command.project_id, p['question_id'], kind=OutcomeKind(p['outcome']),
+            summary=p['summary'], record_id=p.get('record_id'), finding_ids=tuple(p.get('finding_ids', ())),
+            observed_versions=self._versions(p.get('observed_versions')), tx=tx)
+        return Effect({'question_id': out.question_id, 'outcome': out.kind.value},
+                      (('research.completed', None, {'question_id': out.question_id, 'outcome': out.kind.value,
+                                                     'record_id': out.record_id,
+                                                     'findings': len(out.finding_ids)}),),
+                      ResultStatus.SUCCEEDED)
+
+    # lessons (WP-P04-06/07): the operator proposes and quarantines (as the trusted core); the owner promotes and
+    # rejects.
+    def _lesson_propose(self, tx, command):
+        p = command.payload
+        ev = self._lessons.propose(self._operator(command), command.project_id, p['candidate_id'], p['text'],
+                                   origin_ref=p['origin_ref'], data_class=DataClass(p['data_class']), tx=tx)
+        return Effect({'candidate_id': ev.candidate_id, 'state': ev.state.value, 'reason': ev.reason}, (),
+                      ResultStatus.SUCCEEDED)
+
+    def _lesson_promote(self, tx, command):
+        p = command.payload
+        record, promotion = self._lessons.promote(
+            self._owner(command), command.project_id, p['candidate_id'],
+            Evidence(EvidenceKind(p['evidence_kind']), p['evidence_ref']), memory_id=p['memory_id'],
+            observed_versions=self._versions(p.get('observed_versions')), tx=tx)
+        return Effect({'candidate_id': promotion.candidate_id, 'memory_record_id': record.id,
+                       'candidate_hash': promotion.candidate_hash}, (), ResultStatus.SUCCEEDED)
+
+    def _lesson_quarantine(self, tx, command):
+        p = command.payload
+        ev = self._lessons.quarantine(self._operator(command), command.project_id, p['candidate_id'], p['reason'],
+                                      tx=tx)
+        return Effect({'candidate_id': ev.candidate_id, 'state': ev.state.value}, (), ResultStatus.SUCCEEDED)
+
+    def _lesson_reject(self, tx, command):
+        p = command.payload
+        ev = self._lessons.reject(self._owner(command), command.project_id, p['candidate_id'], p['reason'], tx=tx)
+        return Effect({'candidate_id': ev.candidate_id, 'state': ev.state.value}, (), ResultStatus.SUCCEEDED)
+
     # ---------------------------------------------------------------- queries
     def query(self, query):
         if not isinstance(query, Query):
@@ -238,6 +433,36 @@ class CoreFacade:
                               'author_kind': m.author_kind.value, 'created_at': m.created_at.isoformat(),
                               'expires_at': m.expires_at.isoformat() if m.expires_at else None} for m in recs]},
                 r.last_sequence(stream_of(query.project_id)))
+
+    def _research_get(self, r, query):
+        try:
+            result = self._research.status(query.project_id, query.payload['question_id'], tx=r)
+        except ContractError as exc:
+            raise Rejected('research.' + exc.reason, ErrorClass.FATAL, 'Unknown or unreadable question.') from None
+        return result, r.last_sequence(stream_of(query.project_id))
+
+    def _research_search(self, r, query):
+        p = query.payload
+        hits = self._research.search(query.project_id, p['text'], limit=p['limit'], tx=r)
+        return ({'hits': [{'kind': k, 'ref_id': ref, 'revision': rev} for k, ref, rev in hits]},
+                r.last_sequence(stream_of(query.project_id)))
+
+    def _lesson_get(self, r, query):
+        cid = query.payload['candidate_id']
+        try:
+            cand, events = self._lessons.view(query.project_id, cid, tx=r)
+        except ContractError as exc:
+            raise Rejected('lesson.' + exc.reason, ErrorClass.FATAL, 'Unreadable lesson.') from None
+        if cand is None:
+            raise Rejected('lesson.unknown', ErrorClass.FATAL, 'Unknown lesson.')
+        return ({'candidate_id': cand.id, 'text': cand.text, 'data_class': cand.data_class.value,
+                 'origin_kind': cand.origin_kind.value, 'origin_ref': cand.origin_ref,
+                 'state': events[-1].state.value,
+                 'events': [{'seq': e.seq, 'state': e.state.value, 'actor_kind': e.actor_kind.value,
+                             'at': e.at.isoformat(), 'reason': e.reason,
+                             'evidence': None if e.evidence is None else {'kind': e.evidence.kind.value,
+                                                                          'ref': e.evidence.ref}}
+                            for e in events]}, r.last_sequence(stream_of(query.project_id)))
 
     def _run_status(self, r, query):
         run = r.get_run(query.project_id, query.run_id)

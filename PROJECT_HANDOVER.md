@@ -316,3 +316,18 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - deleting a promoted lesson leaves the candidate text, so candidate erasure on owner request is still to be built;
   - the retention values still need owner approval.
 - **Next:** WP-P04-07, the research workflow, facade and CLI. Live Codex use there needs owner decision 4.
+
+## Update 2026-12-03 - WP-P04-07 research workflow, facade and CLI done (offline)
+- **Workflow** (`domain/research_workflow.py`, `core/research_workflow.py`): gap → question → sources → assessment → comparison → finding → review → verified → owner-approved knowledge, ADR input or blocker.
+  - Steps are write-once and taken only by the owner or the trusted core.
+  - Budget: every acquisition attempt (acquired or denied) is an iteration; sources and time are bounded. A step past a bound is refused and the question closes as a BLOCKER.
+  - Verification by support needs A/B support for every finding and no flagged citation; otherwise a `verification:` reference.
+  - A KNOWLEDGE outcome needs an owner-APPROVED record of the same question, trusted now.
+- **Schema v8:** steps, knowledge links and outcomes, write-once, with triggers (order, no step after close, KNOWLEDGE only when APPROVED).
+- **One transaction per command:** the research, lesson and memory stores, the fetcher and the lesson service take `tx=`. A recorded refusal (URL denial, budget blocker, quarantine at promotion) is committed and answered REJECTED with no receipt.
+- **Facade and CLI:** `research.*` and `lesson.*` topics (operator steps; owner import, approval, deprecation, promotion and rejection; scoped-reader queries; `research.completed` event), and `mtac research ...` / `mtac lesson ...`. The product has no fetcher until owner decision 2.
+- **Evidence:** `docs/evidence/P04/WP07_EVIDENCE.md`.
+  - FULL run exited 0 (product 544 tests).
+  - Mutation check: 74/77 on the first pass (2 real gaps, fixed), then 76/77; the 1 survivor is equivalent (closed check backed by the v8 trigger).
+- **Interpreter note:** use `.venv\Scripts\python.exe`. A run under the host Python 3.12 fails the packaging test because of third-party packages there.
+- **Next:** WP-P04-08, the G04 corpus and suite. It needs owner decision 3 (human review of corpus labels) and, for optional live batches, decision 2.

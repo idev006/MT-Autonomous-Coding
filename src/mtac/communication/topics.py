@@ -13,7 +13,7 @@ from types import MappingProxyType
 from mtac.ports.messages import ContractError, MessageType, Role, check_count, check_topic, freeze_json
 
 SUPPORTED_KEYWORDS = frozenset({'type', 'additionalProperties', 'required', 'properties', 'pattern', 'minLength',
-                                'maxLength', 'minimum', 'maximum', 'const', 'enum'})
+                                'maxLength', 'minimum', 'maximum', 'const', 'enum', 'items', 'maxItems'})
 _TYPES = {'object': (dict, MappingProxyType), 'string': (str,), 'integer': (int,), 'boolean': (bool,),
           'array': (list, tuple), 'null': (type(None),)}
 SCOPES = ('project_id', 'run_id', 'task_id', 'attempt_id')
@@ -33,6 +33,10 @@ def _check_schema(schema, where='payload'):
         re.compile(schema['pattern'])
     for name, sub in schema.get('properties', {}).items():
         _check_schema(sub, where + '.' + name)
+    if 'items' in schema:
+        _check_schema(schema['items'], where + '[]')
+    if 'maxItems' in schema and (type(schema['maxItems']) is not int or schema['maxItems'] < 0):
+        raise ContractError('invalid_max_items', where)
 
 
 def _is_type(value, t):
@@ -75,6 +79,12 @@ def validate(value, schema, where='payload'):
         for key, sub in props.items():
             if key in value:
                 validate(value[key], sub, where + '.' + key)
+    if isinstance(value, (list, tuple)):
+        if 'maxItems' in schema and len(value) > schema['maxItems']:
+            raise ContractError('payload_too_many_items', where)
+        if 'items' in schema:
+            for i, item in enumerate(value):
+                validate(item, schema['items'], '%s[%d]' % (where, i))
 
 
 @dataclass(frozen=True)
@@ -135,6 +145,18 @@ _IDEM = {'type': 'string', 'minLength': 1, 'maxLength': 128}
 _UTC = {'type': 'string', 'pattern': r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$'}
 _REF = {'type': 'string', 'minLength': 1, 'maxLength': 128}
 _MEMORY_ID = {'type': 'string', 'pattern': '^[a-z0-9][a-z0-9-]{0,62}$'}
+_ID = {'type': 'string', 'pattern': '^[a-z0-9][a-z0-9-]{0,62}$'}
+_VERSION = {'type': 'string', 'pattern': '^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$'}
+_VERSIONS = {'type': 'array', 'maxItems': 20, 'items': {
+    'type': 'object', 'additionalProperties': False, 'required': ['subject', 'version'],
+    'properties': {'subject': {'type': 'string', 'pattern': '^[a-z0-9][a-z0-9._-]{0,63}$'}, 'version': _VERSION}}}
+MAX_DOCUMENT = 1000000                                   # characters of an imported document (UTF-8 text)
+
+
+def _text(n):
+    return {'type': 'string', 'minLength': 1, 'maxLength': n}
+
+
 _MEMORY_SCOPE = {'enum': ['ORGANIZATION', 'OWNER_PREFERENCES', 'PROJECT_SSOT', 'EXECUTION', 'RESEARCH', 'LESSONS']}
 CORE_TOPICS = (
     Topic('run.start', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
@@ -239,6 +261,123 @@ CORE_TOPICS = (
         'type': 'object', 'additionalProperties': False, 'required': ['record_id', 'scope', 'content_hash', 'reason'],
         'properties': {'record_id': _MEMORY_ID, 'scope': _MEMORY_SCOPE, 'content_hash': _HEX64,
                        'reason': {'enum': ['OWNER_REQUEST', 'RETENTION_EXPIRED']}}}),
+    # research workflow (WP-P04-07; blueprint §5). No topic names AGENT. The operator drives research steps (the core
+    # acts as SYSTEM on the operator's behalf); the owner (APPROVER) imports documents, approves and deprecates
+    # knowledge, promotes and rejects lessons. Source rules, the fetch policy and protected values are trusted
+    # settings, never payload fields.
+    Topic('research.open_question', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['question_id', 'gap', 'question', 'max_iterations', 'max_seconds', 'max_sources',
+                     'expected_revision', 'idempotency_key'],
+        'properties': {'question_id': _ID, 'gap': _text(4000), 'question': _text(2000),
+                       'max_iterations': {'type': 'integer', 'minimum': 1, 'maximum': 20},
+                       'max_seconds': {'type': 'integer', 'minimum': 1, 'maximum': 14400},
+                       'max_sources': {'type': 'integer', 'minimum': 1, 'maximum': 200},
+                       'requirement_ids': {'type': 'array', 'items': _ID, 'maxItems': 50},
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('research.import_document', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['question_id', 'source_id', 'document_ref', 'content', 'expected_revision', 'idempotency_key'],
+        'properties': {'question_id': _ID, 'source_id': _ID, 'document_ref': _REF,
+                       'content': _text(MAX_DOCUMENT), 'declared_class': {'enum': ['A', 'B', 'C', 'D', 'E']},
+                       'declared_ref': _REF, 'license': _text(200), 'version': _VERSION,
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('research.fetch', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['question_id', 'source_id', 'url', 'expected_revision', 'idempotency_key'],
+        'properties': {'question_id': _ID, 'source_id': _ID, 'url': {'type': 'string', 'minLength': 1,
+                                                                      'maxLength': 2048},
+                       'license': _text(200), 'version': _VERSION, 'expected_revision': _REV,
+                       'idempotency_key': _IDEM}}),
+    Topic('research.add_finding', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['question_id', 'finding_id', 'claim', 'kind', 'expected_revision', 'idempotency_key'],
+        'properties': {'question_id': _ID, 'finding_id': _ID, 'claim': _text(4000),
+                       'kind': {'enum': ['FACT', 'INFERENCE']},
+                       'spans': {'type': 'array', 'maxItems': 50, 'items': {
+                           'type': 'object', 'additionalProperties': False, 'required': ['source_id', 'start', 'end'],
+                           'properties': {'source_id': _ID, 'start': _REV, 'end': _REV}}},
+                       'based_on': {'type': 'array', 'items': _ID, 'maxItems': 50},
+                       'limits': _text(2000), 'applicability': _text(2000),
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('research.propose_knowledge', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['question_id', 'record_id', 'statement', 'finding_ids', 'valid_until', 'expected_revision',
+                     'idempotency_key'],
+        'properties': {'question_id': _ID, 'record_id': _ID, 'statement': _text(4000),
+                       'finding_ids': {'type': 'array', 'items': _ID, 'maxItems': 50}, 'valid_until': _UTC,
+                       'applies_to': _VERSIONS, 'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('research.review_knowledge', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['record_id', 'review_ref', 'expected_revision', 'idempotency_key'],
+        'properties': {'record_id': _ID, 'review_ref': _REF, 'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('research.verify_knowledge', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['record_id', 'expected_revision', 'idempotency_key'],
+        'properties': {'record_id': _ID, 'evidence_ref': {'type': 'string', 'pattern': '^verification:',
+                                                          'maxLength': 128},
+                       'observed_versions': _VERSIONS, 'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('research.approve_knowledge', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['record_id', 'approval_ref', 'expected_revision', 'idempotency_key'],
+        'properties': {'record_id': _ID, 'approval_ref': _REF, 'observed_versions': _VERSIONS,
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('research.deprecate_knowledge', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['record_id', 'deprecation_ref', 'expected_revision', 'idempotency_key'],
+        'properties': {'record_id': _ID, 'deprecation_ref': _REF, 'expected_revision': _REV,
+                       'idempotency_key': _IDEM}}),
+    Topic('research.revalidate_knowledge', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['record_id', 'valid_until', 'expected_revision', 'idempotency_key'],
+        'properties': {'record_id': _ID, 'valid_until': _UTC, 'applies_to': _VERSIONS,
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('research.close_question', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['question_id', 'outcome', 'summary', 'expected_revision', 'idempotency_key'],
+        'properties': {'question_id': _ID, 'outcome': {'enum': ['KNOWLEDGE', 'ADR_INPUT', 'BLOCKER']},
+                       'summary': _text(4000), 'record_id': _ID,
+                       'finding_ids': {'type': 'array', 'items': _ID, 'maxItems': 50},
+                       'observed_versions': _VERSIONS, 'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('research.get_question', MessageType.QUERY, 1, Role.SCOPED_READER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False, 'required': ['question_id'],
+        'properties': {'question_id': _ID}}),
+    Topic('research.search', MessageType.QUERY, 1, Role.SCOPED_READER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False, 'required': ['text', 'limit'],
+        'properties': {'text': {'type': 'string', 'minLength': 3, 'maxLength': 200},
+                       'limit': {'type': 'integer', 'minimum': 1, 'maximum': 100}}}),
+    Topic('research.completed', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id',), True, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['question_id', 'outcome', 'record_id', 'findings'],
+        'properties': {'question_id': _ID, 'outcome': {'enum': ['KNOWLEDGE', 'ADR_INPUT', 'BLOCKER']},
+                       'record_id': {'type': ['string', 'null'], 'pattern': _ID['pattern']},
+                       'findings': {'type': 'integer', 'minimum': 0, 'maximum': 50}}}),
+    # lessons (WP-P04-06/07): an agent proposes only through the core's LessonService under its run binding.
+    Topic('lesson.propose', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['candidate_id', 'text', 'origin_ref', 'data_class', 'expected_revision', 'idempotency_key'],
+        'properties': {'candidate_id': _ID, 'text': _text(4000), 'origin_ref': _REF,
+                       'data_class': {'enum': ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL']},
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('lesson.promote', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['candidate_id', 'evidence_kind', 'evidence_ref', 'memory_id', 'expected_revision',
+                     'idempotency_key'],
+        'properties': {'candidate_id': _ID,
+                       'evidence_kind': {'enum': ['FINDING', 'KNOWLEDGE', 'VERIFICATION', 'OWNER_APPROVAL']},
+                       'evidence_ref': _REF, 'memory_id': _MEMORY_ID, 'observed_versions': _VERSIONS,
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('lesson.quarantine', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['candidate_id', 'reason', 'expected_revision', 'idempotency_key'],
+        'properties': {'candidate_id': _ID, 'reason': _REF, 'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('lesson.reject', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['candidate_id', 'reason', 'expected_revision', 'idempotency_key'],
+        'properties': {'candidate_id': _ID, 'reason': _REF, 'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('lesson.get', MessageType.QUERY, 1, Role.SCOPED_READER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False, 'required': ['candidate_id'],
+        'properties': {'candidate_id': _ID}}),
 )
 
 

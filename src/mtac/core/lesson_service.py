@@ -21,46 +21,51 @@ class LessonService:
         self._lessons, self._research, self._clock = lessons, research, clock
         self._system_id = check_ref(system_id, 'system_id')
 
-    def agent_propose(self, binding, candidate_id, text):
+    def agent_propose(self, binding, candidate_id, text, *, tx=None):
         """An agent proposes a lesson learned in its run. Returns the first event (PROPOSED or QUARANTINED)."""
         if not isinstance(binding, AgentBinding):
             raise ContractError('binding_required', 'binding')
         cand = self._candidate(LessonCandidate, binding.project_id, candidate_id, text, DataClass.INTERNAL,
                                ActorKind.AGENT, binding.agent_id, 'run:' + binding.run_id)
         return self._lessons.propose(cand, actor_kind=ActorKind.AGENT, actor_id=binding.agent_id,
-                                     project_id=binding.project_id)
+                                     project_id=binding.project_id, tx=tx)
 
-    def propose(self, actor, project_id, candidate_id, text, *, origin_ref, data_class=DataClass.INTERNAL):
+    def propose(self, actor, project_id, candidate_id, text, *, origin_ref, data_class=DataClass.INTERNAL, tx=None):
         """The owner or the trusted core proposes a lesson."""
         actor = self._trusted(actor)
         cand = self._candidate(LessonCandidate, project_id, candidate_id, text, data_class, actor.kind, actor.id,
                                origin_ref)
-        return self._lessons.propose(cand, actor_kind=actor.kind, actor_id=actor.id, project_id=project_id)
+        return self._lessons.propose(cand, actor_kind=actor.kind, actor_id=actor.id, project_id=project_id, tx=tx)
 
-    def promote(self, actor, project_id, candidate_id, evidence, *, memory_id, observed_versions=None):
+    def promote(self, actor, project_id, candidate_id, evidence, *, memory_id, observed_versions=None, tx=None):
         """Promote with evidence. FINDING and KNOWLEDGE evidence is checked against this project's records."""
         actor = self._trusted(actor)
         now = self._clock()
         support, knowledge_trusted = None, False
         kind = getattr(evidence, 'kind', None)
         if kind is EvidenceKind.FINDING:
-            support = self._research.finding_support(project_id, evidence.ref)
+            support = self._research.finding_support(project_id, evidence.ref, tx=tx)
         elif kind is EvidenceKind.KNOWLEDGE:
-            rec = self._research.knowledge(project_id, evidence.ref)
+            rec = self._research.knowledge(project_id, evidence.ref, tx=tx)
             knowledge_trusted = rec is not None and trusted_now(rec, now, observed_versions or {})
         return self._lessons.promote(project_id, candidate_id, actor_kind=actor.kind, actor_id=actor.id,
                                      evidence=evidence, memory_id=memory_id, now=now, support=support,
-                                     knowledge_trusted=knowledge_trusted)
+                                     knowledge_trusted=knowledge_trusted, tx=tx)
 
-    def quarantine(self, actor, project_id, candidate_id, reason):
+    def quarantine(self, actor, project_id, candidate_id, reason, *, tx=None):
         actor = self._trusted(actor)
         return self._lessons.quarantine(project_id, candidate_id, actor_kind=actor.kind, actor_id=actor.id,
-                                        reason=reason, now=self._clock())
+                                        reason=reason, now=self._clock(), tx=tx)
 
-    def reject(self, actor, project_id, candidate_id, reason):
+    def reject(self, actor, project_id, candidate_id, reason, *, tx=None):
         actor = self._trusted(actor)
         return self._lessons.reject(project_id, candidate_id, actor_kind=actor.kind, actor_id=actor.id,
-                                    reason=reason, now=self._clock())
+                                    reason=reason, now=self._clock(), tx=tx)
+
+    def view(self, project_id, candidate_id, *, tx=None):
+        """(candidate or None, events) of this project, for a scoped reader."""
+        cand = self._lessons.candidate(project_id, candidate_id, tx=tx)
+        return cand, (self._lessons.events(project_id, candidate_id, tx=tx) if cand is not None else ())
 
     def system(self):
         return Actor(ActorKind.SYSTEM, self._system_id)

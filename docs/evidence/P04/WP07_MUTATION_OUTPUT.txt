@@ -1,0 +1,164 @@
+WP-P04-07 mutation check (scratch copy; harness mutate_wp07.py; tests: tests.unit.test_research_workflow)
+Command: python mutate_wp07.py (cwd = scratch copy of src and tests)
+
+=== Pass 1 (before test additions) [exit 0]
+BASELINE exit 0 (OK)
+KILLED   research_workflow.py 'if actor_kind not in (ActorKind.OWNER, ActorKind.SYSTEM):'
+KILLED   research_workflow.py 'if (self.seq == 1) != (self.kind is StepKind.OPENED):'
+KILLED   research_workflow.py 'if type(self.seq) is not int or self.seq < 1:'
+KILLED   research_workflow.py 'ITERATION_STEPS = (StepKind.SOURCE, StepKind.DENIED)'
+KILLED   research_workflow.py '(now - question.created_at).total_seconds())'
+KILLED   research_workflow.py 'if u.elapsed_seconds > b.max_seconds:'
+KILLED   research_workflow.py 'if u.iterations + 1 > b.max_iterations:'
+KILLED   research_workflow.py 'if u.sources + 1 > b.max_sources:'
+KILLED   research_workflow.py 'if acquiring:'
+KILLED   research_workflow.py 'if not supports or any(not isinstance(s, SourceClass) for s in supports) or flagged:'
+KILLED   research_workflow.py 'if not supports or any(not isinstance(s, SourceClass) for s in supports) or flagged:'
+KILLED   research_workflow.py 'return max(supports, key=lambda c: c.rank)'
+KILLED   research_workflow.py 'if flag_kinds(text):'
+KILLED   research_workflow.py 'if (self.kind is OutcomeKind.KNOWLEDGE) != (self.record_id is not None):'
+KILLED   research_workflow.py 'if self.kind is OutcomeKind.ADR_INPUT and not self.finding_ids:'
+KILLED   research_workflow.py 'len(set(self.finding_ids)) != len(self.finding_ids):'
+KILLED   research_workflow.py 'if any(f not in question_findings for f in outcome.finding_ids):'
+KILLED   research_workflow.py 'if record is None or record_question != question.id or record.project_id != question.proje'
+KILLED   research_workflow.py 'if record.state is not KnowledgeState.APPROVED:'
+KILLED   research_workflow.py 'if not trusted_now(record, now, observed_versions):'
+KILLED   research_workflow.py 'if outcome.question_id != question.id:'
+KILLED   research_workflow.py "check_same_project(outcome.project_id, question.project_id, 'question')"
+KILLED   research_workflow.py 'if not isinstance(actor, Actor) or actor.kind not in (ActorKind.OWNER, ActorKind.SYSTEM):'
+KILLED   research_workflow.py 'check_outbound(text, protected, channel=channel, max_len=4000)'
+KILLED   research_workflow.py 'protected = self._config(project_id).protected'
+KILLED   research_workflow.py 'self._budget(tx, actor, q, steps, acquiring=True)'
+KILLED   research_workflow.py 'self._budget(tx, actor, q, steps, acquiring=True)'
+KILLED   research_workflow.py 'except RecordedRefusal:'
+KILLED   research_workflow.py 'self._budget(tx, actor, q, steps, acquiring=False)'
+KILLED   research_workflow.py 'not 0 <= start < end <= len(content):'
+KILLED   research_workflow.py 'if prior is None or prior.question_id != question_id:'
+KILLED   research_workflow.py 'if not finding_ids or any(f not in own for f in finding_ids):'
+KILLED   research_workflow.py 'if record.valid_until <= self._clock():'
+KILLED   research_workflow.py 'self._workflow.link_knowledge(project_id, record_id, question_id, tx=tx)'
+KILLED   research_workflow.py 'flagged = any(self._research.finding_flags(project_id, f, tx=tx) for f in rec.finding_ids)'
+KILLED   research_workflow.py 'check_close(outcome, q, set('
+SURVIVED research_workflow.py 'if self._workflow.outcome(project_id, question_id, tx=tx) is not None:'
+KILLED   research_workflow.py 'raise RecordedRefusal(exc.reason, exc.subject) from None'
+KILLED   research_workflow.py 'self._workflow.add_step(Step(q.project_id, q.id, len(steps) + 1,'
+SURVIVED research_workflow.py 'if self._fetcher is None or cfg.policy is None:'
+KILLED   facade.py 'except RecordedRefusal as exc:'
+KILLED   facade.py 'return Actor(ActorKind.OWNER, command.caller.principal)'
+KILLED   facade.py 'return Actor(ActorKind.SYSTEM, command.caller.principal)'
+KILLED   facade.py "if exc.reason == 'budget_exhausted':"
+KILLED   facade.py 'if research.can_fetch:'
+KILLED   lesson_service.py 'return self._lessons.reject(project_id, candidate_id, actor_kind=actor.kind, actor_id=acto'
+KILLED   topics.py "Topic('research.approve_knowledge', MessageType.COMMAND, 1, Role.APPROVER"
+KILLED   topics.py "Topic('research.import_document', MessageType.COMMAND, 1, Role.APPROVER"
+KILLED   topics.py "Topic('research.deprecate_knowledge', MessageType.COMMAND, 1, Role.APPROVER"
+KILLED   topics.py "Topic('lesson.promote', MessageType.COMMAND, 1, Role.APPROVER"
+KILLED   topics.py "Topic('lesson.reject', MessageType.COMMAND, 1, Role.APPROVER"
+KILLED   topics.py "'evidence_ref': {'type': 'string', 'pattern': '^verification:',"
+KILLED   topics.py "validate(item, schema['items'], '%s[%d]' % (where, i))"
+KILLED   topics.py "if 'maxItems' in schema and len(value) > schema['maxItems']:"
+KILLED   txn.py 'tx._write()                                     # a read snapshot cannot be used for a wri'
+KILLED   workflow_store.py "rows = r._c.execute('SELECT * FROM research_step WHERE project_id=? AND question_id=? ORDE"
+KILLED   workflow_store.py "rows = r._c.execute('SELECT id FROM research_finding WHERE project_id=? AND question_id=? "
+KILLED   workflow_store.py "row = r._c.execute('SELECT * FROM research_outcome WHERE project_id=? AND question_id=?',"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'step_out_of_order'); END;"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'question_closed'); END;"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'link_requires_record'); END;"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'outcome_refused'); END;"
+KILLED   sqlite_store.py 'OR COALESCE((SELECT v.state FROM knowledge_version v WHERE v.project_id=NEW.project_id'
+KILLED   sqlite_store.py "CHECK((seq=1)=(kind='OPENED')),"
+KILLED   sqlite_store.py "ref TEXT NOT NULL, actor_kind TEXT NOT NULL CHECK(actor_kind IN ('OWNER','SYSTEM')), actor"
+KILLED   sqlite_store.py "actor_kind TEXT NOT NULL CHECK(actor_kind IN ('OWNER','SYSTEM')), actor_id TEXT NOT NULL, "
+KILLED   sqlite_store.py "CHECK((kind='KNOWLEDGE')=(record_id IS NOT NULL)),"
+KILLED   sqlite_store.py "CHECK(kind<>'ADR_INPUT' OR json_array_length(finding_ids_json)>0),"
+KILLED   sqlite_store.py 'CREATE TRIGGER research_step_write_once_u BEFORE UPDATE ON research_step'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_step_write_once_d BEFORE DELETE ON research_step'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_knowledge_link_write_once_d BEFORE DELETE ON research_knowledge_li'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_outcome_write_once_u BEFORE UPDATE ON research_outcome'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_outcome_write_once_d BEFORE DELETE ON research_outcome'
+KILLED   cli.py 'if not sep or not subject or not version:'
+SURVIVED cli.py 'if len(parts) != 3 or not parts[1].isdigit() or not parts[2].isdigit():'
+KILLED   cli.py 'if len(data) > MAX_DOCUMENT_BYTES:'
+KILLED   cli.py "return 'research.verify_knowledge', _opt({'record_id': a.record_id}, evidence_ref=a.eviden"
+74/77 killed
+
+=== Pass 2 (final tests) [exit 0]
+BASELINE exit 0 (OK)
+KILLED   research_workflow.py 'if actor_kind not in (ActorKind.OWNER, ActorKind.SYSTEM):'
+KILLED   research_workflow.py 'if (self.seq == 1) != (self.kind is StepKind.OPENED):'
+KILLED   research_workflow.py 'if type(self.seq) is not int or self.seq < 1:'
+KILLED   research_workflow.py 'ITERATION_STEPS = (StepKind.SOURCE, StepKind.DENIED)'
+KILLED   research_workflow.py '(now - question.created_at).total_seconds())'
+KILLED   research_workflow.py 'if u.elapsed_seconds > b.max_seconds:'
+KILLED   research_workflow.py 'if u.iterations + 1 > b.max_iterations:'
+KILLED   research_workflow.py 'if u.sources + 1 > b.max_sources:'
+KILLED   research_workflow.py 'if acquiring:'
+KILLED   research_workflow.py 'if not supports or any(not isinstance(s, SourceClass) for s in supports) or flagged:'
+KILLED   research_workflow.py 'if not supports or any(not isinstance(s, SourceClass) for s in supports) or flagged:'
+KILLED   research_workflow.py 'return max(supports, key=lambda c: c.rank)'
+KILLED   research_workflow.py 'if flag_kinds(text):'
+KILLED   research_workflow.py 'if (self.kind is OutcomeKind.KNOWLEDGE) != (self.record_id is not None):'
+KILLED   research_workflow.py 'if self.kind is OutcomeKind.ADR_INPUT and not self.finding_ids:'
+KILLED   research_workflow.py 'len(set(self.finding_ids)) != len(self.finding_ids):'
+KILLED   research_workflow.py 'if any(f not in question_findings for f in outcome.finding_ids):'
+KILLED   research_workflow.py 'if record is None or record_question != question.id or record.project_id != question.proje'
+KILLED   research_workflow.py 'if record.state is not KnowledgeState.APPROVED:'
+KILLED   research_workflow.py 'if not trusted_now(record, now, observed_versions):'
+KILLED   research_workflow.py 'if outcome.question_id != question.id:'
+KILLED   research_workflow.py "check_same_project(outcome.project_id, question.project_id, 'question')"
+KILLED   research_workflow.py 'if not isinstance(actor, Actor) or actor.kind not in (ActorKind.OWNER, ActorKind.SYSTEM):'
+KILLED   research_workflow.py 'check_outbound(text, protected, channel=channel, max_len=4000)'
+KILLED   research_workflow.py 'protected = self._config(project_id).protected'
+KILLED   research_workflow.py 'self._budget(tx, actor, q, steps, acquiring=True)'
+KILLED   research_workflow.py 'self._budget(tx, actor, q, steps, acquiring=True)'
+KILLED   research_workflow.py 'except RecordedRefusal:'
+KILLED   research_workflow.py 'self._budget(tx, actor, q, steps, acquiring=False)'
+KILLED   research_workflow.py 'not 0 <= start < end <= len(content):'
+KILLED   research_workflow.py 'if prior is None or prior.question_id != question_id:'
+KILLED   research_workflow.py 'if not finding_ids or any(f not in own for f in finding_ids):'
+KILLED   research_workflow.py 'if record.valid_until <= self._clock():'
+KILLED   research_workflow.py 'self._workflow.link_knowledge(project_id, record_id, question_id, tx=tx)'
+KILLED   research_workflow.py 'flagged = any(self._research.finding_flags(project_id, f, tx=tx) for f in rec.finding_ids)'
+KILLED   research_workflow.py 'check_close(outcome, q, set('
+SURVIVED research_workflow.py 'if self._workflow.outcome(project_id, question_id, tx=tx) is not None:'
+KILLED   research_workflow.py 'raise RecordedRefusal(exc.reason, exc.subject) from None'
+KILLED   research_workflow.py 'self._workflow.add_step(Step(q.project_id, q.id, len(steps) + 1,'
+KILLED   research_workflow.py 'if self._fetcher is None or cfg.policy is None:'
+KILLED   facade.py 'except RecordedRefusal as exc:'
+KILLED   facade.py 'return Actor(ActorKind.OWNER, command.caller.principal)'
+KILLED   facade.py 'return Actor(ActorKind.SYSTEM, command.caller.principal)'
+KILLED   facade.py "if exc.reason == 'budget_exhausted':"
+KILLED   facade.py 'if research.can_fetch:'
+KILLED   lesson_service.py 'return self._lessons.reject(project_id, candidate_id, actor_kind=actor.kind, actor_id=acto'
+KILLED   topics.py "Topic('research.approve_knowledge', MessageType.COMMAND, 1, Role.APPROVER"
+KILLED   topics.py "Topic('research.import_document', MessageType.COMMAND, 1, Role.APPROVER"
+KILLED   topics.py "Topic('research.deprecate_knowledge', MessageType.COMMAND, 1, Role.APPROVER"
+KILLED   topics.py "Topic('lesson.promote', MessageType.COMMAND, 1, Role.APPROVER"
+KILLED   topics.py "Topic('lesson.reject', MessageType.COMMAND, 1, Role.APPROVER"
+KILLED   topics.py "'evidence_ref': {'type': 'string', 'pattern': '^verification:',"
+KILLED   topics.py "validate(item, schema['items'], '%s[%d]' % (where, i))"
+KILLED   topics.py "if 'maxItems' in schema and len(value) > schema['maxItems']:"
+KILLED   txn.py 'tx._write()                                     # a read snapshot cannot be used for a wri'
+KILLED   workflow_store.py "rows = r._c.execute('SELECT * FROM research_step WHERE project_id=? AND question_id=? ORDE"
+KILLED   workflow_store.py "rows = r._c.execute('SELECT id FROM research_finding WHERE project_id=? AND question_id=? "
+KILLED   workflow_store.py "row = r._c.execute('SELECT * FROM research_outcome WHERE project_id=? AND question_id=?',"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'step_out_of_order'); END;"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'question_closed'); END;"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'link_requires_record'); END;"
+KILLED   sqlite_store.py "BEGIN SELECT RAISE(ABORT,'outcome_refused'); END;"
+KILLED   sqlite_store.py 'OR COALESCE((SELECT v.state FROM knowledge_version v WHERE v.project_id=NEW.project_id'
+KILLED   sqlite_store.py "CHECK((seq=1)=(kind='OPENED')),"
+KILLED   sqlite_store.py "ref TEXT NOT NULL, actor_kind TEXT NOT NULL CHECK(actor_kind IN ('OWNER','SYSTEM')), actor"
+KILLED   sqlite_store.py "actor_kind TEXT NOT NULL CHECK(actor_kind IN ('OWNER','SYSTEM')), actor_id TEXT NOT NULL, "
+KILLED   sqlite_store.py "CHECK((kind='KNOWLEDGE')=(record_id IS NOT NULL)),"
+KILLED   sqlite_store.py "CHECK(kind<>'ADR_INPUT' OR json_array_length(finding_ids_json)>0),"
+KILLED   sqlite_store.py 'CREATE TRIGGER research_step_write_once_u BEFORE UPDATE ON research_step'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_step_write_once_d BEFORE DELETE ON research_step'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_knowledge_link_write_once_d BEFORE DELETE ON research_knowledge_li'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_outcome_write_once_u BEFORE UPDATE ON research_outcome'
+KILLED   sqlite_store.py 'CREATE TRIGGER research_outcome_write_once_d BEFORE DELETE ON research_outcome'
+KILLED   cli.py 'if not sep or not subject or not version:'
+KILLED   cli.py 'if len(parts) != 3 or not parts[1].isdigit() or not parts[2].isdigit():'
+KILLED   cli.py 'if len(data) > MAX_DOCUMENT_BYTES:'
+KILLED   cli.py "return 'research.verify_knowledge', _opt({'record_id': a.record_id}, evidence_ref=a.eviden"
+76/77 killed
