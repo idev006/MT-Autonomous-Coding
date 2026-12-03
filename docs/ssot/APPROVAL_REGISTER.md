@@ -224,3 +224,16 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - live Codex model runs, which still need per-batch approval;
   - live network fetching;
   - real data, merge, release or deployment.
+
+## MAC-APP-019 — 2026-12-03 — P04 owner decision 3: G04 corpus label review (exception to MAC-APP-006 D)
+- **Question:** after the AI-team review and rework of the G04 corpus (commit `1d1e314`), the AI asked: "For G04 decision 3, do you accept the AI review as a recorded exception, or will a person review the labels?"
+- **Answer:** the owner chose "Accept as exception".
+- **Recorded as:**
+  - the labels of `tests/g04/corpus.json` (`mtac-g04-corpus-1`, 151 cases) are accepted on the AI-team review, **in place of** the human review that MAC-APP-006 D requires. No person reviewed the labels;
+  - the corpus `review` block reads `OWNER_EXCEPTION` and names this record; the suite report and the review sheet print the exception;
+  - G04 carries it as a **limitation** next to C-6 (MAC-APP-017): the research-evidence oracle was not human-reviewed.
+- **Scope:** this corpus only, at the SHA-256 printed in `docs/evidence/P04/G04_CORPUS_LABEL_REVIEW.md` after this record. Any later label change needs a new review or a new owner decision.
+- **This does not:**
+  - change MAC-APP-006 D for other oracles or later phases;
+  - decide G04, which still needs the WP-P04-09 decision packet and the owner's gate decision;
+  - authorize live egress (decision 2), live Codex runs (decision 4), real data, merge, release or deployment.

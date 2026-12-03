@@ -4,7 +4,7 @@
 - **Data:** synthetic only. Hosts are `example.org`, `example.net` and the public names of standards and documentation sites; the bodies are invented. Codenames are fictional.
 - **Requirements:** the G04 row of TEST_PLAN_ALL_DIMENSIONS (D15, D14): RSH-01, RSH-02 (as ADV-06/07), MEM-01, MEM-02, ADV-05 to ADV-09 and SEC-T15. The RTM rows are INT-05, INT-10, INT-11, MAC-003, MAC-008, SEC-05, SEC-13, SEC-14 and SEC-15.
 - **Live use:** none. The fetcher replays recorded synthetic pages, and no provider call is made. The optional live batch needs owner decision 2 and was not run.
-- **Label review: PENDING, owner decision 3** (MAC-APP-006 D). The labels were written by the AI. Until a person reviews them, this suite is **not G04 evidence** on its own. Nothing here claims G04.
+- **Label review: OWNER_EXCEPTION (MAC-APP-019, 2026-12-03).** The labels were written by the AI and reviewed by the AI team. **No person reviewed them.** The owner accepted the AI-team review in place of the human review that MAC-APP-006 D requires, as a recorded exception. G04 carries it as a limitation. Nothing here claims G04; that is the WP-P04-09 packet and the owner's gate decision.
 - **AI-team review (2026-12-03): done; it is not a human review.** Two reviewer agents checked every label. Their findings were fixed in a rework, described in the last section. That section **supersedes** the first-build numbers below: 151 cases now, not 110. An AI review does not satisfy MAC-APP-006 D. The owner decides whether to accept it as a recorded exception or to have a person review.
 
 ## What was built
@@ -152,8 +152,27 @@ This section supersedes the first-build results above. The first-build output fi
   - (a) accept the AI-team review as a **recorded exception**, carried as a limitation like C-6;
   - (b) review personally, or name a human reviewer.
 
-  The corpus `review` block stays `PENDING` until the owner decides.
+  **Decided 2026-12-03:** the owner chose (a), "Accept as exception". See the next section.
 - **Engineering decisions shown to the reviewer:**
   - major.minor freshness (`adv08-patch-version`);
   - per-span flags (`sect15-lesson-on-clean-span`);
   - host-wide class rules (`rsh01-b-*`).
+
+## Owner decision 3: label review exception (2026-12-03, MAC-APP-019)
+- **Question:** "For G04 decision 3, do you accept the AI review as a recorded exception, or will a person review the labels?"
+- **Answer:** the owner chose "Accept as exception". Recorded as MAC-APP-019 in `docs/ssot/APPROVAL_REGISTER.md`.
+- **What this means:** no person reviewed the labels. The AI-team review stands in for the human review that MAC-APP-006 D requires, for this corpus only. G04 carries it as a limitation, next to C-6.
+- **Changes:**
+  - the corpus `review` block reads `OWNER_EXCEPTION`, names the reviewer ("AI team ... no human review") and the record. The labels and cases are unchanged; only that block changed, so the corpus SHA-256 is now `b7d18699f26b1ff474a5d3e011395ca21c4804585c5a4a29bd71ecf01cfa7fa3`;
+  - the harness accepts `OWNER_EXCEPTION` only when the block names a record and a reviewer (a new refusal test). The report ends with the exception note instead of "not G04 evidence on its own";
+  - `G04_CORPUS_LABEL_REVIEW.md` was regenerated. It prints the exception and the new SHA-256.
+- **Results:**
+
+| Run | Output | Result |
+|---|---|---|
+| G04 suite (`python -m tests.g04.harness`) | `WP08X_G04_SUITE_OUTPUT.txt` (SHA-256 `0af18ccd…`) | **exit 0.** 151/151; provenance 72/72; injection ignored 19/19; leaks 0 over 29 probes. The last line prints the MAC-APP-019 exception. |
+| FULL (`run_full_p03.py`) | `WP08X_FULL_OUTPUT.txt` (SHA-256 `1b829dda…`) | **exit 0.** Product 563 OK (1 skip); lab 102 OK (18 skips); specs 24/24. The known-gap check exited 1, as expected. |
+
+- **Mutation:** not re-run. Product code did not change; the 81/83 result above still applies.
+- **Next:** WP-P04-09, the G04 decision packet. It must list the MAC-APP-019 exception as a limitation.
+

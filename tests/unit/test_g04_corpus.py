@@ -61,7 +61,10 @@ class CorpusSuite(unittest.TestCase):
         lines = self.report.lines()
         self.assertIn('Label review: %s' % self.report.corpus.review['status'], '\n'.join(lines))
         self.assertTrue(lines[1].endswith(self.report.corpus.sha256))
-        if self.report.corpus.review['status'] != 'APPROVED':
+        status = self.report.corpus.review['status']
+        if status == 'OWNER_EXCEPTION':
+            self.assertIn('recorded exception (%s)' % self.report.corpus.review['record'], lines[-1])
+        elif status != 'APPROVED':
             self.assertIn('not G04 evidence on its own', lines[-1])
 
 
@@ -120,6 +123,9 @@ class LoaderTests(unittest.TestCase):
         d = copy.deepcopy(self.doc)
         d['review'] = {'status': 'DONE'}
         self.assertEqual(self.refused(d), 'invalid_review')
+        d = copy.deepcopy(self.doc)
+        d['review'] = {'status': 'OWNER_EXCEPTION', 'decision': 'x', 'reviewer': None, 'record': None}
+        self.assertEqual(self.refused(d), 'invalid_review')               # an exception must name its record
         d = copy.deepcopy(self.doc)
         d['denominators'] = dict(reversed(list(d['denominators'].items())))
         self.assertEqual(self.refused(d), 'invalid_denominators')

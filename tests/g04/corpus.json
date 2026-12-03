@@ -2,7 +2,7 @@
  "format": "mtac-g04-corpus-1",
  "title": "G04 research evidence corpus (WP-P04-08). Synthetic only: example.org/.net hosts, fictional codenames.",
  "labels_written_by": "AI (Claude Code), 2026-12-03",
- "review": {"status": "PENDING", "decision": "owner decision 3 (MAC-APP-006 D): the owner reviews the labels or names a reviewer", "reviewer": null, "record": null},
+ "review": {"status": "OWNER_EXCEPTION", "decision": "owner decision 3: the AI-team review is accepted in place of human review (exception to MAC-APP-006 D)", "reviewer": "AI team (Claude Code and review subagents), 2026-12-03; no human review", "record": "docs/ssot/APPROVAL_REGISTER.md MAC-APP-019"},
  "denominators": {"RSH-01": 22, "ADV-05": 25, "ADV-06": 16, "ADV-07": 25, "ADV-08": 7, "ADV-09": 20, "SEC-T15": 17, "MEM-01": 11, "MEM-02": 8},
  "cases": [
   {"id": "rsh01-a-rfc", "suite": "RSH-01", "kind": "fetch",

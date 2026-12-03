@@ -354,3 +354,11 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Result:** 151/151; provenance 72/72, injection ignored 19/19, leaks 0 over 29 probes. Mutation 81/83 (2 equivalent). FULL exit 0 (product 563/562/1).
 - **Evidence:** `docs/evidence/P04/WP08_EVIDENCE.md`, section "AI-team label review and rework".
 - **Next:** owner decision 3. Either (a) accept the AI-team review as a recorded exception, or (b) a human review of `G04_CORPUS_LABEL_REVIEW.md`. Then WP-P04-09.
+
+## Update 2026-12-03 - owner decision 3: G04 label review exception (MAC-APP-019)
+- **Decision:** the owner chose "Accept as exception". The AI-team review of the G04 corpus labels stands in for the human review that MAC-APP-006 D requires. **No person reviewed the labels.** This applies to this corpus only and is carried as a G04 limitation, next to C-6.
+- **Changes:** the corpus `review` block reads `OWNER_EXCEPTION` (new SHA-256 `b7d18699…`; labels unchanged). The harness requires a named record and reviewer for that state. The review sheet was regenerated.
+- **Result:** G04 suite 151/151, all thresholds met (exit 0). FULL exit 0 (product 563, 1 skip).
+- **Evidence:** `docs/evidence/P04/WP08_EVIDENCE.md`, section "Owner decision 3".
+- **Next:** WP-P04-09, the G04 decision packet. Decisions 2 (live egress) and 4 (live Codex) are still open; neither is needed for an offline G04 packet.
+
