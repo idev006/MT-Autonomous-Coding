@@ -1,0 +1,97 @@
+WP-P05-06 mutation check (scratch copy of the working tree; tests: tests.unit.test_trace)
+--- Run 1 (81 mutants) ---
+BASELINE exit 0 (OK)
+KILLED   trace.py 'return _closure(node, self._adjacent(lambda e: (e.source, e.target)))'
+KILLED   trace.py 'return _closure(node, self._adjacent(lambda e: (e.target, e.source)))'
+KILLED   trace.py 'return tuple(sorted(seen))'
+KILLED   trace.py 'return not self.findings and self.traced == self.total and self.total '
+KILLED   trace.py 'return not self.findings and self.traced == self.total and self.total '
+KILLED   trace.py 'return not self.findings and self.traced == self.total and self.total '
+KILLED   trace.py 'return rec is not None and (ref.id, ref.version, ref.content_hash) == '
+KILLED   trace.py 'return rec is not None and (ref.id, ref.version, ref.content_hash) == '
+KILLED   trace.py 'if rec is None:'
+SURVIVED trace.py 'elif rec.project_id != snap.project_id:'
+KILLED   trace.py 'elif rec.project_id != snap.project_id:'
+KILLED   trace.py 'if rec.project_id != snap.project_id:'
+KILLED   trace.py "stale('brd->intent',"
+KILLED   trace.py "stale('prd->brd',"
+KILLED   trace.py "stale('baseline->intent',"
+KILLED   trace.py "stale('baseline->brd',"
+KILLED   trace.py "stale('baseline->prd',"
+KILLED   trace.py "stale('plan->design',"
+KILLED   trace.py "stale('acceptance->plan',"
+KILLED   trace.py "stale('acceptance->manifest',"
+SURVIVED trace.py 'req is not None and (req.version, req.content_hash) == (ref.version, r'
+SURVIVED trace.py 'req is not None and (req.version, req.content_hash) == (ref.version, r'
+KILLED   trace.py 'req is not None and (req.version, req.content_hash) == (ref.version, r'
+KILLED   trace.py "stale(name + '->baseline', (rec.baseline.seq, rec.baseline.content_has"
+SURVIVED trace.py "stale(name + '->baseline', (rec.baseline.seq, rec.baseline.content_has"
+KILLED   trace.py "stale('element:%s->adr:%s' % (e.id, a), adr.status is AdrStatus.ACCEPT"
+KILLED   trace.py "stale('criterion:%s->test:%s' % (c.id, o.path), files[o.path] == o.sha"
+KILLED   trace.py 'if rid in excluded:'
+KILLED   trace.py 'elif rid not in frozen:'
+KILLED   trace.py 'excluded = prd.excluded_requirements if prd else frozenset()'
+SURVIVED trace.py 'reqs = {N(NodeKind.REQUIREMENT, i) for i in frozen}'
+KILLED   trace.py 'edge(intents[i], target, EdgeKind.GROUNDS, record)'
+KILLED   trace.py 'edge(N(NodeKind.STAKEHOLDER, s), N(NodeKind.OBJECTIVE, o.id), EdgeKind'
+KILLED   trace.py 'edge(N(NodeKind.OBJECTIVE, o), node, EdgeKind.MOTIVATES, rec)'
+KILLED   trace.py 'edge(req, node, EdgeKind.SCOPES, rec)'
+KILLED   trace.py 'edge(N(NodeKind.REQUIREMENT, rid), node, EdgeKind.EXCLUDED_BY, rec)'
+KILLED   trace.py "edge(req, node, EdgeKind.DECIDES, _rec('adr', a))"
+KILLED   trace.py 'edge(req, node, EdgeKind.REALIZES, rec)'
+KILLED   trace.py 'edge(N(NodeKind.ADR, a), node, EdgeKind.INFORMS, rec)'
+KILLED   trace.py 'edge(req, node, EdgeKind.PLANS, rec)'
+KILLED   trace.py 'edge(N(NodeKind.ELEMENT, e), node, EdgeKind.IMPLEMENTED_BY, rec)'
+KILLED   trace.py 'edge(req, node, EdgeKind.SPECIFIES, rec)'
+KILLED   trace.py 'edge(N(NodeKind.TASK, t), node, EdgeKind.ACCEPTED_BY, rec)'
+KILLED   trace.py "edge(node, N(NodeKind.TEST, '%s::%s' % (o.path, o.test_id)), EdgeKind."
+KILLED   trace.py "edge(N(NodeKind.SPAN, '%s:%d-%d' % (s.source_id, s.start, s.end)), nod"
+KILLED   trace.py 'edge(req, node, EdgeKind.PLANS, rec)'
+KILLED   trace.py "return '%s:%s@%d' % (name, rec.id, rec.version)"
+KILLED   trace.py 'elif model:'
+KILLED   trace.py 'elif model:'
+KILLED   trace.py 'elif brd:'
+KILLED   trace.py 'elif brd:'
+KILLED   trace.py "elif a not in r['adrs']:"
+KILLED   trace.py "elif a not in r['adrs']:"
+SURVIVED trace.py 'elif design:'
+KILLED   trace.py 'elif design:'
+KILLED   trace.py 'elif plan:'
+KILLED   trace.py 'elif plan:'
+KILLED   trace.py 'elif manifest:'
+KILLED   trace.py 'elif manifest:'
+SURVIVED trace.py "accepted = {a.id: a for a in r['adrs'].values() if a.status is AdrStat"
+KILLED   trace.py 'if req is not None:'
+KILLED   trace.py 'ground(str(node), el.intent_ids, node, rec)'
+KILLED   trace.py 'if node.kind is NodeKind.REQUIREMENT and node.id not in graph.baseline'
+KILLED   trace.py "near = graph.inbound(node, kind) if direction == 'in' else graph.outbo"
+KILLED   trace.py 'return {e.source for e in self.edges if e.target == node and e.source.'
+KILLED   trace.py 'return {e.target for e in self.edges if e.source == node and e.target.'
+KILLED   trace.py 'return sorted(out)'
+KILLED   trace.py 'if a.decision is None:'
+KILLED   trace.py 'brd = snap.brd if snap.brd is not None and snap.brd.project_id == snap'
+SURVIVED trace.py "and 'baseline->requirement:' + rid not in about)"
+KILLED   trace.py 'if str(Node(NodeKind.REQUIREMENT, rid)) not in about and'
+KILLED   trace.py 'return TraceReport(snap.project_id, findings, traced, len(graph.baseli'
+KILLED   trace.py 'findings = tuple(sorted(set(found)))'
+KILLED   trace.py 'if not isinstance(getattr(self, name), tuple):'
+KILLED   trace.py "check_id(self.project_id, 'trace.project_id')"
+KILLED   trace.py 'if len(recs) > 1:'
+KILLED   trace.py "found.append((name, 'ambiguous_record'))"
+KILLED   trace.py "kept = tuple(f for f in report.findings if not (f[1] == 'missing_recor"
+SURVIVED trace.py 'brd = next((b for b in reader.business_analyses(project_id) if base an'
+KILLED   trace.py 'model = reader.intent_model(project_id, base.intent_hash) if base else'
+KILLED   trace.py 'return replace(report, findings=tuple(sorted(set(kept) | set(found))))'
+72/81 killed
+--- After run 1: tests added for a foreign design or plan being left out of the graph; a requirement changed at the same version and one re-versioned with the same hash; a design naming the right freeze hash at another seq; a non-accepted ADR not being a node; a missing design alone raising no unknown reference; a baselined requirement with no edge at all; a stale requirement version not counting as traced; and the store reading only the BRD the baseline names. Run 2 on the same copy with the updated tests (the 9 survivors) ---
+BASELINE exit 0 (OK)
+KILLED   trace.py 'elif rec.project_id != snap.project_id:'
+KILLED   trace.py 'req is not None and (req.version, req.content_hash) == (ref.version, r'
+KILLED   trace.py 'req is not None and (req.version, req.content_hash) == (ref.version, r'
+KILLED   trace.py "stale(name + '->baseline', (rec.baseline.seq, rec.baseline.content_has"
+KILLED   trace.py 'reqs = {N(NodeKind.REQUIREMENT, i) for i in frozen}'
+KILLED   trace.py 'elif design:'
+KILLED   trace.py "accepted = {a.id: a for a in r['adrs'].values() if a.status is AdrStat"
+KILLED   trace.py "and 'baseline->requirement:' + rid not in about)"
+KILLED   trace.py 'brd = next((b for b in reader.business_analyses(project_id) if base an'
+9/9 killed

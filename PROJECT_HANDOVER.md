@@ -470,3 +470,13 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Evidence:** `docs/evidence/P05/WP05_EVIDENCE.md`.
 - **Open:** the fixtures' `TEST-ACC` review records no owner decision; owner decision 1 (review of G05 labels and acceptance criteria) is asked at WP-08. Owner decision 2 (live drafting) was not needed.
 - **Next:** WP-P05-06, the trace engine and orphan check.
+
+## Update 2026-12-03 - WP-P05-06 trace engine and orphan check done
+- **Built:**
+  - `domain/trace.py`: the typed trace graph over the design records (14 node kinds, 14 fixed downstream edge kinds, each edge naming the record version that asserts it); forward and backward closure computed on demand;
+  - stale-edge detection for every version reference; unknown-reference and scope findings; the orphan rule written per node kind; undecided assumptions; the fixed coverage denominator (baselined requirements) and traced count;
+  - `core/trace.py` `trace_check`: the deterministic check over one store read; more than one design, plan or acceptance design is `ambiguous_record`.
+- **Results:** 33 tests; FULL exit 0 (product 800/799/1, lab 102/84/18, specs 24/24); mutation 72/81, then 9/9 after 9 real gaps were fixed.
+- **Evidence:** `docs/evidence/P05/WP06_EVIDENCE.md`.
+- **Note:** an objective without a measure, an unknown stakeholder and an ADR without alternatives are refused when the record is built, so the G05 corpus (WP-08) seeds them there.
+- **Next:** WP-P05-07, the design workflow, facade and CLI.
