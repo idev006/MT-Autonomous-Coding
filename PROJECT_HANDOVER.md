@@ -386,3 +386,16 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Authorized next:** P05 (product and architecture: PRD, ADR, design, plan and acceptance trace; exit gate G05) on a new phase branch from this candidate, with synthetic data. Decisions 2 and 4 remain open.
 - **Not authorized:** live research fetching or AI-assisted research, real data, unattended runs, merge to main, release or deployment.
 
+
+## Update 2026-12-03 - P05 started: plan written (no code yet)
+- **Owner instruction:** "Start P05", after G04 PASS (MAC-APP-020).
+- **Branch:** `phase/P05-design`, from `0557dba` (after the G04 candidate `552e30a`).
+- **Plan:** `docs/roadmap/P05_PLAN.md`, a derived plan with no new scope.
+  - Gate G05: BA-01, PLAN-01, TRACE-01; bidirectional trace, no orphans.
+  - RTM rows: INT-06, INT-07, INT-08, MAC-005.
+  - Work packages WP-P05-00 to 09. WP-00 closes the G03 C-4 TRACE-01 gaps: the run-start baseline re-check, and binding the SSOT manifest.
+- **Owner decisions, asked when reached:**
+  1. review of the G05 labels and acceptance criteria;
+  2. optional live model drafting;
+  3. the synthetic design accepted for G05 (proposal: the P03 booking project).
+- **Next:** WP-P05-00.

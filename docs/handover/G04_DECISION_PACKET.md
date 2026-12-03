@@ -26,7 +26,7 @@
 
 ## Gate definition (sources)
 - **ACCEPTANCE_CRITERIA:** "G04 research provenance".
-- **MASTER_BLUEPRINT §9 (phase table):** "P04 Research/knowledge | provenance, scoped memory, source validation | G04 research evidence".
+- **MASTER_BLUEPRINT §10 (phase table):** "P04 Research/knowledge | provenance, scoped memory, source validation | G04 research evidence".
 - **TEST_PLAN_ALL_DIMENSIONS, G04 row:**
   - suites D15 and D14;
   - RSH-01/02, MEM-01/02, ADV-05–09, SEC-T15;
