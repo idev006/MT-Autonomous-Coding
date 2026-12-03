@@ -153,6 +153,10 @@ _VERSIONS = {'type': 'array', 'maxItems': 20, 'items': {
 MAX_DOCUMENT = 1000000                                   # characters of an imported document (UTF-8 text)
 
 
+_DESIGN_KIND = {'enum': ['brd', 'prd', 'adr', 'design', 'plan', 'acceptance']}
+_PROJECT_STATE = {'enum': ['DISCOVERY', 'DESIGN', 'APPROVED', 'DEVELOPMENT', 'RELEASED']}
+
+
 def _text(n):
     return {'type': 'string', 'minLength': 1, 'maxLength': n}
 
@@ -378,6 +382,40 @@ CORE_TOPICS = (
     Topic('lesson.get', MessageType.QUERY, 1, Role.SCOPED_READER, ('project_id',), False, {
         'type': 'object', 'additionalProperties': False, 'required': ['candidate_id'],
         'properties': {'candidate_id': _ID}}),
+    # design workflow (WP-P05-07a): the owner records and approves design records and moves the project along its
+    # gated edges; scoped readers query the trace report and Markdown views. Bodies are canonical records that the
+    # core rebuilds and checks (the schema bounds only the envelope).
+    Topic('design.record', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['kind', 'record', 'expected_revision', 'idempotency_key'],
+        'properties': {'kind': _DESIGN_KIND, 'record': {'type': 'object'}, 'expected_revision': _REV,
+                       'idempotency_key': _IDEM}}),
+    Topic('design.approve', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['kind', 'record_id', 'record_revision', 'approval_ref', 'expected_revision', 'idempotency_key'],
+        'properties': {'kind': _DESIGN_KIND, 'record_id': _ID, 'record_revision': _REV, 'approval_ref': _REF,
+                       'decision': {'enum': ['ACCEPT', 'REJECT', 'SUPERSEDE']}, 'by': _ID,
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('project.transition', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['to', 'approval_ref', 'expected_revision', 'idempotency_key'],
+        'properties': {'to': {'enum': ['DISCOVERY', 'DESIGN', 'APPROVED']}, 'approval_ref': _REF,
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('design.trace', MessageType.QUERY, 1, Role.SCOPED_READER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False, 'properties': {}}),
+    Topic('design.view', MessageType.QUERY, 1, Role.SCOPED_READER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False, 'required': ['kind', 'record_id'],
+        'properties': {'kind': {'enum': ['brd', 'prd', 'adr', 'design', 'backlog']}, 'record_id': _ID}}),
+    Topic('design.changed', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id',), True, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['kind', 'record_id', 'version', 'revision', 'state', 'content_hash'],
+        'properties': {'kind': _DESIGN_KIND, 'record_id': _ID, 'version': {'type': 'integer', 'minimum': 1},
+                       'revision': _REV, 'state': {'type': 'string', 'pattern': '^[A-Z_]{1,20}$'},
+                       'content_hash': _HEX64}}),
+    Topic('project.state_changed', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id',), True, {
+        'type': 'object', 'additionalProperties': False, 'required': ['from_state', 'to_state', 'gate', 'approval_ref'],
+        'properties': {'from_state': _PROJECT_STATE, 'to_state': _PROJECT_STATE,
+                       'gate': {'enum': ['HG-02', 'HG-03', 'HG-08']}, 'approval_ref': _REF}}),
 )
 
 

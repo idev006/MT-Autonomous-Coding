@@ -487,3 +487,15 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Changed:** the RTM row MAC-024 (Claude CLI to P05A/G05A; other providers stay at P13), the WBS (P05A row) and the P05 plan's "Not in P05" note.
 - **Nothing was run:** no Claude CLI check, sign-in, download or install.
 - **Next:** WP-P05-07 continues as planned.
+
+## Update 2026-12-03 - WP-P05-07a design workflow, facade, views and CLI done
+- **Split (delegated engineering decision):** WP-P05-07 is now 07a (done) and 07b (next). Interview answers are not stored anywhere yet, so intake and the HG-02 freeze through the facade move to 07b. The P05 plan records the split.
+- **Built:**
+  - `core/design_workflow.py`: record (new records only in their initial state at version 1; changes only through the domain `revise`), owner approval of BRD, PRD, design, plan and acceptance, ADR accept/reject/supersede, and the phase rule (BRD and PRD only in DISCOVERY; design records only in DESIGN);
+  - the HG-03 design gate (a clean `trace.check` and the design, plan and acceptance design approved now) and owner transitions along HG-02, HG-03 and HG-08; HG-05 and HG-07 are refused in this phase;
+  - project state in both stores; facade commands `design.record`, `design.approve` and `project.transition`, with `design.changed` and `project.state_changed` events; queries `design.trace` and `design.view`;
+  - `core/design_views.py`: Markdown views of the BRD, PRD, ADR, design and backlog, rendered from records and escaped; `mtac design ...` and `mtac project transition` in the CLI.
+- **Results:** 50 tests; FULL exit 0 (product 850/849/1, lab 102/84/18, specs 24/24); mutation 55/65, then 8/8. Three guards that repeated a domain check were removed; tests were added for 6 real gaps.
+- **Evidence:** `docs/evidence/P05/WP07_EVIDENCE.md`.
+- **Open:** test approval refs (`TEST-HG02`, `TEST-HG03`, `TEST-HG08`, `TEST-DECIDE`) record no owner decision.
+- **Next:** WP-P05-07b, intake through the facade (intent model, requirements, interview Q&A storage, HG-02 freeze, HG-08 reopen).

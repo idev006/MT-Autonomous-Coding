@@ -14,6 +14,7 @@ from mtac.domain.contract import RunContract
 from mtac.domain.intent import IntentModel
 from mtac.domain.manifest import Manifest
 from mtac.domain.plan import Plan
+from mtac.domain.project import ProjectState
 from mtac.domain.acceptance import AcceptanceDesign
 from mtac.domain.product import ProductDefinition
 from mtac.domain.requirement import Requirement
@@ -25,6 +26,7 @@ from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey, check_baseline
 class _State:
     def __init__(self):
         self.projects = {}          # project_id -> revision
+        self.project_states = {}    # project_id -> ProjectState (absent: DISCOVERY, as registered)
         self.contracts = {}         # contract_hash -> RunContract (approved frozen contracts)
         self.manifests = {}         # (project_id, ManifestKind) -> Manifest (active approved manifest)
         self.requirements = {}      # (project_id, requirement_id) -> [Requirement], one per revision
@@ -63,6 +65,19 @@ class _Work:
         if self._s.projects.get(project_id) is None or revision != self._s.projects[project_id] + 1:
             raise ContractError('revision_not_monotonic', 'project_id')
         self._s.projects[project_id] = revision
+
+    def project_state(self, project_id):
+        if project_id not in self._s.projects:
+            raise ContractError('unknown_project', 'project_id')
+        return self._s.project_states.get(project_id, ProjectState.DISCOVERY)
+
+    def set_project_state(self, project_id, state):
+        self._write()
+        if project_id not in self._s.projects:
+            raise ContractError('unknown_project', 'project_id')
+        if not isinstance(state, ProjectState):
+            raise ContractError('invalid_state', 'project.state')
+        self._s.project_states[project_id] = state
 
     def contract_project(self, contract_hash):
         c = self._s.contracts.get(contract_hash)

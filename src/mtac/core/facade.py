@@ -15,6 +15,9 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from mtac.communication.topics import validate
+from mtac.core import design_views as dv
+from mtac.core import design_workflow as dw
+from mtac.core import trace as ct
 from mtac.core.errors import Rejected, deny
 from mtac.core.governor import grant_approval
 from mtac.domain.common import Actor, ActorKind, DataClass, DomainError, canonical_hash
@@ -23,6 +26,7 @@ from mtac.domain.baseline import contract_findings
 from mtac.domain.lessons import Evidence, EvidenceKind
 from mtac.domain.manifest import ManifestKind
 from mtac.domain.memory import DeletionReason, MemoryRecord, Reader, Scope
+from mtac.domain.project import ProjectState
 from mtac.domain.research import FindingKind, ResearchBudget, SourceClass
 from mtac.domain.research_workflow import OutcomeKind
 from mtac.domain.run import RunRecord, RunState
@@ -62,8 +66,11 @@ class CoreFacade:
         self._config_hash = config_hash
         self._reg, self._store, self._clock, self._new_id = registry, store, clock, new_id
         self._state_identity = state_identity
-        self._commands = {'run.start': self._run_start, 'approval.submit': self._approval_submit}
-        self._queries = {'run.get_status': self._run_status, 'command.get_receipt': self._get_receipt}
+        self._commands = {'run.start': self._run_start, 'approval.submit': self._approval_submit,
+                          'design.record': self._design_record, 'design.approve': self._design_approve,
+                          'project.transition': self._project_transition}
+        self._queries = {'run.get_status': self._run_status, 'command.get_receipt': self._get_receipt,
+                         'design.trace': self._design_trace, 'design.view': self._design_view}
         self._memory = memory
         if memory is not None:
             self._commands.update({'memory.put': self._memory_put, 'memory.delete': self._memory_delete,
@@ -422,6 +429,41 @@ class CoreFacade:
         ev = self._lessons.reject(self._owner(command), command.project_id, p['candidate_id'], p['reason'], tx=tx)
         return Effect({'candidate_id': ev.candidate_id, 'state': ev.state.value}, (), ResultStatus.SUCCEEDED)
 
+    # design workflow (WP-P05-07a): the owner records, approves and moves the project; each change is one durable
+    # event. The workflow functions hold every rule; refusals reach the caller as `contract.<reason>`.
+    @staticmethod
+    def _design_event(kind, rec):
+        state = rec.status if kind == 'adr' else rec.state
+        return ('design.changed', None, {'kind': kind, 'record_id': rec.id, 'version': rec.version,
+                                         'revision': rec.revision, 'state': state.value,
+                                         'content_hash': rec.content_hash})
+
+    def _design_record(self, tx, command):
+        p = command.payload
+        rec = dw.record(self._owner(command), command.project_id, p['kind'], thaw_json(p['record']), tx=tx)
+        return Effect({'kind': p['kind'], 'record_id': rec.id, 'version': rec.version, 'revision': rec.revision,
+                       'content_hash': rec.content_hash}, (self._design_event(p['kind'], rec),),
+                      ResultStatus.SUCCEEDED)
+
+    def _design_approve(self, tx, command):
+        p = command.payload
+        out = dw.approve(self._owner(command), command.project_id, p['kind'], p['record_id'],
+                         expected_revision=p['record_revision'], ref=p['approval_ref'], now=self._clock(),
+                         decision=p.get('decision'), by=p.get('by'), tx=tx)
+        return Effect({'kind': p['kind'], 'records': [{'record_id': r.id, 'version': r.version,
+                                                       'revision': r.revision, 'content_hash': r.content_hash}
+                                                      for r in out]},
+                      tuple(self._design_event(p['kind'], r) for r in out), ResultStatus.SUCCEEDED)
+
+    def _project_transition(self, tx, command):
+        p = command.payload
+        frm, to, gate = dw.transition(self._owner(command), command.project_id, ProjectState(p['to']),
+                                      ref=p['approval_ref'], tx=tx)
+        return Effect({'from_state': frm.value, 'to_state': to.value, 'gate': gate},
+                      (('project.state_changed', None, {'from_state': frm.value, 'to_state': to.value, 'gate': gate,
+                                                        'approval_ref': p['approval_ref']}),),
+                      ResultStatus.SUCCEEDED)
+
     # ---------------------------------------------------------------- queries
     def query(self, query):
         if not isinstance(query, Query):
@@ -434,6 +476,26 @@ class CoreFacade:
                                as_of_sequence=seq)
         except Rejected as rej:
             return QueryResult(query.query_id, query.correlation_id, ResultStatus.REJECTED, error=rej.error)
+
+    def _design_trace(self, r, query):
+        rep = ct.report(r, query.project_id)
+        return ({'ok': rep.ok, 'traced': rep.traced, 'total': rep.total, 'edge_count': rep.edge_count,
+                 'node_counts': [list(n) for n in rep.node_counts],
+                 'findings': [{'subject': s, 'reason': why} for s, why in rep.findings],
+                 'project_state': r.project_state(query.project_id).value}, r.last_sequence(stream_of(query.project_id)))
+
+    def _design_view(self, r, query):
+        p = query.payload
+        kind = 'plan' if p['kind'] == 'backlog' else p['kind']
+        rec = dw.current(r, kind, query.project_id, p['record_id'])
+        if rec is None:
+            raise Rejected('design.not_found', ErrorClass.FATAL, 'No such record in this project.')
+        if p['kind'] == 'backlog':
+            acc = [a for a in r.acceptance_designs(query.project_id) if a.plan.id == rec.id]
+            text = dv.render_backlog(rec, acc[0] if len(acc) == 1 else None)
+        else:
+            text = dv.render(rec)
+        return {'kind': p['kind'], 'record_id': rec.id, 'version': rec.version, 'markdown': text}, r.last_sequence(stream_of(query.project_id))
 
     def _memory_query(self, r, query):
         p = query.payload

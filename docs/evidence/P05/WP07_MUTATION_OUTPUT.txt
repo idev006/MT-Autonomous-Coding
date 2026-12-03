@@ -1,0 +1,82 @@
+=== WP-P05-07a mutation check. Scratch copy of src/ and tests/; test module tests.unit.test_design_workflow; a timeout counts as killed.
+=== Run 1 (65 mutants)
+BASELINE exit 0 (OK)
+KILLED   design_workflow.py '_open(tx, project_id, kind)'
+KILLED   design_workflow.py '_open(tx, project_id, _kind(kind).name)'
+KILLED   design_workflow.py "PHASE = {'brd': ProjectState.DISCOVERY,"
+KILLED   design_workflow.py "'plan': ProjectState.DESIGN, 'acceptance': ProjectState.DESIGN}"
+KILLED   design_workflow.py 'if tx.project_state(project_id) is not PHASE[kind]:'
+KILLED   design_workflow.py 'if rec.project_id != project_id:'
+SURVIVED design_workflow.py 'if _state(rec) is not k.initial:'
+SURVIVED design_workflow.py 'if (rec.version, rec.revision) != (1, 0):'
+SURVIVED design_workflow.py 'if (rec.version, rec.revision) != (1, 0):'
+KILLED   design_workflow.py 'actor.kind not in (ActorKind.OWNER, ActorKind.AGENT)'
+KILLED   design_workflow.py 'if not isinstance(actor, Actor) or actor.kind'
+SURVIVED design_workflow.py 'if not isinstance(body, dict):'
+SURVIVED design_workflow.py 'require_owner(actor, kind)'
+KILLED   design_workflow.py 'if model is None:'
+KILLED   design_workflow.py 'if brd is None or model is None:'
+KILLED   design_workflow.py 'if new is None:'
+KILLED   design_workflow.py 'return (ar.reject_adr(rec, **kw),)'
+KILLED   design_workflow.py "if decision == 'ACCEPT':"
+KILLED   design_workflow.py 'if design is None:'
+KILLED   design_workflow.py 'if plan is None or design is None:'
+KILLED   design_workflow.py 'for r in out:'
+KILLED   design_workflow.py 'if not rep.ok and not found:'
+KILLED   design_workflow.py "found.append(('design', 'not_approved'))"
+KILLED   design_workflow.py "found.append(('plan', 'not_approved'))"
+KILLED   design_workflow.py "found.append(('acceptance', 'not_approved'))"
+SURVIVED design_workflow.py 'return tuple(sorted(set(found)))'
+KILLED   design_workflow.py "check_ref(ref, 'approval_ref')"
+KILLED   design_workflow.py 'if not isinstance(to, ProjectState):'
+KILLED   design_workflow.py 'require_owner(actor, gate)'
+KILLED   design_workflow.py 'if gate not in OWNER_GATES:'
+KILLED   design_workflow.py "OWNER_GATES = {'HG-02', 'HG-03', 'HG-08'}"
+KILLED   design_workflow.py 'if not report.ready:'
+KILLED   design_workflow.py 'if found:'
+KILLED   design_workflow.py 'elif to is ProjectState.DISCOVERY and active('
+KILLED   design_workflow.py 'tx.set_project_state(project_id, to)'
+KILLED   design_workflow.py 'if r.id == record_id), None)'
+KILLED   facade.py "state = rec.status if kind == 'adr' else rec.state"
+KILLED   facade.py "'approval_ref': p['approval_ref']}),),"
+SURVIVED facade.py "'findings': [{'subject': s, 'reason': why} for s, why in rep.findings]"
+KILLED   facade.py "'ok': rep.ok, 'traced'"
+KILLED   facade.py "'project_state': r.project_state(query.project_id).value}"
+SURVIVED facade.py 'if a.plan.id == rec.id]'
+KILLED   facade.py 'acc[0] if len(acc) == 1 else None'
+KILLED   facade.py 'if rec is None:'
+KILLED   facade.py "'content_hash': rec.content_hash}, (self._design_event(p['kind'], rec)"
+NOT FOUND or not unique facade.py "'by': p.get('by'), tx=tx)"
+KILLED   design_views.py "return ' '.join(str(text).split()).translate(_ESCAPE)"
+KILLED   design_views.py "for c in '\\\\`*_[]<>|#'"
+KILLED   design_views.py "'- **Content hash:** `%s`' % rec.content_hash,"
+KILLED   design_views.py 'order = tuple(t.id for t in plan.tasks)'
+KILLED   design_views.py 'criteria.setdefault(t, []).append(c.id)'
+KILLED   design_views.py 'ar.Adr: render_adr,'
+KILLED   design_views.py "a.decision.value if a.decision else 'UNDECIDED'"
+KILLED   design_views.py 'if brd.constraints:'
+KILLED   design_views.py 'if acceptance is not None:'
+KILLED   cli.py "{'to': args.to, 'approval_ref': args.approval_ref}"
+KILLED   cli.py 'decision=args.decision, by=args.by'
+SURVIVED cli.py 'decision=args.decision, by=args.by'
+KILLED   cli.py "Query('design.trace', 1,"
+KILLED   cli.py "{'kind': args.kind, 'record': json.loads(_read_document(args.file))}"
+KILLED   memory_store.py 'return self._s.project_states.get(project_id, ProjectState.DISCOVERY)'
+KILLED   memory_store.py 'self._s.project_states[project_id] = state'
+KILLED   memory_store.py 'def set_project_state(self, project_id, state):'
+KILLED   sqlite_store.py "'UPDATE project SET state=? WHERE id=?', (state.value, project_id)).ro"
+KILLED   sqlite_store.py 'return ProjectState(row[0])'
+55/65 killed
+
+=== Between runs: two guards that repeat a domain check were removed (record's non-dict body check: the parser refuses it; approve's require_owner: every domain approval is owner-only). Tests were added for the other survivors. The facade 'by' mutant was not applied in run 1 (pattern not found) and is included in run 2.
+=== Run 2 (8 mutants: the 7 remaining survivors plus the corrected facade 'by' mutant)
+BASELINE exit 0 (OK)
+KILLED   design_workflow.py 'if _state(rec) is not k.initial:'
+KILLED   design_workflow.py 'if (rec.version, rec.revision) != (1, 0):'
+KILLED   design_workflow.py 'if (rec.version, rec.revision) != (1, 0):'
+KILLED   design_workflow.py 'return tuple(sorted(set(found)))'
+KILLED   facade.py "'findings': [{'subject': s, 'reason': why} for s, why in rep.findings]"
+KILLED   facade.py 'if a.plan.id == rec.id]'
+KILLED   cli.py 'decision=args.decision, by=args.by'
+KILLED   facade.py "by=p.get('by'), tx=tx)"
+8/8 killed

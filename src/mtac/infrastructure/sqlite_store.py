@@ -28,6 +28,7 @@ from mtac.domain.contract import RunContract, contract_from_canonical
 from mtac.domain.intent import IntentModel, model_canonical, model_from_canonical
 from mtac.domain.manifest import Manifest
 from mtac.domain.plan import Plan, plan_canonical, plan_from_canonical
+from mtac.domain.project import ProjectState
 from mtac.domain.acceptance import AcceptanceDesign, acceptance_canonical, acceptance_from_canonical
 from mtac.domain.product import ProductDefinition, prd_canonical, prd_from_canonical
 from mtac.domain.requirement import Approval, Requirement, RequirementState
@@ -636,6 +637,19 @@ class _Work:
                               (revision, project_id, revision - 1))
         if cur.rowcount != 1:
             raise ContractError('revision_not_monotonic', 'project_id')
+
+    def project_state(self, project_id):
+        row = self._one('SELECT state FROM project WHERE id=?', (project_id,))
+        if row is None:
+            raise ContractError('unknown_project', 'project_id')
+        return ProjectState(row[0])
+
+    def set_project_state(self, project_id, state):
+        self._write()
+        if not isinstance(state, ProjectState):
+            raise ContractError('invalid_state', 'project.state')
+        if self._c.execute('UPDATE project SET state=? WHERE id=?', (state.value, project_id)).rowcount != 1:
+            raise ContractError('unknown_project', 'project_id')
 
     def contract_project(self, contract_hash):
         row = self._one('SELECT project_id FROM approved_contract WHERE contract_hash=?', (contract_hash,))

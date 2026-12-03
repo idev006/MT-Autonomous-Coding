@@ -7,6 +7,9 @@ errors carry a stable code and a safe message, never a stack trace. Exit codes:
   6 environment (store locked or unavailable)
 Research and lesson subcommands (WP-P04-07) map one-to-one onto the `research.*` and `lesson.*` topics; `research
 import` reads the named UTF-8 file in the shell and sends its text.
+Design and project subcommands (WP-P05-07a) map one-to-one onto `design.*` and `project.transition`; `design record`
+reads the named UTF-8 JSON file (one canonical record) in the shell and sends it; `design view` returns the Markdown
+view inside the JSON result.
 """
 import argparse
 import json
@@ -157,6 +160,52 @@ def _lesson_parsers(sub):
     c.add_argument('--candidate-id', required=True)
 
 
+DESIGN_KINDS = ['brd', 'prd', 'adr', 'design', 'plan', 'acceptance']
+
+
+def _design_parsers(sub):
+    ds = sub.add_parser('design', help='design records: record, approve, trace check, Markdown views')
+    sp = ds.add_subparsers(dest='action', required=True)
+    c = _mutating(sp, 'record', 'record a new design record or a revision of one (a canonical JSON file)')
+    c.add_argument('--kind', required=True, choices=DESIGN_KINDS)
+    c.add_argument('--file', required=True, help='UTF-8 JSON file holding one canonical record')
+    c = _mutating(sp, 'approve', 'approve the exact revision of a record; for an ADR, accept, reject or supersede')
+    c.add_argument('--kind', required=True, choices=DESIGN_KINDS)
+    c.add_argument('--record-id', required=True)
+    c.add_argument('--record-revision', required=True, type=int)
+    c.add_argument('--approval-ref', required=True)
+    c.add_argument('--decision', choices=['ACCEPT', 'REJECT', 'SUPERSEDE'])
+    c.add_argument('--by', help='the ADR that supersedes this one')
+    c = sp.add_parser('trace', help='trace.check: findings, coverage and the project state')
+    c.add_argument('--project', required=True)
+    c = sp.add_parser('view', help='the Markdown view of a record (backlog: a plan with its acceptance)')
+    c.add_argument('--project', required=True)
+    c.add_argument('--kind', required=True, choices=['brd', 'prd', 'adr', 'design', 'backlog'])
+    c.add_argument('--record-id', required=True)
+    pj = sub.add_parser('project', help='project state').add_subparsers(dest='action', required=True)
+    c = _mutating(pj, 'transition', 'move the project along a gated edge (HG-02, HG-03, HG-08)')
+    c.add_argument('--to', required=True, choices=['DISCOVERY', 'DESIGN', 'APPROVED'])
+    c.add_argument('--approval-ref', required=True)
+
+
+def _design(args, app, caller, new_id):
+    """design and project subcommands: one dispatch or one query each."""
+    if args.command == 'project':
+        return _dispatch(app, caller, new_id, args, 'project.transition',
+                         {'to': args.to, 'approval_ref': args.approval_ref})
+    if args.action == 'trace':
+        return _result(app.query(Query('design.trace', 1, new_id(), new_id(), caller, args.project, {})))
+    if args.action == 'view':
+        return _result(app.query(Query('design.view', 1, new_id(), new_id(), caller, args.project,
+                                       {'kind': args.kind, 'record_id': args.record_id})))
+    if args.action == 'record':
+        return _dispatch(app, caller, new_id, args, 'design.record',
+                         {'kind': args.kind, 'record': json.loads(_read_document(args.file))})
+    return _dispatch(app, caller, new_id, args, 'design.approve',
+                     _opt({'kind': args.kind, 'record_id': args.record_id, 'record_revision': args.record_revision,
+                           'approval_ref': args.approval_ref}, decision=args.decision, by=args.by))
+
+
 def _opt(payload, **values):
     """Add optional fields that were given."""
     payload.update({k: v for k, v in values.items() if v is not None})
@@ -279,6 +328,7 @@ def parser():
     a.add_argument('--key', required=True)
     _research_parsers(sub)
     _lesson_parsers(sub)
+    _design_parsers(sub)
     return p
 
 
@@ -319,12 +369,12 @@ def execute(args, app, caller, new_id):
     if args.command == 'receipt':
         return _result(app.query(Query('command.get_receipt', 1, new_id(), new_id(), caller, args.project,
                                        {'topic': args.topic, 'idempotency_key': args.key})))
-    if args.command in ('research', 'lesson'):
+    if args.command in ('research', 'lesson', 'design', 'project'):
         try:
-            return _workflow(args, app, caller, new_id)
+            return (_design if args.command in ('design', 'project') else _workflow)(args, app, caller, new_id)
         except (OSError, ValueError):                      # unreadable, oversized or non-UTF-8 document
             return {'status': 'REJECTED', 'error': {'code': 'cli.unreadable_document', 'class': 'FATAL',
-                                                    'message': 'The document could not be read as UTF-8 text.'}}, 2
+                                                    'message': 'The file could not be read as UTF-8 text (or JSON).'}}, 2
     if args.command == 'events':
         try:
             evs = app.events(caller, 'project:' + args.project, args.after, args.limit)

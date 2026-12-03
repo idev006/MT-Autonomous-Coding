@@ -42,10 +42,15 @@ def snapshot(reader, project_id):
     return snap, found, ambiguous
 
 
+def report(reader, project_id):
+    """The TraceReport of a project as an open read (or write) transaction sees it."""
+    snap, found, ambiguous = snapshot(reader, project_id)
+    rep = tr.check(snap)
+    kept = tuple(f for f in rep.findings if not (f[1] == 'missing_record' and f[0] in ambiguous))
+    return replace(rep, findings=tuple(sorted(set(kept) | set(found))))
+
+
 def trace_check(store, project_id):
     """The TraceReport of a project as the store holds it now."""
     with store.read() as r:
-        snap, found, ambiguous = snapshot(r, project_id)
-    report = tr.check(snap)
-    kept = tuple(f for f in report.findings if not (f[1] == 'missing_record' and f[0] in ambiguous))
-    return replace(report, findings=tuple(sorted(set(kept) | set(found))))
+        return report(r, project_id)
