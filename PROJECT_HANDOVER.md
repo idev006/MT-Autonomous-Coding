@@ -362,3 +362,18 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Evidence:** `docs/evidence/P04/WP08_EVIDENCE.md`, section "Owner decision 3".
 - **Next:** WP-P04-09, the G04 decision packet. Decisions 2 (live egress) and 4 (live Codex) are still open; neither is needed for an offline G04 packet.
 
+## Update 2026-12-03 - WP-P04-09 G04 decision packet ready (awaiting the owner)
+- **Packet:** `docs/handover/G04_DECISION_PACKET.md`. It recommends; it does not decide.
+- **Candidate:** `552e30a1c598fe7263937f62d8e9085d44393c40` (tree `e7bad27b…`), confirmed on the remote branch.
+- **Evidence on the candidate:**
+  - FULL `docs/evidence/P04/G04_FULL_OUTPUT.txt` exit 0 (product 563/562/1, lab 102/84/18, specs 24/24);
+  - G04 suite `docs/evidence/P04/G04_SUITE_OUTPUT.txt` exit 0, 151/151, provenance 72/72, injection ignored 19/19, leaks 0 over 29 probes.
+- **AI recommendation:** G04 = PASS (offline, synthetic) with R-1..R-6:
+  - R-1 offline research only (decision 2);
+  - R-2 no AI-assisted research (decision 4);
+  - R-3 retention approval and candidate-text erasure before real data;
+  - R-4 the label-review exception (MAC-APP-019);
+  - R-5 in-process isolation;
+  - R-6 engineering decisions open to the owner.
+- **Next:** the owner's G04 decision. On a decision, record it in the approval register, write `G04_RECEIPT.md` and update `TRACEABILITY_STATUS.md`. Until then every G04 RTM row stays NOT_RUN.
+
