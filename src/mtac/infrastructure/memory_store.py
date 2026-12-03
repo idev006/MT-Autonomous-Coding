@@ -7,13 +7,16 @@ import threading
 from contextlib import contextmanager
 
 from mtac.domain.common import check_id
+from mtac.domain.baseline import BaselineReopen, RequirementBaseline
 from mtac.domain.business import BusinessAnalysis
 from mtac.domain.contract import RunContract
+from mtac.domain.intent import IntentModel
 from mtac.domain.manifest import Manifest
+from mtac.domain.product import ProductDefinition
 from mtac.domain.requirement import Requirement
 from mtac.domain.run import RunRecord
 from mtac.ports.messages import ContractError, Event
-from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
+from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey, check_baseline_refs
 
 
 class _State:
@@ -23,6 +26,9 @@ class _State:
         self.manifests = {}         # (project_id, ManifestKind) -> Manifest (active approved manifest)
         self.requirements = {}      # (project_id, requirement_id) -> [Requirement], one per revision
         self.brds = {}              # (project_id, brd_id) -> [BusinessAnalysis], one per revision
+        self.intents = {}           # (project_id, content_hash) -> IntentModel (write-once snapshots)
+        self.prds = {}              # (project_id, prd_id) -> [ProductDefinition], one per revision
+        self.baselines = {}         # project_id -> [RequirementBaseline | BaselineReopen], ordered by seq
         self.runs = {}              # (project_id, run_id) -> RunRecord
         self.receipts = {}          # ReceiptKey -> Receipt
         self.streams = {}           # stream_id -> [Event]
@@ -88,6 +94,56 @@ class _Work:
         if versions and brd.revision != versions[-1].revision + 1:
             raise ContractError('brd_write_rejected', 'brd')
         versions.append(brd)
+
+    def intent_model(self, project_id, content_hash):
+        return self._s.intents.get((project_id, content_hash))
+
+    def put_intent_model(self, model):
+        self._write()
+        if not isinstance(model, IntentModel):
+            raise ContractError('not_an_intent_model', 'intent')
+        if model.project_id not in self._s.projects:
+            raise ContractError('unknown_project', 'project_id')
+        digest = model.content_hash
+        self._s.intents.setdefault((model.project_id, digest), model)
+        return digest
+
+    def product_definitions(self, project_id):
+        return tuple(v[-1] for (p, _), v in sorted(self._s.prds.items()) if p == project_id)
+
+    def put_product_definition(self, prd):
+        self._write()
+        if not isinstance(prd, ProductDefinition):
+            raise ContractError('not_a_prd', 'prd')
+        if prd.project_id not in self._s.projects:
+            raise ContractError('unknown_project', 'project_id')
+        versions = self._s.prds.setdefault((prd.project_id, prd.id), [])
+        if versions and prd.revision != versions[-1].revision + 1:
+            raise ContractError('prd_write_rejected', 'prd')
+        versions.append(prd)
+
+    def baselines(self, project_id):
+        return tuple(self._s.baselines.get(project_id, ()))
+
+    def active_baseline(self, project_id):
+        history = self.baselines(project_id)
+        return history[-1] if history and isinstance(history[-1], RequirementBaseline) else None
+
+    def append_baseline(self, entry):
+        self._write()
+        if not isinstance(entry, (RequirementBaseline, BaselineReopen)):
+            raise ContractError('not_a_baseline_entry', 'baseline')
+        if entry.project_id not in self._s.projects:
+            raise ContractError('unknown_project', 'project_id')
+        history = self._s.baselines.get(entry.project_id, [])
+        if entry.seq != len(history) + 1:
+            raise ContractError('baseline_write_rejected', 'baseline')
+        if isinstance(entry, RequirementBaseline):
+            check_baseline_refs(self, entry)
+        elif self.active_baseline(entry.project_id) is None or \
+                self.active_baseline(entry.project_id).seq != entry.reopens:
+            raise ContractError('baseline_write_rejected', 'baseline')
+        self._s.baselines.setdefault(entry.project_id, []).append(entry)
 
     def get_run(self, project_id, run_id):
         return self._s.runs.get((project_id, run_id))
@@ -199,6 +255,23 @@ class MemoryStore:
         with self.transaction() as tx:
             tx.put_business_analysis(brd)
         return brd.content_hash
+
+    def register_intent_model(self, model):
+        """Record an intent model snapshot (trusted path)."""
+        with self.transaction() as tx:
+            return tx.put_intent_model(model)
+
+    def register_product_definition(self, prd):
+        """Record a PRD version (trusted path; the domain step that produced it is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.put_product_definition(prd)
+        return prd.content_hash
+
+    def register_baseline(self, entry):
+        """Append an HG-02 freeze or HG-08 reopen (trusted path; the owner's decision is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.append_baseline(entry)
+        return entry.seq
 
     def register_requirement(self, requirement):
         """Record a requirement version (trusted path; the domain transition that produced it is the caller's duty)."""

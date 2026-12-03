@@ -79,6 +79,17 @@ class ApprovalRecord:
             raise ContractError('expired_on_grant', 'expires_at')
 
 
+def check_baseline_refs(tx, baseline):
+    """A freeze may name only records the store holds: the intent snapshot and the current BRD and PRD versions."""
+    if tx.intent_model(baseline.project_id, baseline.intent_hash) is None:
+        raise ContractError('baseline_unknown_intent', 'baseline')
+    for name, recs in (('brd', tx.business_analyses(baseline.project_id)),
+                       ('prd', tx.product_definitions(baseline.project_id))):
+        ref = getattr(baseline, name)
+        if not any((r.id, r.version, r.content_hash) == (ref.id, ref.version, ref.content_hash) for r in recs):
+            raise ContractError('baseline_unknown_' + name, 'baseline')
+
+
 @runtime_checkable
 class UnitOfWork(Protocol):
     def project_exists(self, project_id) -> bool: ...
@@ -91,6 +102,13 @@ class UnitOfWork(Protocol):
     def put_requirement(self, requirement) -> None: ...    # append a version; revision must follow the last one
     def business_analyses(self, project_id) -> tuple: ...  # the current version of each BRD (INT-06)
     def put_business_analysis(self, brd) -> None: ...      # append a version; revision must follow the last one
+    def intent_model(self, project_id, content_hash): ...  # the stored IntentModel snapshot, or None (WP-P05-02)
+    def put_intent_model(self, model) -> str: ...           # write-once snapshot; returns its content hash
+    def product_definitions(self, project_id) -> tuple: ... # the current version of each PRD (INT-07)
+    def put_product_definition(self, prd) -> None: ...     # append a version; revision must follow the last one
+    def baselines(self, project_id) -> tuple: ...          # ordered HG-02 freezes and HG-08 reopens
+    def active_baseline(self, project_id): ...             # the last entry if it is a freeze, else None
+    def append_baseline(self, entry) -> None: ...          # seq must be the next one; a freeze names stored records
     def get_run(self, project_id, run_id): ...
     def put_run(self, run) -> None: ...
     def active_runs(self) -> tuple: ...

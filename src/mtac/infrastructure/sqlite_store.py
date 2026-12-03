@@ -20,15 +20,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from mtac.domain.common import check_id
+from mtac.domain.baseline import BaselineReopen, RequirementBaseline, entry_canonical, entry_from_canonical
 from mtac.domain.business import BusinessAnalysis, brd_canonical, brd_from_canonical
 from mtac.domain.contract import RunContract, contract_from_canonical
+from mtac.domain.intent import IntentModel, model_canonical, model_from_canonical
 from mtac.domain.manifest import Manifest
+from mtac.domain.product import ProductDefinition, prd_canonical, prd_from_canonical
 from mtac.domain.requirement import Approval, Requirement, RequirementState
 from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
-from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey
+from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey, check_baseline_refs
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -441,8 +444,57 @@ CREATE TRIGGER brd_version_write_once_u BEFORE UPDATE ON brd_version
 CREATE TRIGGER brd_version_write_once_d BEFORE DELETE ON brd_version
   BEGIN SELECT RAISE(ABORT,'append_only'); END;
 """.format(hex_intent=_HEX.format('intent_hash'), hex_content=_HEX.format('content_hash'))
+# v11 (WP-P05-02, INT-06/INT-07, TRACE-01): the design chain behind HG-02.
+# - intent_snapshot: the full intent model (brief sources and items), content-addressed and write-once; on read the
+#   model is rebuilt and its hash compared with the key.
+# - prd_version: product definition versions, like brd_version.
+# - requirement_baseline: the ordered, append-only history of HG-02 freezes and HG-08 reopens. A freeze names an
+#   intent snapshot that must exist; seq increases by one per project.
+SCHEMA_V11 = """
+CREATE TABLE intent_snapshot (
+  project_id TEXT NOT NULL REFERENCES project(id), content_hash TEXT NOT NULL {hex_content},
+  body_json TEXT NOT NULL CHECK(json_valid(body_json)),
+  PRIMARY KEY(project_id,content_hash)
+) STRICT;
+CREATE TRIGGER intent_snapshot_write_once_u BEFORE UPDATE ON intent_snapshot
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER intent_snapshot_write_once_d BEFORE DELETE ON intent_snapshot
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TABLE prd_version (
+  project_id TEXT NOT NULL REFERENCES project(id), id TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision>=0),
+  version INTEGER NOT NULL CHECK(version>=1), state TEXT NOT NULL CHECK(state IN ('DRAFT','APPROVED')),
+  content_hash TEXT NOT NULL {hex_content}, body_json TEXT NOT NULL CHECK(json_valid(body_json)),
+  CHECK((state='APPROVED')=(json_extract(body_json,'$.approval') IS NOT NULL)),
+  PRIMARY KEY(project_id,id,revision)
+) STRICT;
+CREATE TRIGGER prd_version_in_order BEFORE INSERT ON prd_version
+  WHEN NEW.revision <= COALESCE((SELECT max(v.revision) FROM prd_version v
+                                 WHERE v.project_id=NEW.project_id AND v.id=NEW.id), -1)
+  BEGIN SELECT RAISE(ABORT,'prd_out_of_order'); END;
+CREATE TRIGGER prd_version_write_once_u BEFORE UPDATE ON prd_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER prd_version_write_once_d BEFORE DELETE ON prd_version
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TABLE requirement_baseline (
+  project_id TEXT NOT NULL REFERENCES project(id), seq INTEGER NOT NULL CHECK(seq>=1),
+  kind TEXT NOT NULL CHECK(kind IN ('FREEZE','REOPEN')), intent_hash TEXT,
+  content_hash TEXT NOT NULL {hex_content}, body_json TEXT NOT NULL CHECK(json_valid(body_json)),
+  CHECK((kind='FREEZE')=(intent_hash IS NOT NULL)),
+  CHECK(json_extract(body_json,'$.kind')=kind AND json_extract(body_json,'$.seq')=seq),
+  PRIMARY KEY(project_id,seq),
+  FOREIGN KEY(project_id,intent_hash) REFERENCES intent_snapshot(project_id,content_hash)
+) STRICT;
+CREATE TRIGGER requirement_baseline_in_order BEFORE INSERT ON requirement_baseline
+  WHEN NEW.seq <> COALESCE((SELECT max(b.seq) FROM requirement_baseline b WHERE b.project_id=NEW.project_id), 0) + 1
+  BEGIN SELECT RAISE(ABORT,'baseline_out_of_order'); END;
+CREATE TRIGGER requirement_baseline_write_once_u BEFORE UPDATE ON requirement_baseline
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER requirement_baseline_write_once_d BEFORE DELETE ON requirement_baseline
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+""".format(hex_content=_HEX.format('content_hash'))
 MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5,
-              6: SCHEMA_V6, 7: SCHEMA_V7, 8: SCHEMA_V8, 9: SCHEMA_V9, 10: SCHEMA_V10}   # version -> statements; one tx each
+              6: SCHEMA_V6, 7: SCHEMA_V7, 8: SCHEMA_V8, 9: SCHEMA_V9, 10: SCHEMA_V10,
+              11: SCHEMA_V11}   # version -> statements; one tx each
 
 
 def _approval_json(a):
@@ -593,6 +645,97 @@ class _Work:
                              brd.content_hash, _plain_json(brd_canonical(brd))))
         except sqlite3.IntegrityError:
             raise ContractError('brd_write_rejected', 'brd') from None
+
+    def intent_model(self, project_id, content_hash):
+        row = self._one('SELECT body_json FROM intent_snapshot WHERE project_id=? AND content_hash=?',
+                        (project_id, content_hash))
+        if row is None:
+            return None
+        model = model_from_canonical(json.loads(row[0]))
+        if model.content_hash != content_hash or model.project_id != project_id:
+            raise ContractError('intent_hash_mismatch', 'intent')          # stored body was altered
+        return model
+
+    def put_intent_model(self, model):
+        """Record an intent model snapshot (idempotent for an identical model); return its content hash."""
+        self._write()
+        if not isinstance(model, IntentModel):
+            raise ContractError('not_an_intent_model', 'intent')
+        if not self.project_exists(model.project_id):
+            raise ContractError('unknown_project', 'project_id')
+        digest = model.content_hash
+        self._c.execute('INSERT OR IGNORE INTO intent_snapshot(project_id,content_hash,body_json) VALUES (?,?,?)',
+                        (model.project_id, digest, _plain_json(model_canonical(model))))
+        return digest
+
+    def product_definitions(self, project_id):
+        rows = self._c.execute(
+            'SELECT body_json,content_hash FROM prd_version v WHERE project_id=? AND revision=(SELECT max(w.revision) '
+            'FROM prd_version w WHERE w.project_id=v.project_id AND w.id=v.id) ORDER BY id', (project_id,)).fetchall()
+        out = []
+        for body, digest in rows:
+            prd = prd_from_canonical(json.loads(body))
+            if prd.content_hash != digest or prd.project_id != project_id:
+                raise ContractError('prd_hash_mismatch', 'prd')            # stored body was altered
+            out.append(prd)
+        return tuple(out)
+
+    def put_product_definition(self, prd):
+        self._write()
+        if not isinstance(prd, ProductDefinition):
+            raise ContractError('not_a_prd', 'prd')
+        if not self.project_exists(prd.project_id):
+            raise ContractError('unknown_project', 'project_id')
+        last = self._one('SELECT revision FROM prd_version WHERE project_id=? AND id=? ORDER BY revision DESC LIMIT 1',
+                         (prd.project_id, prd.id))
+        if last is not None and prd.revision != last[0] + 1:
+            raise ContractError('prd_write_rejected', 'prd')
+        try:
+            self._c.execute('INSERT INTO prd_version(project_id,id,revision,version,state,content_hash,body_json) '
+                            'VALUES (?,?,?,?,?,?,?)',
+                            (prd.project_id, prd.id, prd.revision, prd.version, prd.state.value, prd.content_hash,
+                             _plain_json(prd_canonical(prd))))
+        except sqlite3.IntegrityError:
+            raise ContractError('prd_write_rejected', 'prd') from None
+
+    def baselines(self, project_id):
+        out = []
+        for seq, body, digest in self._c.execute(
+                'SELECT seq,body_json,content_hash FROM requirement_baseline WHERE project_id=? ORDER BY seq',
+                (project_id,)).fetchall():
+            entry = entry_from_canonical(json.loads(body))
+            if entry.project_id != project_id or entry.seq != seq or entry.content_hash != digest:
+                raise ContractError('baseline_hash_mismatch', 'baseline')  # stored body was altered
+            out.append(entry)
+        return tuple(out)
+
+    def active_baseline(self, project_id):
+        history = self.baselines(project_id)
+        return history[-1] if history and isinstance(history[-1], RequirementBaseline) else None
+
+    def append_baseline(self, entry):
+        self._write()
+        if not isinstance(entry, (RequirementBaseline, BaselineReopen)):
+            raise ContractError('not_a_baseline_entry', 'baseline')
+        if not self.project_exists(entry.project_id):
+            raise ContractError('unknown_project', 'project_id')
+        last = self._one('SELECT max(seq) FROM requirement_baseline WHERE project_id=?', (entry.project_id,))[0] or 0
+        if entry.seq != last + 1:
+            raise ContractError('baseline_write_rejected', 'baseline')
+        freeze = isinstance(entry, RequirementBaseline)
+        if freeze:
+            check_baseline_refs(self, entry)
+        elif self.active_baseline(entry.project_id) is None or \
+                self.active_baseline(entry.project_id).seq != entry.reopens:
+            raise ContractError('baseline_write_rejected', 'baseline')
+        try:
+            self._c.execute('INSERT INTO requirement_baseline(project_id,seq,kind,intent_hash,content_hash,body_json) '
+                            'VALUES (?,?,?,?,?,?)',
+                            (entry.project_id, entry.seq, 'FREEZE' if freeze else 'REOPEN',
+                             entry.intent_hash if freeze else None, entry.content_hash,
+                             _plain_json(entry_canonical(entry))))
+        except sqlite3.IntegrityError:
+            raise ContractError('baseline_write_rejected', 'baseline') from None
 
     @staticmethod
     def _run(row):
@@ -833,6 +976,23 @@ class SQLiteStore:
         with self.transaction() as tx:
             tx.put_business_analysis(brd)
         return brd.content_hash
+
+    def register_intent_model(self, model):
+        """Record an intent model snapshot (trusted path)."""
+        with self.transaction() as tx:
+            return tx.put_intent_model(model)
+
+    def register_product_definition(self, prd):
+        """Record a PRD version (trusted path; the domain step that produced it is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.put_product_definition(prd)
+        return prd.content_hash
+
+    def register_baseline(self, entry):
+        """Append an HG-02 freeze or HG-08 reopen (trusted path; the owner's decision is the caller's duty)."""
+        with self.transaction() as tx:
+            tx.append_baseline(entry)
+        return entry.seq
 
     def register_requirement(self, requirement):
         """Record a requirement version (trusted path; the domain transition that produced it is the caller's duty)."""

@@ -423,3 +423,14 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Moved to WP-02:** storing the brief and intent model, and binding a contract's `intent_hash` to the approved baseline.
 - **Next:** WP-P05-02, the PRD and the HG-02 baseline.
 
+## Update 2026-12-03 - WP-P05-02 PRD and HG-02 baseline done
+- **Built:**
+  - `domain/product.py`: PRD with scope items (objectives and requirements) and binding exclusions; `blockers()` checks the trace both ways; owner-only approval bound to version and content hash;
+  - `domain/baseline.py`: owner HG-02 freeze of the intent model, BRD, PRD and scoped requirement versions; HG-08 reopen; `transition_report` for DISCOVERY → DESIGN; `contract_findings`;
+  - intent model snapshot serialization;
+  - schema v11 `intent_snapshot`, `prd_version` and `requirement_baseline`, append-only, in both stores;
+  - the run-start preflight refuses `contract.no_baseline` and `contract.outside_baseline`, which binds the contract `intent_hash`.
+- **Fixtures and slice:** these now register a synthetic design chain, marked `TEST-HG02` and `SYNTHETIC-SLICE-HG02`, which record no owner decision. The slice contract names its stored model hash instead of the P02 fixture file SHA.
+- **Results:** 53 tests; FULL exit 0 (product 678/677/1, lab 102/84/18, specs 24/24); mutation 81/85, then 7/7 after 4 real gaps were fixed.
+- **Evidence:** `docs/evidence/P05/WP02_EVIDENCE.md`.
+- **Next:** WP-P05-03, architecture and ADR records.

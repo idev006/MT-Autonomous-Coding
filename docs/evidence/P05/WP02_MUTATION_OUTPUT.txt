@@ -1,0 +1,99 @@
+WP-P05-02 mutation check (scratch copy of the working tree; tests: tests.unit.test_design_baseline)
+--- Run 1 (85 mutants) ---
+BASELINE exit 0 (OK)
+KILLED   product.py 'if not isinstance(values, tuple) or (required and not values) or len(s'
+KILLED   product.py 'if not isinstance(values, tuple) or (required and not values) or len(s'
+KILLED   product.py "check_text(self.rationale, 'exclusion.rationale', 2000)"
+KILLED   product.py 'if not self.scope:'
+KILLED   product.py 'if len(set(ids)) != len(ids):'
+KILLED   product.py 'if (self.state is PrdState.APPROVED) != (self.approval is not None):'
+KILLED   product.py 'if not isinstance(self.brd, DocRef):'
+KILLED   product.py 'if type(self.version) is not int or self.version < 1:'
+KILLED   product.py "'exclusions': [[e.id, e.statement, e.rationale, list(e.requirement_ids"
+KILLED   product.py 'if brd.project_id != prd.project_id:'
+SURVIVED product.py 'if (brd.id, brd.version, brd.content_hash) != (prd.brd.id, prd.brd.ver'
+KILLED   product.py 'if not brd_approved(brd, model):'
+KILLED   product.py 'reqs = {r.id: r for r in requirements if r.project_id == prd.project_i'
+KILLED   product.py 'if o not in objectives:'
+KILLED   product.py 'if r not in reqs:'
+KILLED   product.py 'elif not implementation_eligible(reqs[r], now):'
+KILLED   product.py 'if r in prd.excluded_requirements:'
+KILLED   product.py 'if r not in reqs:'
+KILLED   product.py 'for o in sorted(objectives - served):'
+KILLED   product.py 'if r.state not in INACTIVE and r.id not in placed:'
+KILLED   product.py 'if r.state not in INACTIVE and r.id not in placed:'
+KILLED   product.py 'placed = prd.scoped_requirements | prd.excluded_requirements'
+KILLED   product.py 'if owner_only:'
+KILLED   product.py 'elif actor.kind is ActorKind.SYSTEM:'
+KILLED   product.py "if set(changes) - {'brd', 'scope', 'exclusions'}:"
+KILLED   product.py 'if new.content_hash == prd.content_hash:'
+KILLED   product.py 'new = replace(prd, **changes, version=prd.version + 1,'
+KILLED   product.py 'check_revision(prd.revision, expected_revision)'
+KILLED   product.py 'check_revision(prd.revision, expected_revision)'
+KILLED   product.py 'if prd.state is not PrdState.DRAFT:'
+KILLED   product.py 'if found:'
+KILLED   product.py 'and a.content_hash == prd.content_hash and not blockers(prd, brd, mode'
+KILLED   product.py 'and a.content_hash == prd.content_hash and not blockers(prd, brd, mode'
+KILLED   baseline.py 'if type(value) is not int or value < 1:'
+KILLED   baseline.py 'if not isinstance(self.intent_hash, str) or not HEX64.match(self.inten'
+KILLED   baseline.py 'if not isinstance(self.brd, DocRef) or not isinstance(self.prd, DocRef'
+KILLED   baseline.py 'if not isinstance(self.requirements, tuple) or not self.requirements o'
+KILLED   baseline.py 'if len(set(ids)) != len(ids):'
+KILLED   baseline.py "object.__setattr__(self, 'requirements', tuple(sorted(self.requirement"
+KILLED   baseline.py 'if type(self.reopens) is not int or not 1 <= self.reopens < self.seq:'
+KILLED   baseline.py "check_text(self.reason, 'reopen.reason', 2000)"
+KILLED   baseline.py 'return history[-1] if history and isinstance(history[-1], RequirementB'
+KILLED   baseline.py "require_owner(actor, 'HG-02')"
+KILLED   baseline.py 'if not (model.project_id == brd.project_id == project):'
+KILLED   baseline.py 'if active(history) is not None:'
+KILLED   baseline.py 'if readiness is None or not readiness.ready:'
+KILLED   baseline.py 'if not brd_approved(brd, model):'
+KILLED   baseline.py 'if not prd_approved(prd, brd, model, requirements, now):'
+SURVIVED baseline.py 'refs.append(RequirementRef(req.id, req.version, req.content_hash))'
+KILLED   baseline.py 'return RequirementBaseline(project, len(history) + 1, model.content_ha'
+KILLED   baseline.py "require_owner(actor, 'HG-08')"
+KILLED   baseline.py 'if current is None:'
+KILLED   baseline.py 'if baseline.project_id != contract.project_id:'
+KILLED   baseline.py 'if contract.intent_hash != baseline.intent_hash:'
+KILLED   baseline.py 'if ref not in frozen:'
+KILLED   baseline.py 'frozen = set(baseline.requirements)'
+KILLED   baseline.py "'requirements': [[r.requirement_id, r.version, r.content_hash] for r i"
+KILLED   baseline.py "'approval_ref': b.approval_ref, 'approver_id': b.approver_id, 'frozen_"
+SURVIVED intent.py "'sources': [[s.id, s.kind.value, s.title, s.text, s.provenance, s.rece"
+KILLED   intent.py 'i.delegation_ref, [list(f) for f in i.facets]] for i in model.items]}'
+KILLED   store.py 'if tx.intent_model(baseline.project_id, baseline.intent_hash) is None:'
+KILLED   store.py 'if not any((r.id, r.version, r.content_hash) == (ref.id, ref.version, '
+KILLED   sqlite_store.py 'if model.content_hash != content_hash or model.project_id != project_i'
+KILLED   sqlite_store.py 'if prd.content_hash != digest or prd.project_id != project_id:'
+KILLED   sqlite_store.py 'if prd.content_hash != digest or prd.project_id != project_id:'
+KILLED   sqlite_store.py 'if entry.project_id != project_id or entry.seq != seq or entry.content'
+SURVIVED sqlite_store.py 'if last is not None and prd.revision != last[0] + 1:'
+KILLED   sqlite_store.py 'if entry.seq != last + 1:'
+KILLED   sqlite_store.py 'check_baseline_refs(self, entry)'
+KILLED   sqlite_store.py 'WHEN NEW.seq <> COALESCE((SELECT max(b.seq) FROM requirement_baseline '
+KILLED   sqlite_store.py 'WHEN NEW.revision <= COALESCE((SELECT max(v.revision) FROM prd_version'
+KILLED   sqlite_store.py "CHECK((kind='FREEZE')=(intent_hash IS NOT NULL)),"
+KILLED   sqlite_store.py "CHECK(json_extract(body_json,'$.kind')=kind AND json_extract(body_json"
+KILLED   sqlite_store.py 'FOREIGN KEY(project_id,intent_hash) REFERENCES intent_snapshot(project' + sqlite_store.py 'PRIMARY KEY(project_id,seq),'
+KILLED   sqlite_store.py 'CREATE TRIGGER requirement_baseline_write_once_u BEFORE UPDATE ON requ'
+KILLED   sqlite_store.py 'CREATE TRIGGER intent_snapshot_write_once_d BEFORE DELETE ON intent_sn'
+KILLED   sqlite_store.py "'SELECT body_json,content_hash FROM prd_version v WHERE project_id=? A"
+KILLED   memory_store.py 'if versions and prd.revision != versions[-1].revision + 1:'
+KILLED   memory_store.py 'if entry.seq != len(history) + 1:'
+KILLED   memory_store.py 'check_baseline_refs(self, entry)'
+KILLED   memory_store.py 'return history[-1] if history and isinstance(history[-1], RequirementB'
+KILLED   memory_store.py 'return tuple(v[-1] for (p, _), v in sorted(self._s.prds.items()) if p '
+KILLED   memory_store.py 'return self._s.intents.get((project_id, content_hash))'
+KILLED   facade.py 'if findings:'
+KILLED   facade.py "code = 'contract.no_baseline' if findings[0][1] == 'no_active_baseline"
+81/85 killed
+--- Tests added after run 1: test_a_brd_with_other_content_at_the_same_version, test_freeze_names_the_current_requirement_version, an IMAGE source in the snapshot round trip, a PRD revision gap. Run 2 on a fresh copy: the 4 survivors and 3 transition_report mutants ---
+BASELINE exit 0 (OK)
+KILLED   product.py 'if (brd.id, brd.version, brd.content_hash) != (prd.brd.id, prd.brd.ver'
+KILLED   baseline.py 'refs.append(RequirementRef(req.id, req.version, req.content_hash))'
+KILLED   intent.py "'sources': [[s.id, s.kind.value, s.title, s.text, s.provenance, s.rece"
+KILLED   sqlite_store.py 'if last is not None and prd.revision != last[0] + 1:'
+KILLED   baseline.py 'if current is None:'
+KILLED   baseline.py 'if current.project_id != project_id:'
+KILLED   baseline.py 'return BaselineReport(True, ())'
+7/7 killed

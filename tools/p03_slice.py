@@ -35,7 +35,10 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / 'src'))
 
 from mtac import bootstrap                                                            # noqa: E402
+from mtac.domain import baseline as bl, business as ba, interview as iv, product as pd   # noqa: E402
+from mtac.domain.brief import Brief, BriefSource, SourceKind, SourceSpan                 # noqa: E402
 from mtac.domain.common import Actor, ActorKind                                          # noqa: E402
+from mtac.domain.intent import Dimension, IntentItem, IntentKind, IntentModel            # noqa: E402
 from mtac.domain.contract import ProviderRef, RequirementRef, RunContract                # noqa: E402
 from mtac.domain.manifest import ManifestKind, manifest_from                             # noqa: E402
 from mtac.domain.requirement import Requirement, RequirementState, transition            # noqa: E402
@@ -55,7 +58,8 @@ ORACLE_SHA256 = 'ac11d03461721be5865afa9f2e97ddd84035e0e6f82b7f1769947a478dc29cc
 PROJECT = 'room-booking'
 REQUIREMENT = ('r-no-double-booking', 1, 'The system prevents double bookings')
 REQUIREMENT_INTENT = 'i-no-double-booking'
-INTENT_FIXTURE_SHA = 'e9bddec79e5c09e5b86820b644a1553fc94b2b4e33442b341043b76b68c856ab'     # MAC-APP-009
+SLICE_BRIEF = 'Office staff book meeting rooms. The system prevents double bookings of the same room.'
+DESIGN_REF = 'SYNTHETIC-SLICE-HG02'                   # synthetic design chain for the slice; not an owner decision
 BATCHES = {'L5': 5, 'L6': 3}                          # MAC-APP-013; L5 raised by MAC-APP-015 (3) and MAC-APP-016 (5)
 LEDGER = REPO / 'docs' / 'evidence' / 'P03' / 'live' / 'ledger.json'
 MTAC_PROFILE_DIR = default_roots().codex_home.parent                 # %USERPROFILE%\.mtac (not MSIX-virtualized)
@@ -181,6 +185,41 @@ def approved_requirement():
     return req
 
 
+def slice_design(requirement, at):
+    """The synthetic design chain the slice contract is frozen against (WP-P05-02): intent model, BRD, PRD and the HG-02
+    baseline freeze. It is test setup, marked with DESIGN_REF; it records no owner decision."""
+    owner = Actor(ActorKind.OWNER, 'owner')
+
+    def span(fragment):
+        start = SLICE_BRIEF.index(fragment)
+        return (SourceSpan('src-slice', start, start + len(fragment)),)
+
+    model = IntentModel(Brief(PROJECT).add(BriefSource(PROJECT, 'src-slice', SourceKind.CONVERSATION, 'Slice brief',
+                                                        SLICE_BRIEF, 'synthetic slice setup', at)))
+    for item in (IntentItem(PROJECT, REQUIREMENT_INTENT, Dimension.BUSINESS_OBJECTIVES, IntentKind.EXPLICIT,
+                            'No double bookings of the same room', span('prevents double bookings')),
+                 IntentItem(PROJECT, 'i-staff', Dimension.STAKEHOLDERS, IntentKind.EXPLICIT, 'Office staff book rooms',
+                            span('Office staff'))):
+        model = model.add(item)
+    brd = ba.approve(ba.BusinessAnalysis(
+        PROJECT, 'brd-slice', model.content_hash,
+        (ba.Stakeholder('s-staff', 'Office staff', 'Book rooms without conflicts', ba.Influence.HIGH, ('i-staff',)),),
+        (ba.Objective('o-no-double', 'No room is booked twice for an overlapping slot', 'Overlapping bookings',
+                      '0', ('s-staff',), (REQUIREMENT_INTENT,)),)),
+        model, actor=owner, expected_revision=0, ref=DESIGN_REF)
+    prd = pd.approve(pd.ProductDefinition(
+        PROJECT, 'prd-slice', pd.DocRef(brd.id, brd.version, brd.content_hash),
+        (pd.ScopeItem('sc-can-book', 'can_book refuses an overlapping booking of the same room', ('o-no-double',),
+                      (requirement.id,)),)),
+        brd, model, (requirement,), at, actor=owner, expected_revision=0, ref=DESIGN_REF)
+    q = iv.Question(PROJECT, 'q-outcome', iv.Tier.Q1, 'business.outcome', 'What outcome matters most?',
+                    sha(SLICE_BRIEF.encode('utf-8')))
+    a = iv.Answer(PROJECT, q.id, q.topic, q.context_hash, 'No double bookings', owner, DESIGN_REF)
+    baseline = bl.freeze(model, brd, prd, (requirement,), iv.baseline_readiness(PROJECT, (requirement,), (q,), (a,)),
+                         at, history=(), actor=owner, ref=DESIGN_REF)
+    return model, brd, prd, baseline
+
+
 def setup(base, codex_override):
     """Trusted setup: project, protected oracle and policy, manifests, imported source, frozen contract."""
     platform = bootstrap.build_platform(roots_for(base))
@@ -215,13 +254,18 @@ def setup(base, codex_override):
         core.store.register_manifest(ssot)
         requirement = approved_requirement()
         core.store.register_requirement(requirement)
+        model, brd, prd, baseline = slice_design(requirement, now())
+        core.store.register_intent_model(model)
+        core.store.register_business_analysis(brd)
+        core.store.register_product_definition(prd)
+        core.store.register_baseline(baseline)
         base_commit = git_source(base / 'source')
         execution.candidates.import_source(PROJECT, base / 'source')
         provider = next(iter(execution.gateway._providers.values())).describe()                    # noqa: SLF001
         contract = RunContract(
             project_id=PROJECT, profile='STANDARD',
             requirements=(RequirementRef(requirement.id, requirement.version, requirement.content_hash),),
-            intent_hash=INTENT_FIXTURE_SHA, ssot_hash=ssot.hash,
+            intent_hash=model.content_hash, ssot_hash=ssot.hash,
             policy_manifest_hash=policy.hash, acceptance_manifest_hash=acceptance.hash, base_commit=base_commit,
             provider=ProviderRef(provider.provider_id, provider.version, capabilities_hash(provider)),
             config_revision=platform.config.load().revision, config_hash=platform.config.load().hash,

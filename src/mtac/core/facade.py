@@ -19,6 +19,7 @@ from mtac.core.errors import Rejected, deny
 from mtac.core.governor import grant_approval
 from mtac.domain.common import Actor, ActorKind, DataClass, DomainError, canonical_hash
 from mtac.domain.contract import check_baseline
+from mtac.domain.baseline import contract_findings
 from mtac.domain.lessons import Evidence, EvidenceKind
 from mtac.domain.manifest import ManifestKind
 from mtac.domain.memory import DeletionReason, MemoryRecord, Reader, Scope
@@ -184,7 +185,8 @@ class CoreFacade:
     def _preflight(self, tx, project_id, contract_hash):
         """Blueprint §7 preflight: the frozen contract must be approved for this project, unexpired, and still bound
         to the current configuration, to the currently approved policy, acceptance and SSOT manifests (SEC-07), and to
-        the current requirement baseline (TRACE-01: every frozen requirement unchanged and still approved)."""
+        the current requirement versions (TRACE-01: every frozen requirement unchanged and still approved), and to the
+        active HG-02 requirement baseline (same intent model hash; every frozen requirement named by the baseline)."""
         c = tx.contract(contract_hash)
         if c is None or c.project_id != project_id:
             raise Rejected('contract.not_approved', ErrorClass.POLICY_DENIED,
@@ -204,6 +206,11 @@ class CoreFacade:
         if check_baseline(c, tx.requirements(project_id), self._clock()):
             raise Rejected('contract.stale_baseline', ErrorClass.POLICY_DENIED,
                            'A frozen requirement changed, disappeared or lost its approval; change control is needed.')
+        findings = contract_findings(c, tx.active_baseline(project_id))
+        if findings:
+            code = 'contract.no_baseline' if findings[0][1] == 'no_active_baseline' else 'contract.outside_baseline'
+            raise Rejected(code, ErrorClass.POLICY_DENIED,
+                           'The contract is not within the active HG-02 requirement baseline.')
         return c
 
     def _run_start(self, tx, command):

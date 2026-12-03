@@ -186,3 +186,34 @@ def evaluate_rubric(model, expectations):
             used.add(hit.id)
     unexpected = tuple(i.id for i in model.items if i.id not in used)
     return RubricResult(tuple(matched), tuple(missed), unexpected)
+
+
+def model_canonical(model):
+    """The full intent model as plain data: every source (text, provenance, time) and every item. Stored as a
+    content-addressed snapshot (WP-P05-02); `model_from_canonical` rebuilds it and the store re-checks its hash."""
+    return {
+        'project_id': model.project_id,
+        'sources': [[s.id, s.kind.value, s.title, s.text, s.provenance, s.received_at.isoformat(), s.binary_sha256]
+                    for s in model.brief.sources],
+        'items': [[i.id, i.dimension.value, i.kind.value, i.statement, [[s.source_id, s.start, s.end] for s in i.spans],
+                   i.rationale, list(i.alternatives), None if i.uncertainty is None else i.uncertainty.value,
+                   i.delegation_ref, [list(f) for f in i.facets]] for i in model.items]}
+
+
+def model_from_canonical(data):
+    from datetime import datetime
+    from mtac.domain.brief import Brief, BriefSource, SourceKind
+    try:
+        project = data['project_id']
+        brief = Brief(project)
+        for sid, kind, title, text, prov, at, binary in data['sources']:
+            brief = brief.add(BriefSource(project, sid, SourceKind(kind), title, text, prov,
+                                          datetime.fromisoformat(at), binary))
+        model = IntentModel(brief)
+        for iid, dim, kind, stmt, spans, why, alts, unc, deleg, facets in data['items']:
+            model = model.add(IntentItem(
+                project, iid, Dimension(dim), IntentKind(kind), stmt, tuple(SourceSpan(*s) for s in spans), why,
+                tuple(alts), None if unc is None else Uncertainty(unc), deleg, tuple(tuple(f) for f in facets)))
+        return model
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise DomainError('malformed_intent_model', 'intent') from None
