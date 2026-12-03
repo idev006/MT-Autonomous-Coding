@@ -169,6 +169,18 @@ class FindingTests(unittest.TestCase):                                          
                         span_of('src-e2', self.contents['src-e2'], 0, 4))
         self.assertEqual(support_class(two, self.sources, self.contents), C.E)
 
+    def test_community_corroboration_needs_independent_sources(self):          # RSH-01, AI-team review P2
+        body = b'FTS5 is fast in my tests'
+        for e3, content in ((fetched('src-e3', 'https://blog.example.net/c', b'another view: FTS5 is fast'),
+                             b'another view: FTS5 is fast'),                          # same host as src-e1
+                            (fetched('src-e3', 'https://answers.example.org/q', body), body)):  # same bytes as e2
+            with self.subTest(e3.locator):
+                sources, contents = dict(self.sources, **{'src-e3': e3}), dict(self.contents, **{'src-e3': content})
+                other = 'src-e1' if e3.locator.startswith('https://blog.') else 'src-e2'
+                f = self.fact(span_of(other, contents[other], 0, 4), span_of('src-e3', content, 0, 4))
+                self.assertEqual(reason(self, support_class, f, sources, contents),
+                                 'community_source_needs_corroboration')
+
     def test_dangling_foreign_or_unverifiable_citations_are_rejected(self):
         ghost = self.fact(span_of('src-9', DOC, 0, 5))
         self.assertEqual(reason(self, support_class, ghost, self.sources, self.contents), 'dangling_citation')

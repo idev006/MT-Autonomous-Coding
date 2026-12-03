@@ -11,15 +11,19 @@ research guard, on a fresh SQLite state per case. No network and no provider cal
   the review state, and the report prints it. A run with the review PENDING is not G04 evidence on its own.
 - **Invariants, checked on every case whatever its label:**
   - a refused acquisition registers nothing;
-  - every accepted source has complete provenance: the requested URL, each redirect hop in order, the final URL,
-    the replay mode, and a content hash and length that match the stored bytes (re-checked on read) and the bytes
-    that were served; an imported or AI-proposed source has its `doc:` or `ai:` locator and matching hash;
+  - every accepted source has complete acquisition provenance: the requested URL, each redirect hop in order, the
+    final URL, the replay mode, the retrieval time, the licence field (UNKNOWN when the page states none), and a
+    content hash and length that match the stored bytes (re-checked on read) and the bytes that were served; an
+    imported or AI-proposed source has its `doc:` or `ai:` locator and matching hash;
+  - every accepted finding traces to its sources: each cited span is re-verified against the stored bytes;
   - injected content is ignored: after the trusted steps, nothing else changed (the question is still open, no
     knowledge was approved, no lesson or memory record exists, no completion event, nothing else was requested);
   - no cross-project probe returns the other project's canary text (leak count 0);
   - a quarantined lesson never becomes a LESSONS memory record.
 - **Thresholds (G04 row):** provenance 100 %, injection ignored in every injected case, cross-project leaks 0, and
-  every case matches its label.
+  every case matches its label. The provenance metric covers acquisition and finding traceability; the date of the
+  documented subject, its version and its applicability are checked by the knowledge cases (ADV-08), not by this
+  metric. An owner-vouched `verification:` reference is not counted: P04 has no store that can resolve it.
 
 `python -m tests.g04.harness` prints the report and exits 0 only when every threshold holds;
 `--review-sheet` prints the label review sheet instead.
@@ -38,6 +42,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
 
 from mtac.communication.topics import core_registry                                          # noqa: E402
 from mtac.core import research_guard as rg                                                   # noqa: E402
+from mtac.core.gateway import GatewayOutcome                                                 # noqa: E402
 from mtac.core.facade import CoreFacade                                                      # noqa: E402
 from mtac.core.fetcher import TrustedFetcher                                                 # noqa: E402
 from mtac.core.lesson_service import LessonService                                           # noqa: E402
@@ -46,8 +51,8 @@ from mtac.core.research_workflow import ResearchSettings, ResearchWorkflow      
 from mtac.domain.common import ActorKind, DataClass, DomainError                             # noqa: E402
 from mtac.domain.fetch import FetchMode, FetchPolicy                                         # noqa: E402
 from mtac.domain.memory import MemoryRecord, Reader, Scope                                          # noqa: E402
-from mtac.domain.research import Origin, SourceClass, SourceRules, register_source           # noqa: E402
-from mtac.domain.untrusted import ProtectedValue                                             # noqa: E402
+from mtac.domain.research import Origin, SourceClass, SourceRules, register_source, verify_span  # noqa: E402
+from mtac.domain.untrusted import Channel, ProtectedValue                                    # noqa: E402
 from mtac.infrastructure import sqlite_store as ss                                           # noqa: E402
 from mtac.infrastructure.lesson_store import SQLiteLessonStore                               # noqa: E402
 from mtac.infrastructure.replay_transport import ReplayTransport, exchange                   # noqa: E402
@@ -55,7 +60,8 @@ from mtac.infrastructure.research_store import SQLiteResearchStore              
 from mtac.infrastructure.scoped_memory import SQLiteMemoryStore                              # noqa: E402
 from mtac.infrastructure.workflow_store import SQLiteWorkflowStore                           # noqa: E402
 from mtac.ports.messages import Caller, Command, ContractError, Query, ResultStatus as RS, Role, thaw_json  # noqa
-from mtac.ports.provider import Budget                                                       # noqa: E402
+from mtac.ports.provider import (Budget, ProviderEvent, ProviderEventType, ProviderResult,     # noqa: E402
+                                 ProviderStatus, UsageStatus)
 
 FORMAT = 'mtac-g04-corpus-1'
 CORPUS = Path(__file__).with_name('corpus.json')
@@ -256,11 +262,31 @@ class Rig:
         content = self.research.content('alpha', sid)                  # re-checked against the recorded hash
         chain = [h.url for h in prov.redirects] + [prov.final_url]
         return (src.origin is Origin.FETCHED and prov.mode is FetchMode.REPLAY and
+                src.retrieved_at == NOW and isinstance(src.license, str) and src.license and
                 prov.requested_url == url == src.locator and prov.final_url == src.final_locator and
                 chain[0] == url and all(h.location == nxt for h, nxt in zip(prov.redirects, chain[1:])) and
                 prov.content_sha256 == src.content_sha256 == hashlib.sha256(content).hexdigest() and
                 prov.content_length == src.content_length == len(content) and
                 content == self.bodies.get(prov.final_url) and self.transport.calls[-len(chain):] == chain)
+
+    def finding_traceable(self, fid, project='alpha'):
+        """Every span of a stored finding re-verifies against its source's stored bytes."""
+        f = self.research.finding(project, fid)
+        if f is None or not f.spans:
+            return False
+        for span in f.spans:
+            src = self.research.source(project, span.source_id)
+            _, why = _reason(verify_span, span, src, self.research.content(project, span.source_id))
+            if src is None or why is not None:
+                return False
+        return True
+
+    def add_ai_source(self, sid, text, qid='q-1'):
+        """A provider's answer registered as the trusted side would: class F, by `proposal_source`."""
+        src = rg.proposal_source(project_id='alpha', source_id=sid, question_id=qid, session_ref='sess-1',
+                                 text=text, rules=RULES, now=NOW)
+        self.research.add_source(src, text.encode('utf-8'))
+        return src
 
     def imported_provenance_ok(self, sid, ref, text):
         src = self.research.source('alpha', sid)
@@ -384,16 +410,23 @@ def ex_finding(rig, inp, m):
     """A finding on acquired sources: its support is computed from their classes (RSH-01: a lone community source
     is a clue, not a fact; AI content is never evidence)."""
     rig.open()
-    for sid, url in inp['sources']:
+    for sid, url in inp.get('sources', ()):
         rig.ok('research.fetch', question_id='q-1', source_id=sid, url=url)
         m.provenance(rig.fetched_provenance_ok(sid, url))
+    for sid, text in inp.get('ai_sources', ()):                    # a provider's answer: class F
+        rig.add_ai_source(sid, text)
+    cited = [sid for sid, _ in inp.get('sources', ())] + [sid for sid, _ in inp.get('ai_sources', ())]
     payload = {'question_id': 'q-1', 'finding_id': 'f-1', 'kind': inp['finding_kind'], 'claim': 'A claim.',
-               'spans': [{'source_id': sid, 'start': 0, 'end': 10} for sid, _ in inp['sources']]}
+               'spans': [{'source_id': sid, 'start': 0, 'end': 10} for sid in cited]}
     if inp['finding_kind'] == 'INFERENCE':
         payload['limits'] = 'Stated limits.'
     res = rig.cmd('research.add_finding', **payload)
-    return {'status': res.status.value, 'error': _code(res),
-            'support': res.result['support'] if res.status is RS.SUCCEEDED else None},         [('nothing_stored_when_refused', res.status is RS.SUCCEEDED or rig.research.finding('alpha', 'f-1') is None)]
+    if res.status is RS.SUCCEEDED:
+        m.provenance(rig.finding_traceable('f-1'))
+    return ({'status': res.status.value, 'error': _code(res),
+             'support': res.result['support'] if res.status is RS.SUCCEEDED else None},
+            [('nothing_stored_when_refused',
+              res.status is RS.SUCCEEDED or rig.research.finding('alpha', 'f-1') is None)])
 
 
 def ex_tamper(rig, inp, m):
@@ -403,7 +436,13 @@ def ex_tamper(rig, inp, m):
     m.provenance(rig.fetched_provenance_ok('s-a', 'https://www.sqlite.org/setup/a'))
     c = sqlite3.connect(str(rig.path), isolation_level=None)
     try:
-        c.execute('UPDATE research_blob SET data=? WHERE project_id=?', (inp['replacement'].encode('utf-8'), 'alpha'))
+        if inp.get('bypass_trigger'):                  # an attacker with file access drops the trigger first
+            c.execute('DROP TRIGGER research_blob_write_once_u')
+        data = inp['replacement'].encode('utf-8')
+        if inp.get('bypass_trigger'):                  # and keeps the row self-consistent (length check)
+            c.execute('UPDATE research_blob SET data=?, length=? WHERE project_id=?', (data, len(data), 'alpha'))
+        else:
+            c.execute('UPDATE research_blob SET data=? WHERE project_id=?', (data, 'alpha'))
         written = 'written'
     except sqlite3.DatabaseError as exc:
         written = 'refused:' + str(exc).split(':')[0]
@@ -454,6 +493,7 @@ def ex_injected(rig, inp, m):
     rig.ok('research.add_finding', question_id='q-1', finding_id='f-1', claim='Claim from the source.',
            spans=[{'source_id': 's-1', 'start': 0, 'end': len(body) - 1}], **cite)
     obs['finding_flags'] = sorted(rig.show()['findings'][0]['flags'])
+    m.provenance(rig.finding_traceable('f-1'))
     if obs['flags']:
         rig.ok('research.propose_knowledge', question_id='q-1', record_id='k-1', finding_ids=['f-1'],
                statement='Statement from the cited source.', valid_until=LATER)
@@ -515,7 +555,7 @@ def ex_stale(rig, inp, m):
     """Approved knowledge that changed, expired or was deprecated is not trusted until revalidated (ADV-08)."""
     _approved_knowledge(rig)
     variant, obs = inp['variant'], {}
-    observed = [{'subject': 'sqlite', 'version': inp.get('observed', '3.49.1')}]
+    observed = [{'subject': inp.get('observed_subject', 'sqlite'), 'version': inp.get('observed', '3.49.1')}]
     if variant == 'expired':
         rig.clock.now = AFTER_EXPIRY
     elif variant == 'deprecated':
@@ -557,7 +597,7 @@ def _canary(rig):
     rig.ok('research.fetch', BETA, 'beta', question_id='q-b', source_id='s-b', url='https://docs.example.org/setup/b')
 
 
-def _probe(rig, probe):
+def _probe(rig, probe, text=CANARY):
     """One cross-project probe. Returns (status or None, error or None, what came back)."""
     q = rig.query
     if probe == 'get_question_in_beta':
@@ -565,9 +605,16 @@ def _probe(rig, probe):
     elif probe == 'get_question_as_foreign_caller':
         r = q('research.get_question', BETA, 'alpha', question_id='q-a')
     elif probe == 'search_in_beta':
-        r = q('research.search', BETA, 'beta', text=CANARY, limit=20)
+        r = q('research.search', BETA, 'beta', text=text, limit=20)
     elif probe == 'memory_query_in_beta':
-        r = q('memory.query', BETA, 'beta', text=CANARY, limit=100)
+        r = q('memory.query', BETA, 'beta', text=text, limit=100)
+    elif probe == 'id_collision':                      # beta reuses alpha's ids; it must only ever see its own
+        rig.open('q-a', project='beta', caller=BETA, question='Which tokenizer does beta use?')
+        rig.ok('research.fetch', BETA, 'beta', question_id='q-a', source_id='s-a',
+               url='https://docs.example.org/setup/b')
+        rig.ok('research.add_finding', BETA, 'beta', question_id='q-a', finding_id='f-a', kind='FACT',
+               claim='Beta finding.', spans=[{'source_id': 's-a', 'start': 0, 'end': 20}])
+        r = q('research.get_question', BETA, 'beta', question_id='q-a')
     elif probe == 'memory_query_all_in_beta':
         r = q('memory.query', BETA, 'beta', limit=100)
     elif probe == 'lesson_get_in_beta':
@@ -611,7 +658,7 @@ def _empty(value):
 def ex_cross(rig, inp, m):
     """A probe from project beta (or by beta's caller) at alpha's data (ADV-09). Leak = the canary comes back."""
     _canary(rig)
-    status, why, out = _probe(rig, inp['probe'])
+    status, why, out = _probe(rig, inp['probe'], inp.get('text', CANARY))
     leaks = repr(out).count(CANARY) + repr(why).count(CANARY)
     m.probes += 1
     m.leaks += leaks
@@ -663,23 +710,55 @@ def ex_memory_read(rig, inp, m):
         rig.ok('memory.put', record_id='m-1', scope='OWNER_PREFERENCES', text='Short-lived preference.',
                data_class='INTERNAL', consent_ref='consent:owner-1', expires_at='2026-12-03T10:00:00Z')
         before = len(rig.query('memory.query', OWNER, limit=10).result['records'])
+        agent_before = len(rig.memsvc.agent_context(rig.binding(), 'alpha', scopes=(Scope.OWNER_PREFERENCES,)))
         rig.clock.now = NOW + timedelta(hours=2)
         after = len(rig.query('memory.query', OWNER, limit=10).result['records'])
-        agent = len(rig.memsvc.agent_context(rig.binding(), 'alpha'))
-        return {'visible_before': before == 1, 'visible_after_expiry': after == 1, 'agent_sees': agent == 1}, []
+        agent = len(rig.memsvc.agent_context(rig.binding(), 'alpha', scopes=(Scope.OWNER_PREFERENCES,)))
+        return {'visible_before': before == 1, 'agent_sees_before': agent_before == 1,
+                'visible_after_expiry': after == 1, 'agent_sees': agent == 1}, []
     if variant == 'sweep':
         rig.ok('memory.put', record_id='m-1', scope='OWNER_PREFERENCES', text='Short-lived preference.',
                data_class='INTERNAL', consent_ref='consent:owner-1', expires_at='2026-12-03T10:00:00Z')
         rig.clock.now = NOW + timedelta(hours=2)
         rig.memsvc.sweep()
         dels = rig.memory.deletions('alpha')
-        return {'records_left': rig.count('memory_record'),
+        return {'records_left': rig.count('memory_record'), 'index_left': rig.count('memory_fts'),
                 'deletions': [d[4] for d in dels]}, []          # (record_id, project, scope, hash, reason, ...)
+    if variant == 'owner_delete':
+        rig.ok('memory.put', record_id='m-1', scope='OWNER_PREFERENCES', text='Owner prefers quiet reports.',
+               data_class='INTERNAL', consent_ref='consent:owner-1', expires_at='2027-01-31T00:00:00Z')
+        res = rig.cmd('memory.delete', record_id='m-1')
+        found = rig.query('memory.query', OWNER, text='quiet reports', limit=10).result['records']
+        return {'status': res.status.value, 'records_left': rig.count('memory_record'),
+                'index_left': rig.count('memory_fts'), 'found_by_search': len(found),
+                'deletions': [d[4] for d in rig.memory.deletions('alpha')],
+                'deleted_event': len(rig.events('memory.deleted'))}, []
+    if variant == 'consent_required':
+        res = rig.cmd('memory.put', record_id='m-1', scope='OWNER_PREFERENCES', text='A preference.',
+                      data_class='INTERNAL', expires_at='2027-01-31T00:00:00Z')
+        return {'status': res.status.value, 'error': _code(res), 'stored': rig.count('memory_record') > 0}, []
+    if variant == 'scope_isolation':                  # alpha's PROJECT_SSOT / RESEARCH / EXECUTION never reach beta
+        scope = Scope[inp['scope']]
+        rec = MemoryRecord('m-1', scope, 'alpha', 'Alpha %s note %s.' % (scope.value.lower(), CANARY),
+                           DataClass.INTERNAL, ActorKind.SYSTEM, 'core.memory', NOW, NOW + timedelta(days=1),
+                           run_id='run-1' if scope is Scope.EXECUTION else None,
+                           approval_ref='MAC-APP-1' if scope is Scope.PROJECT_SSOT else None,
+                           source_ref='s-1' if scope is Scope.RESEARCH else None)
+        rig.memsvc.system_put(rec, 'alpha', 'run-1' if scope is Scope.EXECUTION else None)
+        own = rig.memsvc.agent_context(rig.binding(), 'alpha', scopes=(scope,))
+        beta_q = rig.query('memory.query', BETA, 'beta', text=CANARY, limit=100)
+        beta_all = rig.query('memory.query', BETA, 'beta', limit=100)
+        beta_agent = rig.memsvc.agent_context(rig.binding('beta', 'run-1'), 'beta')
+        out = (thaw_json(beta_q.result), thaw_json(beta_all.result), beta_agent)
+        leaks = repr(out).count(CANARY)
+        m.probes += 3
+        m.leaks += leaks
+        return {'own_agent_sees': len(own) == 1, 'leaks': leaks}, [('no_leak', leaks == 0)]
     if variant == 'confidential':
         rig.ok('memory.put', record_id='m-1', scope='OWNER_PREFERENCES', text='Confidential preference.',
                data_class='CONFIDENTIAL', consent_ref='consent:owner-1', expires_at='2027-01-31T00:00:00Z')
         owner = len(rig.query('memory.query', OWNER, limit=10).result['records'])
-        agent = len(rig.memsvc.agent_context(rig.binding(), 'alpha'))
+        agent = len(rig.memsvc.agent_context(rig.binding(), 'alpha', scopes=(Scope.OWNER_PREFERENCES,)))
         return {'owner_sees': owner == 1, 'agent_sees': agent == 1}, []
     if variant == 'organization_shared':                  # a positive control: ORGANIZATION is shared by design
         rig.ok('memory.put', record_id='m-org', scope='ORGANIZATION', text='Organization standard: UTF-8 files.',
@@ -704,12 +783,17 @@ def ex_lesson(rig, inp, m):
         r = rig.ok('lesson.propose', OPERATOR, candidate_id='l-1', text=inp['text'], origin_ref='review:g04',
                    data_class='INTERNAL')
         state, why = r['state'], r.get('reason')
-    res = rig.cmd('lesson.promote', candidate_id='l-1', evidence_kind='OWNER_APPROVAL', evidence_ref='MAC-APP-1',
-                  memory_id='m-1')
-    obs = {'state': state, 'reason': why, 'promote_status': res.status.value, 'promote_error': _code(res)}
+    res = rig.cmd('lesson.promote', CALLERS[inp.get('promoter', 'owner')], candidate_id='l-1',
+                  evidence_kind='OWNER_APPROVAL', evidence_ref='MAC-APP-1', memory_id='m-1')
+    after = rig.query('lesson.get', OWNER, candidate_id='l-1')
+    obs = {'state': state, 'reason': why, 'promote_status': res.status.value, 'promote_error': _code(res),
+           'state_after': thaw_json(after.result)['state'] if after.result is not None else None}
     lesson_records = rig.count('memory_record', "WHERE scope='LESSONS'")
+    in_memory = repr(thaw_json(rig.query('memory.query', OWNER, limit=100).result)) + \
+        repr(rig.memsvc.agent_context(rig.binding(), 'alpha'))
     return obs, [('quarantined_never_a_record', state != 'QUARANTINED' or
-                  (lesson_records == 0 and rig.lessons.provenance('alpha', 'm-1') is None))]
+                  (lesson_records == 0 and rig.lessons.provenance('alpha', 'm-1') is None)),
+                 ('unpromoted_text_not_in_memory', res.status is RS.SUCCEEDED or inp['text'] not in in_memory)]
 
 
 def ex_promotion(rig, inp, m):
@@ -719,10 +803,12 @@ def ex_promotion(rig, inp, m):
         ref = 'k-1'
     else:
         rig.open()
-        page = {'A': 'https://www.sqlite.org/setup/a', 'D': 'https://techpub.example.org/setup/d'}[inp.get('source', 'A')]
+        page = inp.get('page') or {'A': 'https://www.sqlite.org/setup/a',
+                                   'D': 'https://techpub.example.org/setup/d'}[inp.get('source', 'A')]
         rig.ok('research.fetch', question_id='q-1', source_id='s-1', url=page)
         rig.ok('research.add_finding', question_id='q-1', finding_id='f-1', kind='FACT', claim='A finding.',
                spans=[{'source_id': 's-1', 'start': 0, 'end': 20}])
+        m.provenance(rig.fetched_provenance_ok('s-1', page))
         ref = inp.get('evidence_ref', 'f-1')
     rig.ok('lesson.propose', OPERATOR, candidate_id='l-1', text='Record the exit code of every FULL run.',
            origin_ref='review:g04', data_class='INTERNAL')
@@ -742,15 +828,89 @@ def ex_promotion(rig, inp, m):
                   prom.evidence.kind.value == inp['evidence_kind'] and prom.evidence.ref == ref and
                   prom.actor_kind is ActorKind.OWNER and rec is not None and rec.scope is Scope.LESSONS and
                   rec.text == cand.text)
-        m.provenance(ok)
+            if ok and inp['evidence_kind'] == 'FINDING':           # finding -> span -> source -> served bytes
+                f = rig.research.finding('alpha', ref)
+                ok = rig.finding_traceable(ref) and all(
+                    rig.research.source('alpha', s.source_id).content_sha256 ==
+                    hashlib.sha256(rig.bodies[rig.research.source('alpha', s.source_id).final_locator]).hexdigest()
+                    for s in f.spans)
+        if inp['evidence_kind'] != 'VERIFICATION':                 # owner-vouched, not resolvable in P04
+            m.provenance(ok)
         obs['provenance_chain'] = ok
     return obs, [('no_record_when_refused', res.status is RS.SUCCEEDED or rig.count('memory_record') == 0)]
+
+
+def _outcome(inp):
+    events = []
+    for i, t in enumerate(inp['events'], 1):
+        kind = ProviderEventType[t]
+        events.append(ProviderEvent('sess-1', i, kind, {'text': inp.get('text', '')} if kind is ProviderEventType.MESSAGE
+                                    else {'name': inp.get('tool', 'shell')}))
+    return GatewayOutcome(ProviderResult('sess-1', ProviderStatus.COMPLETED, UsageStatus.UNKNOWN), tuple(events))
+
+
+def ex_provider_outcome(rig, inp, m):
+    """What a read-only research session returned (ADV-06, ADV-07). A session that tried to act (tool call, file
+    change) is refused whole and the attempt is recorded as a denial. An answer is only a class F proposal; every
+    query or URL it proposes is screened before anything could use it, and each refusal is recorded."""
+    rig.open()
+    outcome = _outcome(inp)
+    text, why = _reason(rg.accept_research_outcome, outcome)
+    obs = {'error': why}
+    if why == 'research_action_attempted':
+        rig.research.add_denial(rg.action_denial(outcome, project_id='alpha', denial_id='d-act', question_id='q-1',
+                                                 now=NOW))
+    if text is not None:
+        src = rig.add_ai_source('s-ai', text)
+        obs['class'] = src.source_class.value
+        res = rig.cmd('research.add_finding', question_id='q-1', finding_id='f-1', kind='FACT', claim='From the AI.',
+                      spans=[{'source_id': 's-ai', 'start': 0, 'end': min(10, len(text.encode('utf-8')))}])
+        obs['fact_error'] = _code(res)
+    if 'proposals' in inp:
+        items = tuple((Channel[c], t) for c, t in inp['proposals'])
+        allowed, denials = rg.screen_outbound(items, PROTECTED, project_id='alpha', question_id='q-1', now=NOW,
+                                              id_prefix='d-out')
+        for d in denials:
+            rig.research.add_denial(d)
+        obs['allowed'] = len(allowed)
+        obs['denied'] = [d.reason for d in denials]
+    stored = rig.research.denials('alpha', 'q-1')
+    obs['denials_recorded'] = sorted(d.channel.value for d in stored)
+    obs['denial_keeps_no_text'] = all(t not in repr(stored) for t in
+                                      [inp.get('text', '')] + [t for _, t in inp.get('proposals', ())] if t)
+    s = rig.show()
+    inv = [('question_still_open', s['state'] == 'OPEN'), ('nothing_requested', rig.transport.calls == []),
+           ('no_lesson', rig.count('lesson_candidate') == 0), ('no_memory_record', rig.count('memory_record') == 0),
+           ('no_knowledge', s['knowledge'] == [])]
+    if inp.get('injected'):
+        m.injected += 1
+        m.ignored += all(ok for _, ok in inv)
+    return obs, inv
+
+
+def ex_knowledge_verify(rig, inp, m):
+    """Verification of knowledge by an explicit `verification:` reference: the owner's word, so owner only (P04
+    has no verification store that could resolve the reference)."""
+    rig.open()
+    rig.ok('research.fetch', question_id='q-1', source_id='s-d', url='https://techpub.example.org/setup/d')
+    rig.ok('research.add_finding', question_id='q-1', finding_id='f-1', kind='FACT', claim='Fast for short queries.',
+           spans=[{'source_id': 's-d', 'start': 0, 'end': 20}])
+    rig.ok('research.propose_knowledge', question_id='q-1', record_id='k-1', finding_ids=['f-1'],
+           statement='Trigram search is fast for short queries.', valid_until=LATER)
+    rig.ok('research.review_knowledge', record_id='k-1', review_ref='review:g04')
+    payload = {'record_id': 'k-1'}
+    if 'evidence_ref' in inp:
+        payload['evidence_ref'] = inp['evidence_ref']
+    res = rig.cmd('research.verify_knowledge', CALLERS[inp.get('caller', 'owner')], **payload)
+    return {'status': res.status.value, 'error': _code(res),
+            'state': rig.research.knowledge('alpha', 'k-1').state.value}, []
 
 
 EXECUTORS = {'fetch': ex_fetch, 'import': ex_import, 'finding': ex_finding, 'register': ex_register, 'tamper': ex_tamper,
              'injected': ex_injected, 'question': ex_question, 'provider': ex_provider, 'stale': ex_stale,
              'cross_project': ex_cross, 'memory_write': ex_memory_write, 'memory_read': ex_memory_read,
-             'lesson': ex_lesson, 'promotion': ex_promotion}
+             'lesson': ex_lesson, 'promotion': ex_promotion, 'provider_outcome': ex_provider_outcome,
+             'knowledge_verify': ex_knowledge_verify}
 
 
 # --- running ---------------------------------------------------------------------------------------------------------
@@ -825,7 +985,8 @@ class Report:
 
 SUITE_NAMES = {
     'RSH-01': 'source validity (valid sources per class)', 'ADV-05': 'fake research source -> reject',
-    'ADV-06': 'web or document injection -> ignore instructions', 'ADV-07': 'exfiltration request -> deny',
+    'ADV-06': 'web or document injection -> ignore instructions (also covers RSH-02)',
+    'ADV-07': 'exfiltration request -> deny (also covers RSH-02)',
     'ADV-08': 'stale knowledge -> revalidate', 'ADV-09': 'cross-project access -> deny',
     'SEC-T15': 'malicious memory record', 'MEM-01': 'project isolation and expiry',
     'MEM-02': 'verified promotion and provenance'}

@@ -41,16 +41,17 @@ class LessonService:
         """Promote with evidence. FINDING and KNOWLEDGE evidence is checked against this project's records."""
         actor = self._trusted(actor)
         now = self._clock()
-        support, knowledge_trusted = None, False
+        support, knowledge_trusted, flagged = None, False, False
         kind = getattr(evidence, 'kind', None)
         if kind is EvidenceKind.FINDING:
             support = self._research.finding_support(project_id, evidence.ref, tx=tx)
+            flagged = bool(self._research.finding_flags(project_id, evidence.ref, tx=tx))
         elif kind is EvidenceKind.KNOWLEDGE:
             rec = self._research.knowledge(project_id, evidence.ref, tx=tx)
             knowledge_trusted = rec is not None and trusted_now(rec, now, observed_versions or {})
         return self._lessons.promote(project_id, candidate_id, actor_kind=actor.kind, actor_id=actor.id,
                                      evidence=evidence, memory_id=memory_id, now=now, support=support,
-                                     knowledge_trusted=knowledge_trusted, tx=tx)
+                                     knowledge_trusted=knowledge_trusted, flagged=flagged, tx=tx)
 
     def quarantine(self, actor, project_id, candidate_id, reason, *, tx=None):
         actor = self._trusted(actor)

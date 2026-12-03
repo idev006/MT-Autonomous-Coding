@@ -304,10 +304,18 @@ class Finding:
             raise DomainError('inference_needs_basis', 'finding')
 
 
+def _origin_of(source):
+    """Where a source's bytes came from: the final host of a fetched page, else its locator."""
+    if source.origin is Origin.FETCHED:
+        return parse_url(source.final_locator, 'source.final_locator')
+    return source.locator
+
+
 def support_class(finding, sources, contents):
     """The class that supports a finding after every span is checked against its source's stored content.
     `sources`: id → SourceRecord; `contents`: id → bytes. Raises for a dangling or unverifiable citation.
-    A FACT needs A–D, or two different E sources; F never supports a fact. Returns the strongest class."""
+    A FACT needs A–D, or two independent E sources (different hosts or documents, and different bytes); F never
+    supports a fact. Returns the strongest class."""
     classes = {}
     for span in finding.spans:
         src = sources.get(span.source_id)
@@ -324,7 +332,9 @@ def support_class(finding, sources, contents):
     if finding.kind is FindingKind.FACT:
         if best is SourceClass.F:
             raise DomainError('ai_content_is_not_evidence', 'finding')
-        if best is SourceClass.E and sum(1 for c in classes.values() if c is SourceClass.E) < 2:
+        community = [sources[s] for s, c in classes.items() if c is SourceClass.E]
+        if best is SourceClass.E and (len({_origin_of(s) for s in community}) < 2 or
+                                      len({s.content_sha256 for s in community}) < 2):
             raise DomainError('community_source_needs_corroboration', 'finding')
     return best
 

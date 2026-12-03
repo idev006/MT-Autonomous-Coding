@@ -344,8 +344,10 @@ class CoreFacade:
 
     def _research_verify(self, tx, command):
         p = command.payload
+        vouched = p.get('evidence_ref') is not None and command.caller.has(Role.APPROVER)
         return self._knowledge_effect(self._research.verify(
-            self._operator(command), command.project_id, p['record_id'], evidence_ref=p.get('evidence_ref'),
+            self._owner(command) if vouched else self._operator(command), command.project_id, p['record_id'],
+            evidence_ref=p.get('evidence_ref'),
             observed_versions=self._versions(p.get('observed_versions')), tx=tx))
 
     def _research_approve(self, tx, command):

@@ -176,6 +176,8 @@ class ResearchWorkflow:
         """VERIFIED with a `verification:<id>` reference, or by the support of every finding of the record: each
         A or B, none citing flagged content."""
         actor = self._trusted(actor)
+        if evidence_ref is not None and actor.kind is not ActorKind.OWNER:
+            raise ContractError('verification_ref_requires_owner', 'evidence_ref')   # not resolvable in P04
         rec = self._record(tx, project_id, record_id)
         support = None
         if evidence_ref is None:

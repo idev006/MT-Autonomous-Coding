@@ -392,8 +392,11 @@ class WorkflowTests(Rig):
             self.ok('research.review_knowledge', record_id=rid, review_ref='review:1')
             self.assertEqual(self.refused('research.verify_knowledge', record_id=rid),
                              'contract.verification_evidence_required')          # class D; or flagged class B
+        self.assertEqual(self.refused('research.verify_knowledge', OPERATOR, record_id='k-x',
+                                      evidence_ref='verification:ver-17'),
+                         'contract.verification_ref_requires_owner')             # AI-team review P3
         self.assertEqual(self.ok('research.verify_knowledge', record_id='k-x',
-                                 evidence_ref='verification:ver-17')['state'], 'VERIFIED')
+                                 evidence_ref='verification:ver-17')['state'], 'VERIFIED')   # owner-vouched
         self.assertEqual(self.refused('research.verify_knowledge', record_id='k-d', evidence_ref='support:A'),
                          'payload.payload_pattern')                               # support is computed, not claimed
         self.assertEqual(self.refused('research.propose_knowledge', question_id='q-1', record_id='k-p',

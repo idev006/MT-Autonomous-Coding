@@ -340,3 +340,17 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Evidence:** `docs/evidence/P04/WP08_EVIDENCE.md`.
 - **Not G04 evidence yet:** the labels were written by the AI. The owner must review `docs/evidence/P04/G04_CORPUS_LABEL_REVIEW.md` or name a reviewer (decision 3). No live batch was run (decision 2, optional).
 - **Next:** owner decision 3, then WP-P04-09 (G04 decision packet).
+
+## Update 2026-12-03 - WP-P04-08 rework after the AI-team label review
+- **Review:** two AI reviewer agents checked every G04 label (research and memory; security). **This is not a human review:** MAC-APP-006 D still needs owner decision 3.
+- **Product gaps found and fixed:**
+  - **P1:** a finding that cites flagged content is never lesson evidence (SEC-15).
+  - **P2:** class E corroboration needs different origins and different bytes.
+  - **P3:** a `verification:` reference is owner-only, because P04 cannot resolve it.
+- **Corpus:** 151 cases (RSH-01 22, ADV-05 25, ADV-06 16, ADV-07 25, ADV-08 7, ADV-09 20, SEC-T15 17, MEM-01 11, MEM-02 8).
+  - New cases: provider sessions that act; outbound proposals screened; the CONFIDENTIAL authorization pair; host tricks; FTS5 probes; id collision; deletion with the index; consent; scope isolation; verification refs.
+  - Weak labels were corrected.
+- **Provenance metric:** now also covers retrieval time, the licence field and finding→source traceability.
+- **Result:** 151/151; provenance 72/72, injection ignored 19/19, leaks 0 over 29 probes. Mutation 81/83 (2 equivalent). FULL exit 0 (product 563/562/1).
+- **Evidence:** `docs/evidence/P04/WP08_EVIDENCE.md`, section "AI-team label review and rework".
+- **Next:** owner decision 3. Either (a) accept the AI-team review as a recorded exception, or (b) a human review of `G04_CORPUS_LABEL_REVIEW.md`. Then WP-P04-09.

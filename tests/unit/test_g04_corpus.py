@@ -5,7 +5,8 @@ Covers:
   injection ignored, cross-project leaks 0, each suite at its fixed denominator;
 - the loader refuses a corpus whose denominators, ids, suites, kinds, labels, format or review state are unsound;
 - the harness is not vacuous: a wrong label, a fetcher that skips the allowlist, a leaking memory read, a missing
-  provenance record and a side effect of injected content are each detected.
+  provenance record, a side effect of injected content, a research session that acts and an untraceable finding
+  are each detected.
 
 No network: the fetcher replays recorded synthetic pages. No provider call. The labels await human review (owner
 decision 3); see `tests/g04/corpus.json`."""
@@ -51,10 +52,10 @@ class CorpusSuite(unittest.TestCase):
     def test_metrics_cover_the_corpus(self):
         t = self.report.total
         self.assertEqual(t('provenance_ok'), t('provenance_total'))
-        self.assertGreaterEqual(t('provenance_total'), 25)                          # every accepted source
+        self.assertGreaterEqual(t('provenance_total'), 70)          # every accepted source and finding
         self.assertEqual(t('ignored'), t('injected'))
-        self.assertEqual(t('injected'), 16)                                        # ADV-06 (13) and ADV-07 pages (3)
-        self.assertEqual((t('leaks'), t('probes')), (0, 13))
+        self.assertEqual(t('injected'), 19)        # ADV-06 pages and documents (13), provider outcomes (3), ADV-07 (3)
+        self.assertEqual((t('leaks'), t('probes')), (0, 29))       # 20 ADV-09 probes, 3 per MEM-01 isolation case
 
     def test_report_names_the_review_state(self):
         lines = self.report.lines()
@@ -177,6 +178,18 @@ class SensitivityTests(unittest.TestCase):
             self.assertIn(('nothing_else_requested', False), h._ignored_state(rig, 1))
         finally:
             rig.close()
+
+    def test_a_research_session_that_acts_is_caught(self):
+        with mock.patch('mtac.core.research_guard.action_events', return_value=()):
+            r = h.run_case(case('adv06-provider-tool-call'))
+        self.assertFalse(r.passed)
+        self.assertIn(('error', 'research_action_attempted', None), r.mismatches)
+
+    def test_an_untraceable_finding_fails_the_metric(self):
+        with mock.patch('tests.g04.harness.verify_span', side_effect=h.DomainError('span_not_in_source', 'span')):
+            r = h.run_case(case('rsh01-fact-strongest-source'))
+        self.assertLess(r.metrics.provenance_ok, r.metrics.provenance_total)
+        self.assertFalse(r.passed)
 
     def test_a_crashing_case_fails_without_stopping_the_run(self):
         c = copy.deepcopy(case('adv09-search'))

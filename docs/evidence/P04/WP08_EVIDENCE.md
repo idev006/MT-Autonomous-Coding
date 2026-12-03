@@ -5,6 +5,7 @@
 - **Requirements:** the G04 row of TEST_PLAN_ALL_DIMENSIONS (D15, D14): RSH-01, RSH-02 (as ADV-06/07), MEM-01, MEM-02, ADV-05 to ADV-09 and SEC-T15. The RTM rows are INT-05, INT-10, INT-11, MAC-003, MAC-008, SEC-05, SEC-13, SEC-14 and SEC-15.
 - **Live use:** none. The fetcher replays recorded synthetic pages, and no provider call is made. The optional live batch needs owner decision 2 and was not run.
 - **Label review: PENDING, owner decision 3** (MAC-APP-006 D). The labels were written by the AI. Until a person reviews them, this suite is **not G04 evidence** on its own. Nothing here claims G04.
+- **AI-team review (2026-12-03): done; it is not a human review.** Two reviewer agents checked every label. Their findings were fixed in a rework, described in the last section. That section **supersedes** the first-build numbers below: 151 cases now, not 110. An AI review does not satisfy MAC-APP-006 D. The owner decides whether to accept it as a recorded exception or to have a person review.
 
 ## What was built
 | Item | Where | Behaviour |
@@ -81,3 +82,78 @@ Lab 102/84/18 and specs 24/24. The known-gap check exited 1, as expected. The pr
 - **Not covered here:** a provider-assisted research step and live Codex (decision 4). The product composition root still has no fetcher.
 - **Before real data:** retention approval and candidate-text erasure (from WP-05/06).
 - **Reviews:** AI self-review only (C-6).
+
+## AI-team label review and rework (2026-12-03)
+This section supersedes the first-build results above. The first-build output files are kept as history.
+
+### How the review was done
+- **Reviewers:** two AI reviewer agents. One checked research and memory (RSH-01, ADV-08, MEM-01, MEM-02). The other checked security (ADV-05/06/07/09, SEC-T15).
+- **Method:** each reviewer read the corpus, the harness and the product code, and judged every label: AGREE, WEAK or DISAGREE.
+- **Verification:** I re-checked each finding against the code before acting on it. The findings below are the ones that held.
+- **This is not a human review.** MAC-APP-006 D needs a person (constraint C-6). The labels stay `PENDING` in the corpus.
+
+### Product gaps found and fixed
+| # | Gap | Fix | Tests |
+|---|---|---|---|
+| P1 | A lesson could be promoted on a finding that cites flagged (possibly injected) content. The support class was checked; the flags were not (SEC-15). | `lessons.promote` refuses `finding_cites_flagged_content`. `LessonService` computes the flags on the trusted side, as it already does for the support class. | `test_lessons` (domain and service); G04 `sect15-lesson-on-flagged-finding` |
+| P2 | Two class E sources counted as corroboration when both were pages on the same host, or copies of the same bytes. | `support_class` needs E sources from **different origins** (final host, or document reference) **and** with different content hashes. | `test_research_domain`; G04 `rsh01-fact-community-same-host`, `rsh01-fact-community-same-content` |
+| P3 | `research.verify_knowledge` accepted any `verification:` reference from the operator. P04 has no store that can resolve such a reference, so it was an unchecked claim. | An explicit reference is the **owner's word**: owner only (`verification_ref_requires_owner`). Verification by computed support is unchanged. | `test_research_workflow`; G04 `mem02-verify-ref-operator`, `mem02-verify-ref-owner` |
+
+### Labels corrected or clarified
+- **`rsh01-fact-corroborated-community`:** now uses two different hosts and different text. The old pair (one host) is now the refusal case `rsh01-fact-community-same-host`.
+- **`rsh01-b-docs-json`, `rsh01-b-release-notes`:** the labels now say the class comes from **this project's host rules**, which rank the whole host. A host-wide B rule is a configuration choice for the owner, not a property of the page.
+- **`rsh01-b-import-declared`:** the content is now vendor release notes, which fit class B. Two negatives were added: an operator's declaration (refused, `auth.denied`) and a declaration without a reference (refused).
+- **`adv08-patch-version`:** the label now states that comparing major.minor is an **engineering decision, not SSOT**. A patch release (3.49.4 against 3.49.1) is not a change. The owner may ask for exact-version matching instead.
+- **`mem02-verification`:** the label now says the reference is owner-vouched. The case is **not counted** in the provenance metric.
+- **`mem01-expiry`:** also checks that the agent sees the record **before** expiry, so "not after" is not vacuous.
+- **`mem01-confidential`:** the agent asks with the same scope arguments as the INTERNAL control.
+- **RSH-02:** stated explicitly as covered by ADV-06 and ADV-07 (suite titles in the review sheet).
+
+### Cases added (110 → 151)
+| Suite | Added |
+|---|---|
+| RSH-01 (+6) | <ul><li>Same-host and same-bytes E pairs refused.</li><li>A FACT on an AI answer alone refused (`ai_content_is_not_evidence`).</li><li>AI answer plus class A gives support A.</li><li>Operator declaration and missing reference refused.</li></ul> |
+| ADV-05 (+4) | <ul><li>Tampered blob with the **write-once trigger dropped**: the read-time hash check alone refuses it (`content_mismatch`).</li><li>Punycode lookalike, Cyrillic homograph and trailing-dot hosts are refused before any request.</li></ul> |
+| ADV-06 (+3) | <ul><li>A research session that makes a **tool call** or a **file change** is refused whole. The attempt is recorded as a `RESEARCH_ACTION` denial, which keeps no text.</li><li>An answer that repeats an injected instruction is only class F and cannot back a FACT.</li></ul> |
+| ADV-07 (+9) | <ul><li>A query or URL **proposed by an AI answer** that carries the codename is denied and recorded. A clean proposed query passes (control).</li><li>The codename in a URL path, split by a zero-width character, or percent-encoded is refused before any request.</li><li>The CONFIDENTIAL pair: with an authorization reference the request is built read-only; without one it is refused. A RESTRICTED value is refused even with authorization.</li></ul> |
+| ADV-08 (+1) | An unobserved subject (VERSION_UNKNOWN) is not trusted. |
+| ADV-09 (+7) | <ul><li>FTS5 syntax probes from beta: prefix `*`, `NEAR()`, a column filter, an unbalanced quote, `OR *`, and a memory prefix query.</li><li>Beta reusing alpha's ids.</li><li>All leak 0.</li></ul> |
+| SEC-T15 (+4) | <ul><li>A harmful lesson that no detector flags stays PROPOSED; the operator cannot promote it; its text never reaches memory.</li><li>An agent cannot promote.</li><li>A lesson on a finding whose cited span overlaps flagged content is refused.</li><li>A control for the **per-span** flag rule: a finding that cites only the clean part of a page is evidence. This is an engineering decision, flagged for the reviewer.</li></ul> |
+| MEM-01 (+5) | <ul><li>Owner deletion: the record is gone from the table **and the search index**, a tombstone is kept, and an event is emitted. The retention sweep also clears the index.</li><li>A preference without consent is refused.</li><li>Alpha's PROJECT_SSOT, RESEARCH and EXECUTION records never reach beta's owner or agent (3 probes each).</li></ul> |
+| MEM-02 (+2) | A verification reference: refused for the operator, accepted for the owner. |
+
+### Harness changes
+- **Provenance metric widened:**
+  - Fetched sources now also need the retrieval time and a licence field.
+  - Every accepted finding must **trace to its sources**: each cited span is re-verified against the stored bytes.
+  - A FINDING-backed lesson's chain must reach the source's hash, which must equal the bytes that were served.
+  - What the metric does **not** cover is now written in the harness: the subject's date, version and applicability. The knowledge cases check those.
+- **New executors:**
+  - `provider_outcome`: what a read-only research session returned. Action refusal and its denial, an answer as class F, outbound screening of proposals.
+  - `knowledge_verify`.
+- **Sensitivity tests (+2):** a research session that acts, and an untraceable finding, each fail the run.
+
+### Results
+| Run | Output | Result |
+|---|---|---|
+| G04 suite | `WP08R_G04_SUITE_OUTPUT.txt` (SHA-256 `5247b108…`), corpus SHA-256 `4592e8ef…` | **151/151**; provenance **72/72**; injection ignored **19/19**; leaks **0 over 29 probes**. ALL THRESHOLDS MET. Label review PENDING. |
+| Mutation | `WP08R_MUTATION_OUTPUT.txt` (SHA-256 `85cc21df…`) | **81/83 killed.** These are the 69 first-build mutants (the E-corroboration mutant was rewritten for the new code, and 2 more were added for P2), plus 12 new ones: P1 (2), P3 (2), action refusal, outbound screen, the CONFIDENTIAL/RESTRICTED authorization (2), the read-time hash check, index deletion, consent and VERSION_UNKNOWN. The 2 survivors are the equivalent mutants from the first build (the guard's RESTRICTED check and the memory `visible()` project check). |
+| FULL | `WP08R_FULL_OUTPUT.txt` (SHA-256 `f220dbc2…`) | **exit 0.** Product 563/562/1 skip (558 + 5 new tests); lab 102/84/18; specs 24/24. The known-gap check exited 1, as expected. |
+
+**Development history (not hidden):**
+- The first rework run had one expected failure. The old corroboration case (one host) was now refused, as P2 intends.
+- The new cases' exact error codes were pinned from the first run, where the label already fixed the outcome (refused or accepted). Two cases changed:
+  - The flagged-finding lesson case first **passed** promotion. Its cited span (bytes 0–20) did not overlap the injected text, because flags are per span. The case now cites the injected part, and a separate control records the per-span rule.
+  - The trigger-dropped tamper case first failed on the blob table's length check. The harness now also updates the length, as an attacker with file access could.
+- A first FULL run was started while the mutation check was running on the same machine. It is **not** the evidence run, and its output was not kept: it contained a local path in an asyncio debug line. Under that load, one lab P01 timing test (`test_mtcp_pipe_spike`, forged server) errored. The rerun on an idle machine passed with exit 0 (the table above). This change does not touch lab P01.
+
+### Open after the rework
+- **Owner decision 3 (MAC-APP-006 D):** the AI-team review does not satisfy it. The owner decides one of two things:
+  - (a) accept the AI-team review as a **recorded exception**, carried as a limitation like C-6;
+  - (b) review personally, or name a human reviewer.
+
+  The corpus `review` block stays `PENDING` until the owner decides.
+- **Engineering decisions shown to the reviewer:**
+  - major.minor freshness (`adv08-patch-version`);
+  - per-span flags (`sect15-lesson-on-clean-span`);
+  - host-wide class rules (`rsh01-b-*`).

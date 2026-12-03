@@ -204,9 +204,10 @@ def check_change(state, to, *, actor_kind):
 
 
 def promote(candidate, state, *, actor_kind, actor_id, evidence, memory_id, now, support=None,
-            knowledge_trusted=False, expires_at=None):
+            knowledge_trusted=False, flagged=False, expires_at=None):
     """The LESSONS memory record and the promotion that binds it to the candidate and the evidence.
-    `support` (FINDING) and `knowledge_trusted` (KNOWLEDGE) are computed by the trusted side for this project."""
+    `support` and `flagged` (FINDING) and `knowledge_trusted` (KNOWLEDGE) are computed by the trusted side for this
+    project. A finding that cites flagged content is never lesson evidence (SEC-15)."""
     check_change(state, L.PROMOTED, actor_kind=actor_kind)
     if not isinstance(evidence, Evidence):
         raise DomainError('evidence_required', 'evidence')
@@ -215,6 +216,8 @@ def promote(candidate, state, *, actor_kind, actor_id, evidence, memory_id, now,
     if evidence.kind is EvidenceKind.FINDING and not (isinstance(support, SourceClass) and
                                                        support.at_least(SourceClass.B)):
         raise DomainError('finding_support_insufficient', 'evidence')
+    if evidence.kind is EvidenceKind.FINDING and flagged is not False:
+        raise DomainError('finding_cites_flagged_content', 'evidence')
     if evidence.kind is EvidenceKind.KNOWLEDGE and knowledge_trusted is not True:
         raise DomainError('knowledge_not_trusted', 'evidence')
     if screen(candidate.text):

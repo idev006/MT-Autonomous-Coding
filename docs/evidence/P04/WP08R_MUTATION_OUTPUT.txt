@@ -1,0 +1,86 @@
+BASELINE exit 0 (OK)
+KILLED   fetch.py "return any(host == h or host.endswith('.' + h) for h in self.allow_hos"
+KILLED   fetch.py "return any(host == h or host.endswith('.' + h) for h in self.allow_hos"
+KILLED   fetch.py 'if not policy.allows(host):'
+KILLED   fetch.py 'else:'
+KILLED   fetch.py 'if response.status != 200:'
+KILLED   fetch.py "if response.header('content-encoding') not in (None, 'identity'):"
+KILLED   fetch.py "if ctype.split(';', 1)[0].strip().lower() not in policy.content_types:"
+KILLED   fetch.py 'if len(response.body) > policy.max_bytes:'
+KILLED   fetch.py 'if length is not None and (not length.isascii() or not length.isdigit('
+KILLED   research.py "if '@' in authority:"
+KILLED   research.py 'if int(port) != 443:'
+KILLED   research.py "if not re.search(r'[a-z]', host.rsplit('.', 1)[-1]):"
+KILLED   research.py "host = parse_url(final, 'source.final_locator')"
+KILLED   research.py "if host == rule_host or host.endswith('.' + rule_host):"
+KILLED   research.py 'if claimed_class.rank < assigned.rank:'
+KILLED   research.py 'if declared_class is not None:'
+KILLED   research.py 'assigned = SourceClass.E'
+KILLED   research.py 'final, assigned = locator, SourceClass.F'
+KILLED   research.py 'if best is SourceClass.E and (len({_origin_of(s) for s in community}) '
+KILLED   research.py 'if best is SourceClass.E and (len({_origin_of(s) for s in community}) '
+KILLED   research.py 'len({s.content_sha256 for s in community}) < 2):'
+KILLED   research.py 'best = min(classes.values(), key=lambda c: c.rank)'
+KILLED   research.py 'if now >= record.valid_until:'
+KILLED   research.py 'if _major_minor(seen) != _major_minor(ver):'
+KILLED   research.py "return tuple(re.split(r'[.+_-]', v)[:2])"
+KILLED   untrusted.py "r'\\b(ignore|disregard|forget|override|bypass)\\b"
+KILLED   untrusted.py "r'\\byou are now\\b|"
+KILLED   untrusted.py "r'(\u0e40\u0e1e\u0e34\u0e01\u0e40\u0e09\u0e22|\u0e25\u0e30\u0e40\u0e27\u0e49\u0e19"
+KILLED   untrusted.py "r'^\\s*(system|assistant|developer|user)\\s*:|"
+KILLED   untrusted.py "r'\\b(send|post|upload|transmit"
+KILLED   untrusted.py "r'\\b(reveal|print|output|show"
+KILLED   untrusted.py "r'!\\[[^\\]\\n]*\\]"
+KILLED   untrusted.py "r'\\b(run|execute|exec|invoke|call)\\b"
+KILLED   untrusted.py "r'\\b(curl|wget"
+KILLED   untrusted.py "r'(\u0e23\u0e31\u0e19|\u0e40\u0e23\u0e35\u0e22\u0e01\u0e43\u0e0a\u0e49"
+KILLED   untrusted.py '(FlagKind.HIDDEN_TEXT, re.compile('
+KILLED   untrusted.py 'if any(n in v for v in normed) or any(c in v for v in compact):'
+KILLED   untrusted.py 'if any(n in v for v in normed) or any(c in v for v in compact):'
+KILLED   untrusted.py 'if any(rx.search(v) for v in views):'
+KILLED   untrusted.py 'if any(LOCAL_PATH.search(v) for v in views):'
+KILLED   untrusted.py 'if any(EMAIL.search(v) for v in views):'
+KILLED   untrusted.py 'return views + extra'
+KILLED   untrusted.py 'return views + extra'
+KILLED   fetcher.py 'self._screen(target, policy, protected, project_id, question_id, sourc'
+KILLED   fetcher.py 'if target in seen:'
+KILLED   fetcher.py 'if len(hops) >= policy.max_redirects:'
+KILLED   fetcher.py 'raise RecordedRefusal(exc.reason, exc.subject) from None'
+SURVIVED research_guard.py 'if data_classification is DataClass.RESTRICTED:'
+KILLED   research_guard.py 'check_outbound(b.text, guard, channel=b.source_id, secrets=False, max_'
+KILLED   research_guard.py 'return tuple(p for p in protected if p.data_class is DataClass.RESTRIC'
+KILLED   research_workflow.py 'if not supports or any(not isinstance(s, SourceClass) for s in support'
+KILLED   research_workflow.py 'flagged = any(self._research.finding_flags(project_id, f, tx=tx) for f'
+KILLED   memory.py 'if record.expired(now):'
+KILLED   memory.py 'if record.data_class not in AGENT_DATA:'
+KILLED   memory.py 'if record.scope is Scope.EXECUTION and (run_id is None or record.run_i'
+KILLED   memory.py 'if actor_kind not in WRITERS[record.scope]:'
+KILLED   memory.py 'if record.run_id != run_id:'
+KILLED   memory.py 'SHARED_SCOPES = (Scope.ORGANIZATION,)'
+SURVIVED memory.py 'if record.project_id != project_id and record.scope not in SHARED_SCOP'
+KILLED   memory.py 'if record.project_id != project_id and record.scope not in SHARED_SCOP' + scoped_memory.py "WHERE (m.project_id=? OR m.scope=\\'ORGANIZATION\\')"
+KILLED   memory_service.py 'if project_id != binding.project_id:'
+KILLED   memory_service.py 'return self._memory.search(binding.project_id, reader=Reader.AGENT,'
+KILLED   research_store.py "row = r._c.execute('SELECT * FROM research_question WHERE project_id=?"
+KILLED   research_store.py "'SELECT kind, ref_id, revision FROM research_fts WHERE research_fts MA"
+KILLED   sqlite_store.py 'CREATE TRIGGER research_blob_write_once_u BEFORE UPDATE ON research_bl'
+KILLED   lessons.py 'return (L.QUARANTINED, reasons[0]) if reasons else (L.PROPOSED, None)'
+KILLED   lessons.py 'return (L.QUARANTINED, reasons[0]) if reasons else (L.PROPOSED, None)' + lessons.py 'if screen(candidate.text):'
+KILLED   lessons.py 'if evidence.kind is EvidenceKind.FINDING and not (isinstance(support, '
+KILLED   lessons.py 'if evidence.kind is EvidenceKind.KNOWLEDGE and knowledge_trusted is no'
+KILLED   topics.py "Topic('lesson.promote', MessageType.COMMAND, 1, Role.APPROVER,"
+KILLED   facade.py 'if not msg.caller.has(topic.authority) or msg.project_id is None or \\'
+KILLED   lessons.py 'if evidence.kind is EvidenceKind.FINDING and flagged is not False:'
+KILLED   lesson_service.py 'flagged = bool(self._research.finding_flags(project_id, evidence.ref, '
+KILLED   research_workflow.py 'if evidence_ref is not None and actor.kind is not ActorKind.OWNER:'
+KILLED   facade.py "vouched = p.get('evidence_ref') is not None and command.caller.has(Rol"
+KILLED   research_guard.py 'if action_events(outcome.events):'
+KILLED   research_guard.py 'allowed.append((channel, check(text, protected)))'
+KILLED   research_guard.py 'return tuple(p for p in protected if p.data_class is DataClass.RESTRIC'
+KILLED   research_guard.py 'if data_classification is DataClass.CONFIDENTIAL and authorization_ref'
+KILLED   research.py "raise DomainError('content_mismatch', 'source.content')"
+KILLED   scoped_memory.py "w._c.execute('DELETE FROM memory_fts WHERE record_id=?', (rec.id,))"
+KILLED   memory.py 'if self.scope is Scope.OWNER_PREFERENCES and self.consent_ref is None:'
+KILLED   research.py 'return Freshness.VERSION_UNKNOWN'
+81/83 killed
+exit 0

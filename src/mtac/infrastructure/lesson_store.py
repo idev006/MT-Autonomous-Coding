@@ -71,7 +71,7 @@ class SQLiteLessonStore:
 
     @_contract
     def promote(self, project_id, candidate_id, *, actor_kind, actor_id, evidence, memory_id, now, support=None,
-                knowledge_trusted=False, tx=None):
+                knowledge_trusted=False, flagged=False, tx=None):
         """Promote a PROPOSED candidate with evidence. Returns (memory record, promotion)."""
         refused = None
         with txn.scope(self._store, tx, True) as tx:
@@ -79,7 +79,7 @@ class SQLiteLessonStore:
             try:
                 record, promotion = promote(cand, events[-1].state, actor_kind=actor_kind, actor_id=actor_id,
                                             evidence=evidence, memory_id=memory_id, now=now, support=support,
-                                            knowledge_trusted=knowledge_trusted)
+                                            knowledge_trusted=knowledge_trusted, flagged=flagged)
             except DomainError as exc:
                 if exc.reason != 'malicious_content':
                     raise
