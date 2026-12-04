@@ -19,13 +19,15 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from mtac.domain.common import check_id
+from mtac.domain.common import canonical_hash, check_id
 from mtac.domain.architecture import (Adr, Design, adr_canonical, adr_from_canonical, design_canonical,
                                       design_from_canonical)
 from mtac.domain.baseline import BaselineReopen, RequirementBaseline, entry_canonical, entry_from_canonical
 from mtac.domain.business import BusinessAnalysis, brd_canonical, brd_from_canonical
 from mtac.domain.contract import RunContract, contract_from_canonical
 from mtac.domain.intent import IntentModel, model_canonical, model_from_canonical
+from mtac.domain.interview import (Answer, Question, answer_canonical, answer_from_canonical, question_canonical,
+                                   question_from_canonical)
 from mtac.domain.manifest import Manifest
 from mtac.domain.plan import Plan, plan_canonical, plan_from_canonical
 from mtac.domain.project import ProjectState
@@ -36,7 +38,7 @@ from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey, check_baseline_refs
 
-SCHEMA_VERSION = 14
+SCHEMA_VERSION = 15
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -573,10 +575,41 @@ CREATE TRIGGER acceptance_version_write_once_u BEFORE UPDATE ON acceptance_versi
 CREATE TRIGGER acceptance_version_write_once_d BEFORE DELETE ON acceptance_version
   BEGIN SELECT RAISE(ABORT,'append_only'); END;
 """.format(hex_content=_HEX.format('content_hash'))
+# v15 (WP-P05-07b, INT-03): the interview. Questions and answers are write-once rows; an answer names a question of
+# the same project and carries its topic and context hash, at most one per question. Bodies are canonical records,
+# rebuilt and hash-checked on read.
+SCHEMA_V15 = """
+CREATE TABLE interview_question (
+  project_id TEXT NOT NULL REFERENCES project(id), id TEXT NOT NULL, topic TEXT NOT NULL,
+  context_hash TEXT NOT NULL {hex_context}, content_hash TEXT NOT NULL {hex_content},
+  body_json TEXT NOT NULL CHECK(json_valid(body_json)),
+  CHECK(json_extract(body_json,'$.id')=id AND json_extract(body_json,'$.topic')=topic
+        AND json_extract(body_json,'$.context_hash')=context_hash),
+  PRIMARY KEY(project_id,id),
+  UNIQUE(project_id,id,topic,context_hash)
+) STRICT;
+CREATE TRIGGER interview_question_write_once_u BEFORE UPDATE ON interview_question
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER interview_question_write_once_d BEFORE DELETE ON interview_question
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TABLE interview_answer (
+  project_id TEXT NOT NULL, question_id TEXT NOT NULL, topic TEXT NOT NULL, context_hash TEXT NOT NULL,
+  content_hash TEXT NOT NULL {hex_content}, body_json TEXT NOT NULL CHECK(json_valid(body_json)),
+  CHECK(json_extract(body_json,'$.question_id')=question_id AND json_extract(body_json,'$.topic')=topic
+        AND json_extract(body_json,'$.context_hash')=context_hash),
+  PRIMARY KEY(project_id,question_id),
+  FOREIGN KEY(project_id,question_id,topic,context_hash)
+    REFERENCES interview_question(project_id,id,topic,context_hash)
+) STRICT;
+CREATE TRIGGER interview_answer_write_once_u BEFORE UPDATE ON interview_answer
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER interview_answer_write_once_d BEFORE DELETE ON interview_answer
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+""".format(hex_context=_HEX.format('context_hash'), hex_content=_HEX.format('content_hash'))
 MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5,
               6: SCHEMA_V6, 7: SCHEMA_V7, 8: SCHEMA_V8, 9: SCHEMA_V9, 10: SCHEMA_V10,
               11: SCHEMA_V11, 12: SCHEMA_V12, 13: SCHEMA_V13,
-              14: SCHEMA_V14}   # version -> statements; one tx each
+              14: SCHEMA_V14, 15: SCHEMA_V15}   # version -> statements; one tx each
 
 
 def _approval_json(a):
@@ -912,6 +945,52 @@ class _Work:
                              _plain_json(acceptance_canonical(rec))))
         except sqlite3.IntegrityError:
             raise ContractError('acceptance_write_rejected', 'acceptance') from None
+
+    def questions(self, project_id):
+        out = []
+        for body, digest in self._c.execute('SELECT body_json,content_hash FROM interview_question WHERE project_id=? '
+                                            'ORDER BY id', (project_id,)).fetchall():
+            q = question_from_canonical(json.loads(body))
+            if q.project_id != project_id or canonical_hash(question_canonical(q)) != digest:
+                raise ContractError('question_hash_mismatch', 'question')        # stored body was altered
+            out.append(q)
+        return tuple(out)
+
+    def put_question(self, q):
+        self._write()
+        if not isinstance(q, Question):
+            raise ContractError('not_a_question', 'question')
+        if not self.project_exists(q.project_id):
+            raise ContractError('unknown_project', 'project_id')
+        body = question_canonical(q)
+        try:
+            self._c.execute('INSERT INTO interview_question(project_id,id,topic,context_hash,content_hash,body_json) '
+                            'VALUES (?,?,?,?,?,?)', (q.project_id, q.id, q.topic, q.context_hash,
+                                                     canonical_hash(body), _plain_json(body)))
+        except sqlite3.IntegrityError:
+            raise ContractError('question_write_rejected', 'question') from None
+
+    def answers(self, project_id):
+        out = []
+        for body, digest in self._c.execute('SELECT body_json,content_hash FROM interview_answer WHERE project_id=? '
+                                            'ORDER BY question_id', (project_id,)).fetchall():
+            a = answer_from_canonical(json.loads(body))
+            if a.project_id != project_id or canonical_hash(answer_canonical(a)) != digest:
+                raise ContractError('answer_hash_mismatch', 'answer')            # stored body was altered
+            out.append(a)
+        return tuple(out)
+
+    def put_answer(self, a):
+        self._write()
+        if not isinstance(a, Answer):
+            raise ContractError('not_an_answer', 'answer')
+        body = answer_canonical(a)
+        try:
+            self._c.execute('INSERT INTO interview_answer(project_id,question_id,topic,context_hash,content_hash,'
+                            'body_json) VALUES (?,?,?,?,?,?)', (a.project_id, a.question_id, a.topic, a.context_hash,
+                                                                canonical_hash(body), _plain_json(body)))
+        except sqlite3.IntegrityError:
+            raise ContractError('answer_write_rejected', 'answer') from None
 
     def baselines(self, project_id):
         out = []

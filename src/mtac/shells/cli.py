@@ -10,6 +10,8 @@ import` reads the named UTF-8 file in the shell and sends its text.
 Design and project subcommands (WP-P05-07a) map one-to-one onto `design.*` and `project.transition`; `design record`
 reads the named UTF-8 JSON file (one canonical record) in the shell and sends it; `design view` returns the Markdown
 view inside the JSON result.
+Intake and baseline subcommands (WP-P05-07b) map one-to-one onto `intake.*`, `baseline.freeze` and `baseline.reopen`;
+`intake intent` and `intake question` read one canonical record from the named UTF-8 JSON file.
 """
 import argparse
 import json
@@ -206,6 +208,80 @@ def _design(args, app, caller, new_id):
                            'approval_ref': args.approval_ref}, decision=args.decision, by=args.by))
 
 
+REQUIREMENT_TARGETS = ['RESEARCH_REQUIRED', 'DECISION_REQUIRED', 'CONFIRMED', 'APPROVED', 'CONFLICTED', 'DEFERRED',
+                       'REJECTED', 'SUPERSEDED', 'CAPTURED']
+
+
+def _intake_parsers(sub):
+    it = sub.add_parser('intake', help='intake: intent model, requirements, interview, readiness and views')
+    sp = it.add_subparsers(dest='action', required=True)
+    c = _mutating(sp, 'intent', 'record an intent model snapshot (a canonical JSON file)')
+    c.add_argument('--file', required=True, help='UTF-8 JSON file holding one canonical intent model')
+    c = _mutating(sp, 'requirement', 'record a requirement traced to intent items, or revise it')
+    c.add_argument('--requirement-id', required=True)
+    c.add_argument('--statement', required=True)
+    c.add_argument('--intent-hash', required=True)
+    c.add_argument('--intent-id', required=True, action='append', dest='intent_ids')
+    c = _mutating(sp, 'decide', "the owner's decision on the exact revision of a requirement")
+    c.add_argument('--requirement-id', required=True)
+    c.add_argument('--to', required=True, choices=REQUIREMENT_TARGETS)
+    c.add_argument('--requirement-revision', required=True, type=int)
+    c.add_argument('--decision-ref', required=True)
+    c.add_argument('--conflict-id')
+    c = _mutating(sp, 'question', 'record an interview question (a canonical JSON file)')
+    c.add_argument('--file', required=True, help='UTF-8 JSON file holding one canonical question')
+    c = _mutating(sp, 'answer', "the owner's answer to a recorded question")
+    c.add_argument('--question-id', required=True)
+    c.add_argument('--value', required=True)
+    c.add_argument('--answer-ref', required=True)
+    c = sp.add_parser('status', help='HG-02 readiness, the interview plan, requirements and the active baseline')
+    c.add_argument('--project', required=True)
+    c.add_argument('--prd-id', help='also check conflicts in the intent model behind this PRD')
+    c = sp.add_parser('view', help='the Markdown view of the intent model, requirements, interview or baseline')
+    c.add_argument('--project', required=True)
+    c.add_argument('--kind', required=True, choices=['intent', 'requirements', 'interview', 'baseline'])
+    c.add_argument('--intent-hash')
+    bs = sub.add_parser('baseline', help='the HG-02 baseline freeze and the HG-08 reopen')
+    sp = bs.add_subparsers(dest='action', required=True)
+    c = _mutating(sp, 'freeze', 'HG-02: freeze the baseline of a PRD, its BRD and intent model and requirements')
+    c.add_argument('--prd-id', required=True)
+    c.add_argument('--approval-ref', required=True)
+    c = _mutating(sp, 'reopen', 'HG-08: reopen the active baseline for a governed change')
+    c.add_argument('--change-ref', required=True)
+    c.add_argument('--reason', required=True)
+
+
+def _intake(args, app, caller, new_id):
+    """intake and baseline subcommands: one dispatch or one query each."""
+    def query(topic, payload):
+        return _result(app.query(Query(topic, 1, new_id(), new_id(), caller, args.project, payload)))
+    a = args.action
+    if args.command == 'baseline':
+        if a == 'freeze':
+            return _dispatch(app, caller, new_id, args, 'baseline.freeze',
+                             {'prd_id': args.prd_id, 'approval_ref': args.approval_ref})
+        return _dispatch(app, caller, new_id, args, 'baseline.reopen',
+                         {'change_ref': args.change_ref, 'reason': args.reason})
+    if a == 'status':
+        return query('intake.status', _opt({}, prd_id=args.prd_id))
+    if a == 'view':
+        return query('intake.view', _opt({'kind': args.kind}, intent_hash=args.intent_hash))
+    if a in ('intent', 'question'):
+        return _dispatch(app, caller, new_id, args, 'intake.' + a,
+                         {'model' if a == 'intent' else 'question': json.loads(_read_document(args.file))})
+    if a == 'requirement':
+        return _dispatch(app, caller, new_id, args, 'intake.requirement',
+                         {'requirement_id': args.requirement_id, 'statement': args.statement,
+                          'intent_hash': args.intent_hash, 'intent_ids': args.intent_ids})
+    if a == 'decide':
+        return _dispatch(app, caller, new_id, args, 'intake.decide',
+                         _opt({'requirement_id': args.requirement_id, 'to': args.to,
+                               'requirement_revision': args.requirement_revision, 'decision_ref': args.decision_ref},
+                              conflict_id=args.conflict_id))
+    return _dispatch(app, caller, new_id, args, 'intake.answer',
+                     {'question_id': args.question_id, 'value': args.value, 'answer_ref': args.answer_ref})
+
+
 def _opt(payload, **values):
     """Add optional fields that were given."""
     payload.update({k: v for k, v in values.items() if v is not None})
@@ -329,6 +405,7 @@ def parser():
     _research_parsers(sub)
     _lesson_parsers(sub)
     _design_parsers(sub)
+    _intake_parsers(sub)
     return p
 
 
@@ -371,9 +448,11 @@ def execute(args, app, caller, new_id):
     if args.command == 'receipt':
         return _result(app.query(Query('command.get_receipt', 1, new_id(), new_id(), caller, args.project,
                                        {'topic': args.topic, 'idempotency_key': args.key})))
-    if args.command in ('research', 'lesson', 'design', 'project'):
+    if args.command in ('research', 'lesson', 'design', 'project', 'intake', 'baseline'):
+        handler = _design if args.command in ('design', 'project') else \
+            _intake if args.command in ('intake', 'baseline') else _workflow
         try:
-            return (_design if args.command in ('design', 'project') else _workflow)(args, app, caller, new_id)
+            return handler(args, app, caller, new_id)
         except (OSError, ValueError):                      # unreadable, oversized or non-UTF-8 document
             return {'status': 'REJECTED', 'error': {'code': 'cli.unreadable_document', 'class': 'FATAL',
                                                     'message': 'The file could not be read as UTF-8 text (or JSON).'}}, 2

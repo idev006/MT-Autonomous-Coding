@@ -12,6 +12,7 @@ from mtac.domain.baseline import BaselineReopen, RequirementBaseline
 from mtac.domain.business import BusinessAnalysis
 from mtac.domain.contract import RunContract
 from mtac.domain.intent import IntentModel
+from mtac.domain.interview import Answer, Question
 from mtac.domain.manifest import Manifest
 from mtac.domain.plan import Plan
 from mtac.domain.project import ProjectState
@@ -38,6 +39,8 @@ class _State:
         self.plans = {}             # (project_id, plan_id) -> [Plan], one per revision
         self.acceptance = {}        # (project_id, acceptance_id) -> [AcceptanceDesign], one per revision
         self.baselines = {}         # project_id -> [RequirementBaseline | BaselineReopen], ordered by seq
+        self.questions = {}         # (project_id, question_id) -> Question (write-once)
+        self.answers = {}           # (project_id, question_id) -> Answer (write-once, one per question)
         self.runs = {}              # (project_id, run_id) -> RunRecord
         self.receipts = {}          # ReceiptKey -> Receipt
         self.streams = {}           # stream_id -> [Event]
@@ -199,6 +202,32 @@ class _Work:
         if versions and rec.revision != versions[-1].revision + 1:
             raise ContractError('acceptance_write_rejected', 'acceptance')
         versions.append(rec)
+
+    def questions(self, project_id):
+        return tuple(q for (p, _), q in sorted(self._s.questions.items()) if p == project_id)
+
+    def put_question(self, q):
+        self._write()
+        if not isinstance(q, Question):
+            raise ContractError('not_a_question', 'question')
+        if q.project_id not in self._s.projects:
+            raise ContractError('unknown_project', 'project_id')
+        if (q.project_id, q.id) in self._s.questions:
+            raise ContractError('question_write_rejected', 'question')
+        self._s.questions[(q.project_id, q.id)] = q
+
+    def answers(self, project_id):
+        return tuple(a for (p, _), a in sorted(self._s.answers.items()) if p == project_id)
+
+    def put_answer(self, a):
+        self._write()
+        if not isinstance(a, Answer):
+            raise ContractError('not_an_answer', 'answer')
+        q = self._s.questions.get((a.project_id, a.question_id))
+        if q is None or (q.topic, q.context_hash) != (a.topic, a.context_hash) or \
+                (a.project_id, a.question_id) in self._s.answers:
+            raise ContractError('answer_write_rejected', 'answer')
+        self._s.answers[(a.project_id, a.question_id)] = a
 
     def baselines(self, project_id):
         return tuple(self._s.baselines.get(project_id, ()))

@@ -511,3 +511,21 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Results:** 55 tests in `test_design_workflow.py`; FULL exit 0 (product 855/854/1, lab 102/84/18, specs 24/24); mutation 26/26 on the first run.
 - **Evidence:** `docs/evidence/P05/WP07_EVIDENCE.md` (follow-up section).
 - **Next:** WP-P05-07b, intake through the facade.
+
+## Update 2026-12-04 - WP-P05-07b intake through the facade done
+- **Built:**
+  - `core/intake_workflow.py`: the owner records the intent model (write-once snapshot), requirements traced to its items (origin state from the weakest item; changes only through the domain `revise` and `transition`) and interview questions and answers (write-once; one owner answer per question, bound to its topic and context hash);
+  - intake is open only in DISCOVERY with no active baseline;
+  - HG-02 readiness is computed from stored records, including conflicts among the intent model's facets;
+  - `baseline.freeze` (HG-02) lists every reason it is not ready, and `baseline.reopen` (HG-08) works in DISCOVERY or DESIGN;
+  - interview storage in both stores (SQLite schema v15, append-only, hash-checked on read);
+  - facade commands `intake.intent`, `intake.requirement`, `intake.decide`, `intake.question`, `intake.answer`, `baseline.freeze` and `baseline.reopen`, with events `intake.changed` and `baseline.changed`, and queries `intake.status` and `intake.view` (56 topics);
+  - `core/intake_views.py` and `mtac intake ...` / `mtac baseline ...` in the CLI.
+- **Results:** 46 tests; FULL exit 0 (product 901/900/1, lab 102/84/18, specs 24/24); mutation 75/79, then 4/4. One guard that repeated a domain check was removed; tests were added for 3 real gaps.
+- **Decisions for review:**
+  - only the owner records intake through the facade;
+  - conflicts are derived from the intent model, not stored (no policy limits in readiness yet);
+  - intake is closed while a baseline is active.
+- **Evidence:** `docs/evidence/P05/WP07B_EVIDENCE.md`.
+- **Open:** the test approval refs (`TEST-HG02`, `TEST-HG08`, `TEST-DECIDE`) record no owner decision.
+- **Next:** WP-P05-08, the G05 corpus and suite. It needs owner decision 1: the label review under MAC-APP-006 D.

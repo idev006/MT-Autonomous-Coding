@@ -1,0 +1,93 @@
+WP-P05-07b mutation check. Scratch copy of src and tests; each mutant runs: python -W error -m unittest tests.unit.test_intake_workflow
+Drivers: mutate_p05_wp07b.py (run 1, 79 mutants) and mutate_p05_wp07b_run2.py (run 2: the run-1 survivors after fixes, and the answer-key mutant whose run-1 pattern was not unique).
+
+=== Run 1
+BASELINE exit 0 (OK)
+KILLED   intake_workflow.py 'actor.kind is not ActorKind.OWNER'
+KILLED   intake_workflow.py 'if tx.project_state(project_id) is not ProjectState.DISCOVERY:'
+KILLED   intake_workflow.py 'if tx.active_baseline(project_id) is not None:'
+KILLED   intake_workflow.py 'if model.project_id != project_id:'
+KILLED   intake_workflow.py 'if tx.intent_model(project_id, model.content_hash) is not None:'
+KILLED   intake_workflow.py 'tx.put_intent_model(model)'
+KILLED   intake_workflow.py 'if model is None:'
+SURVIVED intake_workflow.py 'if not intent_ids or len(set(intent_ids)) != len(intent_ids):'
+KILLED   intake_workflow.py 'if not intent_ids or len(set(intent_ids)) != len(intent_ids):'
+KILLED   intake_workflow.py '== (statement, tuple(sorted(intent_ids))):'
+KILLED   intake_workflow.py 'if prior is None:'
+KILLED   intake_workflow.py 'expected_revision=prior.revision)'
+KILLED   intake_workflow.py 'if req is None:'
+KILLED   intake_workflow.py 'if to not in DECISIONS:'
+KILLED   intake_workflow.py ', rq.R.SUPERSEDED, rq.R.CAPTURED)}'
+KILLED   intake_workflow.py 'conflict_id=conflict_id)'
+KILLED   intake_workflow.py 'if q.project_id != project_id:'
+KILLED   intake_workflow.py 'if any(x.id == q.id for x in tx.questions(project_id)):'
+KILLED   intake_workflow.py 'tx.put_question(q)'
+KILLED   intake_workflow.py 'if q is None:'
+KILLED   intake_workflow.py 'if any(a.question_id == question_id for a in tx.answers(project_id)):'
+KILLED   intake_workflow.py 'iv.Answer(project_id, q.id, q.topic, q.context_hash, value'
+KILLED   intake_workflow.py 'tx.put_answer(a)'
+KILLED   intake_workflow.py 'if prd is None:'
+KILLED   intake_workflow.py 'if brd is None:'
+KILLED   intake_workflow.py 'if model is None:'
+KILLED   intake_workflow.py 'found, _ = cfl.detect(model.project_id, cfl.assertions_from_intent(mod'
+KILLED   intake_workflow.py 'conflicts(model) if model is not None else ()'
+KILLED   intake_workflow.py "out.extend((i, reason) for i in ids.split(','))"
+KILLED   intake_workflow.py 'return tuple(sorted(out))'
+KILLED   intake_workflow.py 'if not report.ready:'
+KILLED   intake_workflow.py "raise DomainError('baseline_not_ready', found[0][1], findings=found)"
+KILLED   intake_workflow.py 'actor=actor, ref=ref)'
+KILLED   intake_workflow.py 'if tx.project_state(project_id) not in REOPEN_STATES:'
+KILLED   intake_workflow.py 'REOPEN_STATES = (ProjectState.DISCOVERY, ProjectState.DESIGN)'
+KILLED   intake_workflow.py 'change_ref=change_ref, reason=reason)'
+KILLED   facade.py "{'kind': kind, 'record_id': record_id, 'version': version, 'state': st"
+KILLED   facade.py "{'kind': kind, 'record_id': record_id, 'version': version, 'state': st"
+KILLED   facade.py 'return self._requirement_effect(req, from_state=frm.value)'
+KILLED   facade.py "'items': len(model.items),"
+KILLED   facade.py 'digest = canonical_hash(iv.question_canonical(q))'
+KILLED   facade.py 'digest = canonical_hash(iv.answer_canonical(a))'
+KILLED   facade.py "'content_hash': entry.content_hash,"
+KILLED   facade.py "'conflicts_checked': model is not None,"
+KILLED   facade.py "raise Rejected('intake.' + exc.reason, ErrorClass.FATAL,"
+KILLED   facade.py "'blocked_requirements': sorted(plan.blocked_requirements),"
+KILLED   facade.py "'baseline': None if current is None else {'seq'"
+KILLED   facade.py "'findings': [{'subject': s, 'reason': why} for s, why in iw.findings(r"
+KILLED   facade.py 'if model is None:'
+KILLED   facade.py 'text = iviews.render_intent(model, iw.conflicts(model))'
+KILLED   intake_views.py 'if conflicts:'
+KILLED   intake_views.py 'esc(s.title)'
+KILLED   intake_views.py "esc(by_q[q.id].value) if q.id in by_q else '-'"
+KILLED   intake_views.py 'if plan.research:'
+KILLED   intake_views.py "'seq %d' % current.seq if current else 'none'"
+KILLED   intake_views.py "'ends seq %d: %s' % (e.reopens, esc(e.reason))"
+KILLED   intake_views.py "'-' if r.approval is None else esc(r.approval.ref)"
+KILLED   intake_views.py "out += ['- %s' % esc(r) for r in report.reasons] if report.reasons els"
+KILLED   memory_store.py 'if (q.project_id, q.id) in self._s.questions:'
+KILLED   memory_store.py 'if q is None or (q.topic, q.context_hash) != (a.topic, a.context_hash)'
+KILLED   memory_store.py '(a.project_id, a.question_id) in self._s.answers:'
+KILLED   sqlite_store.py 'canonical_hash(question_canonical(q)) != digest'
+KILLED   sqlite_store.py 'canonical_hash(answer_canonical(a)) != digest'
+KILLED   sqlite_store.py 'PRIMARY KEY(project_id,question_id),'
+NOT FOUND or not unique sqlite_store.py '  PRIMARY KEY(project_id,question_id),\n'
+SURVIVED sqlite_store.py 'PRIMARY KEY(project_id,id),'
+KILLED   sqlite_store.py 'CREATE TRIGGER interview_answer_write_once_d BEFORE DELETE ON intervie'
+KILLED   sqlite_store.py 'CREATE TRIGGER interview_question_write_once_u BEFORE UPDATE ON interv'
+KILLED   cli.py 'conflict_id=args.conflict_id))'
+KILLED   cli.py "return query('intake.status', _opt({}, prd_id=args.prd_id))"
+KILLED   cli.py "_opt({'kind': args.kind}, intent_hash=args.intent_hash)"
+KILLED   cli.py "{'model' if a == 'intent' else 'question':"
+SURVIVED cli.py "{'change_ref': args.change_ref, 'reason': args.reason}"
+KILLED   interview.py "if not isinstance(data['requirement_ids'], list) or not isinstance(dat"
+KILLED   interview.py "if not isinstance(data['requirement_ids'], list) or not isinstance(dat"
+KILLED   interview.py "for o in data['options']:"
+KILLED   interview.py "check_id(data['question_id'], 'answer.question_id')"
+KILLED   interview.py "check_id(data['project_id'], 'answer.project_id')"
+KILLED   topics.py "_REQUIREMENT_STATE = {'enum': ['RESEARCH_REQUIRED',"
+75/79 killed
+
+=== Run 2
+BASELINE exit 0 (OK)
+KILLED   intake_workflow.py 'if len(set(intent_ids)) != len(intent_ids):'
+KILLED   sqlite_store.py 'PRIMARY KEY(project_id,question_id),'
+KILLED   sqlite_store.py 'PRIMARY KEY(project_id,id),'
+KILLED   cli.py "{'change_ref': args.change_ref, 'reason': args.reason}"
+4/4 killed

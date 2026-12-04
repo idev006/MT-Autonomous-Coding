@@ -154,6 +154,8 @@ MAX_DOCUMENT = 1000000                                   # characters of an impo
 
 
 _DESIGN_KIND = {'enum': ['brd', 'prd', 'adr', 'design', 'plan', 'acceptance']}
+_REQUIREMENT_STATE = {'enum': ['RESEARCH_REQUIRED', 'DECISION_REQUIRED', 'CONFIRMED', 'APPROVED', 'CONFLICTED',
+                               'DEFERRED', 'REJECTED', 'SUPERSEDED', 'CAPTURED']}
 _PROJECT_STATE = {'enum': ['DISCOVERY', 'DESIGN', 'APPROVED', 'DEVELOPMENT', 'RELEASED']}
 
 
@@ -416,6 +418,62 @@ CORE_TOPICS = (
         'type': 'object', 'additionalProperties': False, 'required': ['from_state', 'to_state', 'gate', 'approval_ref'],
         'properties': {'from_state': _PROJECT_STATE, 'to_state': _PROJECT_STATE,
                        'gate': {'enum': ['HG-02', 'HG-03', 'HG-08']}, 'approval_ref': _REF}}),
+    # intake (WP-P05-07b): the owner records the intent model, requirements and the interview, freezes the HG-02
+    # baseline and reopens it under HG-08; scoped readers query the readiness status and Markdown views. Intent model
+    # and question bodies are canonical records that the core rebuilds and checks.
+    Topic('intake.intent', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False, 'required': ['model', 'expected_revision', 'idempotency_key'],
+        'properties': {'model': {'type': 'object'}, 'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('intake.requirement', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['requirement_id', 'statement', 'intent_hash', 'intent_ids', 'expected_revision',
+                     'idempotency_key'],
+        'properties': {'requirement_id': _ID, 'statement': _text(8000), 'intent_hash': _HEX64,
+                       'intent_ids': {'type': 'array', 'items': _ID, 'maxItems': 50},
+                       'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('intake.decide', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['requirement_id', 'to', 'requirement_revision', 'decision_ref', 'expected_revision',
+                     'idempotency_key'],
+        'properties': {'requirement_id': _ID, 'to': _REQUIREMENT_STATE, 'requirement_revision': _REV,
+                       'decision_ref': _REF, 'conflict_id': _ID, 'expected_revision': _REV,
+                       'idempotency_key': _IDEM}}),
+    Topic('intake.question', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['question', 'expected_revision', 'idempotency_key'],
+        'properties': {'question': {'type': 'object'}, 'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('intake.answer', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['question_id', 'value', 'answer_ref', 'expected_revision', 'idempotency_key'],
+        'properties': {'question_id': _ID, 'value': _text(8000), 'answer_ref': _REF, 'expected_revision': _REV,
+                       'idempotency_key': _IDEM}}),
+    Topic('baseline.freeze', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['prd_id', 'approval_ref', 'expected_revision', 'idempotency_key'],
+        'properties': {'prd_id': _ID, 'approval_ref': _REF, 'expected_revision': _REV, 'idempotency_key': _IDEM}}),
+    Topic('baseline.reopen', MessageType.COMMAND, 1, Role.APPROVER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['change_ref', 'reason', 'expected_revision', 'idempotency_key'],
+        'properties': {'change_ref': _REF, 'reason': _text(2000), 'expected_revision': _REV,
+                       'idempotency_key': _IDEM}}),
+    Topic('intake.status', MessageType.QUERY, 1, Role.SCOPED_READER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False, 'properties': {'prd_id': _ID}}),
+    Topic('intake.view', MessageType.QUERY, 1, Role.SCOPED_READER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False, 'required': ['kind'],
+        'properties': {'kind': {'enum': ['intent', 'requirements', 'interview', 'baseline']},
+                       'intent_hash': _HEX64}}),
+    Topic('intake.changed', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id',), True, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['kind', 'record_id', 'version', 'state', 'content_hash'],
+        'properties': {'kind': {'enum': ['intent', 'requirement', 'question', 'answer']},
+                       'record_id': {'type': ['string', 'null'], 'pattern': _ID['pattern']},
+                       'version': {'type': ['integer', 'null'], 'minimum': 1},
+                       'state': {'type': ['string', 'null'], 'pattern': '^[A-Z_]{1,20}$'},
+                       'content_hash': _HEX64}}),
+    Topic('baseline.changed', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id',), True, {
+        'type': 'object', 'additionalProperties': False, 'required': ['kind', 'seq', 'content_hash', 'ref'],
+        'properties': {'kind': {'enum': ['FREEZE', 'REOPEN']}, 'seq': {'type': 'integer', 'minimum': 1},
+                       'content_hash': _HEX64, 'ref': _REF}}),
 )
 
 

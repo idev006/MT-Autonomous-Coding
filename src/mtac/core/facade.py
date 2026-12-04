@@ -17,11 +17,14 @@ from datetime import datetime
 from mtac.communication.topics import validate
 from mtac.core import design_views as dv
 from mtac.core import design_workflow as dw
+from mtac.core import intake_views as iviews
+from mtac.core import intake_workflow as iw
 from mtac.core import trace as ct
 from mtac.core.errors import Rejected, deny
 from mtac.core.governor import grant_approval
 from mtac.domain.common import Actor, ActorKind, DataClass, DomainError, canonical_hash
 from mtac.domain.contract import check_baseline
+from mtac.domain import interview as iv
 from mtac.domain.baseline import contract_findings
 from mtac.domain.lessons import Evidence, EvidenceKind
 from mtac.domain.manifest import ManifestKind
@@ -82,9 +85,14 @@ class CoreFacade:
         self._state_identity = state_identity
         self._commands = {'run.start': self._run_start, 'approval.submit': self._approval_submit,
                           'design.record': self._design_record, 'design.approve': self._design_approve,
-                          'project.transition': self._project_transition}
+                          'project.transition': self._project_transition,
+                          'intake.intent': self._intake_intent, 'intake.requirement': self._intake_requirement,
+                          'intake.decide': self._intake_decide, 'intake.question': self._intake_question,
+                          'intake.answer': self._intake_answer, 'baseline.freeze': self._baseline_freeze,
+                          'baseline.reopen': self._baseline_reopen}
         self._queries = {'run.get_status': self._run_status, 'command.get_receipt': self._get_receipt,
-                         'design.trace': self._design_trace, 'design.view': self._design_view}
+                         'design.trace': self._design_trace, 'design.view': self._design_view,
+                         'intake.status': self._intake_status, 'intake.view': self._intake_view}
         self._memory = memory
         if memory is not None:
             self._commands.update({'memory.put': self._memory_put, 'memory.delete': self._memory_delete,
@@ -478,6 +486,71 @@ class CoreFacade:
                                                         'approval_ref': p['approval_ref']}),),
                       ResultStatus.SUCCEEDED)
 
+    # intake (WP-P05-07b): the owner records the intent model, requirements and interview, and freezes or reopens the
+    # baseline; each change is one durable event. The intake workflow holds every rule.
+    @staticmethod
+    def _intake_event(kind, record_id, content_hash, version=None, state=None):
+        return ('intake.changed', None, {'kind': kind, 'record_id': record_id, 'version': version, 'state': state,
+                                         'content_hash': content_hash})
+
+    def _requirement_effect(self, req, **extra):
+        return Effect(dict({'requirement_id': req.id, 'version': req.version, 'revision': req.revision,
+                            'state': req.state.value, 'content_hash': req.content_hash}, **extra),
+                      (self._intake_event('requirement', req.id, req.content_hash, req.version, req.state.value),),
+                      ResultStatus.SUCCEEDED)
+
+    def _intake_intent(self, tx, command):
+        model = iw.record_intent(self._owner(command), command.project_id, thaw_json(command.payload['model']), tx=tx)
+        return Effect({'content_hash': model.content_hash, 'items': len(model.items),
+                       'sources': len(model.brief.sources)},
+                      (self._intake_event('intent', None, model.content_hash),), ResultStatus.SUCCEEDED)
+
+    def _intake_requirement(self, tx, command):
+        p = command.payload
+        req = iw.record_requirement(self._owner(command), command.project_id, p['requirement_id'], p['statement'],
+                                    p['intent_hash'], tuple(p['intent_ids']), tx=tx)
+        return self._requirement_effect(req)
+
+    def _intake_decide(self, tx, command):
+        p = command.payload
+        req, frm = iw.decide_requirement(self._owner(command), command.project_id, p['requirement_id'], p['to'],
+                                         expected_revision=p['requirement_revision'], ref=p['decision_ref'],
+                                         conflict_id=p.get('conflict_id'), tx=tx)
+        return self._requirement_effect(req, from_state=frm.value)
+
+    def _intake_question(self, tx, command):
+        q = iw.record_question(self._owner(command), command.project_id, thaw_json(command.payload['question']),
+                               tx=tx)
+        digest = canonical_hash(iv.question_canonical(q))
+        return Effect({'question_id': q.id, 'tier': q.tier.name, 'content_hash': digest},
+                      (self._intake_event('question', q.id, digest),), ResultStatus.SUCCEEDED)
+
+    def _intake_answer(self, tx, command):
+        p = command.payload
+        a = iw.record_answer(self._owner(command), command.project_id, p['question_id'], p['value'],
+                             ref=p['answer_ref'], tx=tx)
+        digest = canonical_hash(iv.answer_canonical(a))
+        return Effect({'question_id': a.question_id, 'content_hash': digest},
+                      (self._intake_event('answer', a.question_id, digest),), ResultStatus.SUCCEEDED)
+
+    @staticmethod
+    def _baseline_effect(entry, kind, ref):
+        return Effect({'kind': kind, 'seq': entry.seq, 'content_hash': entry.content_hash},
+                      (('baseline.changed', None, {'kind': kind, 'seq': entry.seq, 'content_hash': entry.content_hash,
+                                                   'ref': ref}),), ResultStatus.SUCCEEDED)
+
+    def _baseline_freeze(self, tx, command):
+        p = command.payload
+        entry = iw.freeze(self._owner(command), command.project_id, p['prd_id'], ref=p['approval_ref'],
+                          now=self._clock(), tx=tx)
+        return self._baseline_effect(entry, 'FREEZE', p['approval_ref'])
+
+    def _baseline_reopen(self, tx, command):
+        p = command.payload
+        entry = iw.reopen(self._owner(command), command.project_id, change_ref=p['change_ref'], reason=p['reason'],
+                          now=self._clock(), tx=tx)
+        return self._baseline_effect(entry, 'REOPEN', p['change_ref'])
+
     # ---------------------------------------------------------------- queries
     def query(self, query):
         if not isinstance(query, Query):
@@ -510,6 +583,44 @@ class CoreFacade:
         else:
             text = dv.render(rec)
         return {'kind': p['kind'], 'record_id': rec.id, 'version': rec.version, 'markdown': text}, r.last_sequence(stream_of(query.project_id))
+
+    def _intake_status(self, r, query):
+        """Readiness from the stored records; with `prd_id`, conflicts in the intent model behind that PRD count too."""
+        pid, prd_id = query.project_id, query.payload.get('prd_id')
+        model = None
+        if prd_id is not None:
+            try:
+                _, _, model = iw.chain(r, pid, prd_id)
+            except DomainError as exc:
+                raise Rejected('intake.' + exc.reason, ErrorClass.FATAL, 'The PRD chain is incomplete.') from None
+        report = iw.readiness(r, pid, model)
+        plan = iv.plan(pid, r.questions(pid), r.answers(pid))
+        current = r.active_baseline(pid)
+        return ({'project_state': r.project_state(pid).value, 'conflicts_checked': model is not None,
+                 'ready': report.ready,
+                 'findings': [{'subject': s, 'reason': why} for s, why in iw.findings(report)],
+                 'requirements': [{'requirement_id': q.id, 'version': q.version, 'revision': q.revision,
+                                   'state': q.state.value} for q in r.requirements(pid)],
+                 'ask': [q.id for q in plan.ask], 'research': [q.id for q in plan.research],
+                 'blocked_requirements': sorted(plan.blocked_requirements),
+                 'baseline': None if current is None else {'seq': current.seq, 'content_hash': current.content_hash},
+                 'baseline_entries': len(r.baselines(pid))}, r.last_sequence(stream_of(pid)))
+
+    def _intake_view(self, r, query):
+        pid, kind = query.project_id, query.payload['kind']
+        if kind == 'intent':
+            model = r.intent_model(pid, query.payload.get('intent_hash', ''))
+            if model is None:
+                raise Rejected('intake.not_found', ErrorClass.FATAL, 'No such intent model in this project.')
+            text = iviews.render_intent(model, iw.conflicts(model))
+        elif kind == 'requirements':
+            text = iviews.render_requirements(pid, r.requirements(pid))
+        elif kind == 'interview':
+            qs, ans = r.questions(pid), r.answers(pid)
+            text = iviews.render_interview(pid, qs, ans, iv.plan(pid, qs, ans), iw.readiness(r, pid))
+        else:
+            text = iviews.render_baseline(pid, r.baselines(pid))
+        return {'kind': kind, 'markdown': text}, r.last_sequence(stream_of(pid))
 
     def _memory_query(self, r, query):
         p = query.payload

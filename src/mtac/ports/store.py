@@ -116,6 +116,10 @@ class UnitOfWork(Protocol):
     def put_plan(self, plan) -> None: ...                  # append a version; revision must follow the last one
     def acceptance_designs(self, project_id) -> tuple: ... # the current version of each acceptance design (WP-P05-05)
     def put_acceptance(self, acceptance) -> None: ...      # append a version; revision must follow the last one
+    def questions(self, project_id) -> tuple: ...          # interview questions, by id (INT-03, WP-P05-07b)
+    def put_question(self, question) -> None: ...          # write-once
+    def answers(self, project_id) -> tuple: ...            # owner answers, by question id
+    def put_answer(self, answer) -> None: ...              # write-once; names a stored question and its topic/context
     def baselines(self, project_id) -> tuple: ...          # ordered HG-02 freezes and HG-08 reopens
     def active_baseline(self, project_id): ...             # the last entry if it is a freeze, else None
     def append_baseline(self, entry) -> None: ...          # seq must be the next one; a freeze names stored records

@@ -159,3 +159,37 @@ def baseline_readiness(project_id, requirements, questions, answers, conflicts=(
     if not_approved:
         reasons.append('not_approved:' + ','.join(not_approved))
     return BaselineReport(not reasons, tuple(reasons))
+
+
+def question_canonical(q):
+    """A question as plain data (WP-P05-07b): stored write-once and rebuilt by `question_from_canonical`."""
+    return {'project_id': q.project_id, 'id': q.id, 'tier': q.tier.name, 'topic': q.topic, 'text': q.text,
+            'context_hash': q.context_hash, 'requirement_ids': list(q.requirement_ids), 'options': list(q.options)}
+
+
+def question_from_canonical(data):
+    try:
+        if not isinstance(data['requirement_ids'], list) or not isinstance(data['options'], list):
+            raise TypeError
+        for o in data['options']:
+            check_text(o, 'question.options', 2000)
+        return Question(data['project_id'], data['id'], Tier[data['tier']], data['topic'], data['text'],
+                        data['context_hash'], tuple(data['requirement_ids']), tuple(data['options']))
+    except (KeyError, TypeError):
+        raise DomainError('malformed_question', 'question') from None
+
+
+def answer_canonical(a):
+    """An answer as plain data. Only an owner answers, so the answerer is stored by id alone."""
+    return {'project_id': a.project_id, 'question_id': a.question_id, 'topic': a.topic,
+            'context_hash': a.context_hash, 'value': a.value, 'answered_by': a.answered_by.id, 'ref': a.ref}
+
+
+def answer_from_canonical(data):
+    try:
+        check_id(data['project_id'], 'answer.project_id')
+        check_id(data['question_id'], 'answer.question_id')
+        return Answer(data['project_id'], data['question_id'], data['topic'], data['context_hash'], data['value'],
+                      Actor(ActorKind.OWNER, data['answered_by']), data['ref'])
+    except (KeyError, TypeError):
+        raise DomainError('malformed_answer', 'answer') from None
