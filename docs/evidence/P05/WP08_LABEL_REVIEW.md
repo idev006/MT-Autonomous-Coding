@@ -64,6 +64,31 @@ Behaviour was not changed to fit a label. Where a finding looked surprising, the
 
 - **After the rework:** 61 cases, all matching; the review sheet was regenerated. The rework has **not** been reviewed again.
 
+## Review 3: blind reviewer agent on Fable 5.2 (2026-12-07)
+- **Asked by:** the owner: "Use Fable 5.2". The reviewer agent was started with the model set explicitly. It reported `claude-fable-5-2` (Fable 5.2), a different model from the author (Opus 5.5). It was told not to read reviews 1 and 2, the evidence, the handover or the commit messages about them.
+- **Corpus reviewed:** the 61-case corpus of commit `55ce83e`.
+- **Result as reported:** the harness gave 61/61. **No label was WRONG.** 49 of 61 cases were correct as written; 12 had concerns:
+  - **Labels that do not explain every expected finding:**
+    - `plan-design-invented-feature`: an `element_without_task` trace finding that only appears because no plan exists yet;
+    - `trace-unknown-test-file` and `trace-cross-project-test`: `criterion_without_test`;
+    - `trace-plan-revised-after-acceptance`: `acceptance not_approved`;
+    - `trace-reopen-after-approval`: `missing_record` and `not_approved`.
+  - **Seeding:**
+    - `plan-orphan-requirement` has two acceptance edits that never run (one is a no-op);
+    - `trace-criterion-on-excluded-requirement` seeds two defects;
+    - `pass-booking` has placeholder task titles and identical ready criteria;
+    - `pass-library-change` supersedes the ADR with the same decision.
+  - **Filing:** `trace-criterion-without-oracle` (PLAN-01?); `trace-freeze-not-ready` and `trace-intent-conflict` (interview readiness, a thin link to MAC-002).
+- **Gaps, as ranked by the reviewer:**
+  1. the stale-baseline change loop (reopen, revise a requirement, re-freeze, then HG-03 with the old design), which the harness cannot express yet (no freeze step among the extras);
+  2. before the freeze, the trace has no baseline, so "trace adds: none" on the BA, PRD and freeze cases carries no information;
+  3. orphan task is covered only by a construction refusal;
+  4. the cross-project cases mostly reuse ids, rather than citing the other project's real versions and hashes;
+  5. smaller BA-01 and PLAN-01 defects, and agent approval tested for only one record kind;
+  6. the suite-filing rule is not stated.
+- **On the harness method:** it judged the clean-reference comparison sound in principle, with these limits: it is blind before the freeze, it shows "not yet recorded" artefacts, and a skipped step is not skipped in the reference.
+- **Status:** these findings are recorded as received. They have **not yet been verified in the code or acted on**.
+
 ## For the owner
 - The 61-case corpus has not been reviewed since the rework. A further review should use a model other than the author's (the reviewer agent can be run on another model by name) or a person.
 - Then: accept the AI reviews in place of a human review (an exception to MAC-APP-006 D, as in MAC-APP-019, recorded, with the corpus reading `OWNER_EXCEPTION`); or review the sheet yourself, or name a reviewer. The corpus stays `PENDING` until then.
