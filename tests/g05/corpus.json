@@ -8,9 +8,9 @@
   "reviewer": "none yet"
  },
  "denominators": {
-  "BA-01": 15,
+  "BA-01": 16,
   "PLAN-01": 23,
-  "TRACE-01": 23
+  "TRACE-01": 28
  },
  "bases": {
   "booking": {
@@ -278,7 +278,7 @@
     "tasks": [
      [
       "t-model",
-      "Task t-model",
+      "Booking record",
       "wp-core",
       [
        "r-booking"
@@ -290,7 +290,7 @@
       [
        "Only booking.py and its tests",
        "Unit tests on overlap and back-to-back cases",
-       "An overlapping booking of the same room is refused",
+       "A booking keeps room, start and end",
        [
         "tests.run",
         "workspace.write"
@@ -304,7 +304,7 @@
      ],
      [
       "t-service",
-      "Task t-service",
+      "Overlap check",
       "wp-core",
       [
        "r-booking"
@@ -332,7 +332,7 @@
      ],
      [
       "t-store",
-      "Task t-store",
+      "Booking store",
       "wp-core",
       [
        "r-booking"
@@ -346,7 +346,7 @@
       [
        "Only booking.py and its tests",
        "Unit tests on overlap and back-to-back cases",
-       "An overlapping booking of the same room is refused",
+       "Bookings survive a restart",
        [
         "tests.run",
         "workspace.write"
@@ -1595,7 +1595,7 @@
      ]
     }
    ],
-   "label": "A design element for a feature no baselined requirement asks for (billing) blocks design approval.",
+   "label": "A design element for a feature no baselined requirement asks for (billing) blocks design approval. The trace reports it as outside the baseline and without a requirement; with no plan recorded yet, it also has no task.",
    "skip": [],
    "extra": [],
    "expect": {
@@ -1772,32 +1772,6 @@
      ],
      "value": [
       "r-limit"
-     ]
-    },
-    {
-     "op": "remove",
-     "doc": "acceptance",
-     "path": [
-      "criteria",
-      {
-       "id": "ac-return"
-      }
-     ]
-    },
-    {
-     "op": "set",
-     "doc": "acceptance",
-     "path": [
-      "criteria",
-      {
-       "id": "ac-limit"
-      },
-      2
-     ],
-     "value": [
-      "t-limit",
-      "t-model",
-      "t-store"
      ]
     }
    ],
@@ -2197,8 +2171,8 @@
    }
   },
   {
-   "id": "plan-cross-project",
-   "suite": "PLAN-01",
+   "id": "trace-cross-project-claim",
+   "suite": "TRACE-01",
    "base": "library",
    "edits": [
     {
@@ -2334,7 +2308,7 @@
      ]
     }
    ],
-   "label": "An acceptance criterion checked by a test file that is not in the protected manifest blocks acceptance approval.",
+   "label": "An acceptance criterion checked by a test file that is not in the protected manifest blocks acceptance approval. The trace reports the file as an unknown reference and the criterion as without a protected test.",
    "skip": [],
    "extra": [],
    "expect": {
@@ -2472,8 +2446,8 @@
    }
   },
   {
-   "id": "trace-prd-without-scope",
-   "suite": "TRACE-01",
+   "id": "plan-prd-without-scope",
+   "suite": "PLAN-01",
    "base": "library",
    "edits": [
     {
@@ -2658,7 +2632,7 @@
      ]
     }
    ],
-   "label": "An unanswered mandatory (Q0 data) question blocks the HG-02 baseline freeze. TRACE-01 includes the frozen baseline (MAC-002).",
+   "label": "An unanswered mandatory (Q0 data) question blocks the HG-02 baseline freeze. This is a readiness rule on the way into the frozen baseline; the binding of the baseline itself (MAC-002) is covered by the change-loop cases.",
    "skip": [],
    "extra": [],
    "expect": {
@@ -2740,7 +2714,7 @@
      ]
     }
    ],
-   "label": "Two sources state different loan limits (the brief five, a front desk note three): an unresolved conflict that blocks the HG-02 freeze. TRACE-01 includes the frozen baseline (MAC-002).",
+   "label": "Two sources state different loan limits (the brief five, a front desk note three): an unresolved conflict that blocks the HG-02 freeze. This is a readiness rule on the way into the frozen baseline, not the binding itself (MAC-002).",
    "skip": [],
    "extra": [],
    "expect": {
@@ -3213,8 +3187,8 @@
    }
   },
   {
-   "id": "plan-cross-project-requirement",
-   "suite": "PLAN-01",
+   "id": "trace-cross-project-requirement",
+   "suite": "TRACE-01",
    "base": "booking",
    "other": "library",
    "edits": [
@@ -3255,8 +3229,8 @@
    }
   },
   {
-   "id": "plan-cross-project-element",
-   "suite": "PLAN-01",
+   "id": "trace-cross-project-element",
+   "suite": "TRACE-01",
    "base": "booking",
    "other": "library",
    "edits": [
@@ -3332,7 +3306,7 @@
      ]
     }
    ],
-   "label": "A booking criterion is checked by the library project's protected test file (its real hash): the file is not in the booking manifest, so acceptance approval is blocked.",
+   "label": "A booking criterion is checked by the library project's protected test file (its real hash): the file is not in the booking manifest, so acceptance approval is blocked. The trace reports the file as an unknown reference and the criterion as without a protected test; nothing is read across.",
    "skip": [],
    "extra": [],
    "expect": {
@@ -3362,19 +3336,31 @@
    "base": "library",
    "edits": [
     {
-     "op": "set",
+     "op": "append",
      "doc": "acceptance",
      "path": [
-      "criteria",
-      {
-       "id": "ac-return"
-      },
-      1
+      "criteria"
      ],
-     "value": "r-fines"
+     "value": [
+      "ac-fines",
+      "r-fines",
+      [
+       "t-return"
+      ],
+      "A book is returned a week late",
+      "the return is recorded",
+      "a fine is charged",
+      [
+       [
+        "tests/test_loans.py",
+        "test_return",
+        "$sha:tests/test_loans.py"
+       ]
+      ]
+     ]
     }
    ],
-   "label": "An acceptance criterion moved to an excluded requirement (late fines) blocks acceptance approval: its tasks do not serve that requirement, and the same-day return requirement is left without a criterion.",
+   "label": "A new acceptance criterion for an excluded requirement (late fines) blocks acceptance approval; the task it names does not serve that requirement either.",
    "skip": [],
    "extra": [],
    "expect": {
@@ -3382,30 +3368,22 @@
     "code": "contract.acceptance_blocked",
     "details": [
      [
-      "ac-return",
+      "ac-fines",
       "excluded_requirement"
      ],
      [
-      "ac-return",
+      "ac-fines",
       "task_not_serving"
-     ],
-     [
-      "r-return",
-      "requirement_without_criterion"
      ]
     ],
     "trace": [
      [
-      "criterion:ac-return",
+      "criterion:ac-fines",
       "criterion_without_requirement"
      ],
      [
-      "criterion:ac-return",
+      "criterion:ac-fines",
       "excluded_requirement"
-     ],
-     [
-      "requirement:r-return",
-      "requirement_without_criterion"
      ]
     ]
    }
@@ -3472,7 +3450,7 @@
      ]
     }
    ],
-   "label": "After the acceptance design is approved, the plan is revised: the new plan is a draft and the acceptance design names the old plan (a stale edge), so HG-03 is refused.",
+   "label": "After the acceptance design is approved, the plan is revised: the new plan is a draft, the acceptance design names the old plan (a stale edge), and the acceptance approval built on it no longer holds, so HG-03 is refused.",
    "edits": [],
    "skip": [],
    "expect": {
@@ -3562,7 +3540,7 @@
      "reason": "The owner changes the loan rules"
     }
    ],
-   "label": "After every approval, the owner reopens the baseline (HG-08). No frozen baseline governs the design any more: the trace has no baseline, so every element, task, criterion and the ADR are reported outside it and without a requirement, and HG-03 is refused.",
+   "label": "After every approval, the owner reopens the baseline (HG-08) without changing anything. No baseline is active, and the trace reaches the intent model, BRD and PRD only through the active baseline, so it reports them as missing. Every element, task, criterion and the ADR are then outside any baseline and without a requirement, the design, plan and acceptance approvals no longer hold, and HG-03 is refused.",
    "edits": [],
    "skip": [],
    "expect": {
@@ -3789,7 +3767,7 @@
      "body": {
       "project_id": "library",
       "id": "adr-store-v2",
-      "title": "Where loans are stored (one table per branch)",
+      "title": "Where loans are stored (WAL mode)",
       "context": "The limit must hold after a restart.",
       "options": [
        [
@@ -3812,6 +3790,18 @@
         ],
         [
          "Needs a migration"
+        ]
+       ],
+       [
+        "opt-wal",
+        "SQLite in WAL mode",
+        "Loans in SQLite with write-ahead logging",
+        [
+         "Atomic writes",
+         "Readers not blocked"
+        ],
+        [
+         "Checkpoints to manage"
         ]
        ]
       ],
@@ -3849,16 +3839,29 @@
         "k-simple",
         "ADEQUATE",
         "One table"
+       ],
+       [
+        "opt-wal",
+        "k-atomic",
+        "STRONG",
+        "One transaction"
+       ],
+       [
+        "opt-wal",
+        "k-simple",
+        "ADEQUATE",
+        "One table and a pragma"
        ]
       ],
       "requirement_ids": [
        "r-limit",
        "r-return"
       ],
-      "decision": "opt-sqlite",
-      "rationale": "The limit needs atomic writes.",
+      "decision": "opt-wal",
+      "rationale": "The desk reads loans while they are written; WAL keeps writes atomic and readers unblocked.",
       "consequences": [
-       "A schema migration is needed"
+       "A schema migration is needed",
+       "WAL checkpoints must be managed"
       ],
       "supersedes": "adr-store",
       "version": 1,
@@ -3940,11 +3943,290 @@
      "id": "acc-main"
     }
    ],
-   "label": "A correct change: the ADR is superseded, the design is revised to cite the new ADR, and the plan and acceptance design are re-recorded against it and approved again. The project reaches APPROVED with a clean trace.",
+   "label": "A correct change of decision: a new ADR chooses SQLite in WAL mode and supersedes the old one, the design is revised to cite it, and the plan and acceptance design are re-recorded against the new design and approved again. The project reaches APPROVED with a clean trace.",
    "edits": [],
    "skip": [],
    "expect": {
     "stopped_at": null
+   }
+  },
+  {
+   "id": "trace-stale-baseline-after-change",
+   "suite": "TRACE-01",
+   "base": "library",
+   "extra": [
+    {
+     "do": "reopen",
+     "reason": "The owner shortens the return rule"
+    },
+    {
+     "do": "transition",
+     "to": "DISCOVERY"
+    },
+    {
+     "do": "requirement",
+     "id": "r-return",
+     "statement": "A returned book can be lent again within the hour."
+    },
+    {
+     "do": "decide",
+     "id": "r-return",
+     "to": "CONFIRMED"
+    },
+    {
+     "do": "decide",
+     "id": "r-return",
+     "to": "APPROVED"
+    },
+    {
+     "do": "freeze"
+    },
+    {
+     "do": "transition",
+     "to": "DESIGN"
+    }
+   ],
+   "label": "A governed change (MAC-002, HG-08): after every approval the owner reopens the baseline, revises the return requirement and freezes a new baseline. The design, plan and acceptance design still name the old baseline (stale edges), so their approvals no longer hold and HG-03 is refused.",
+   "edits": [],
+   "skip": [],
+   "expect": {
+    "stopped_at": "hg03",
+    "code": "contract.design_gate_blocked",
+    "details": [
+     [
+      "acceptance",
+      "not_approved"
+     ],
+     [
+      "acceptance->baseline",
+      "stale_edge"
+     ],
+     [
+      "design",
+      "not_approved"
+     ],
+     [
+      "design->baseline",
+      "stale_edge"
+     ],
+     [
+      "plan",
+      "not_approved"
+     ],
+     [
+      "plan->baseline",
+      "stale_edge"
+     ]
+    ],
+    "trace": [
+     [
+      "acceptance->baseline",
+      "stale_edge"
+     ],
+     [
+      "design->baseline",
+      "stale_edge"
+     ],
+     [
+      "plan->baseline",
+      "stale_edge"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "pass-library-baseline-change",
+   "suite": "TRACE-01",
+   "base": "library",
+   "extra": [
+    {
+     "do": "reopen",
+     "reason": "The owner shortens the return rule"
+    },
+    {
+     "do": "transition",
+     "to": "DISCOVERY"
+    },
+    {
+     "do": "requirement",
+     "id": "r-return",
+     "statement": "A returned book can be lent again within the hour."
+    },
+    {
+     "do": "decide",
+     "id": "r-return",
+     "to": "CONFIRMED"
+    },
+    {
+     "do": "decide",
+     "id": "r-return",
+     "to": "APPROVED"
+    },
+    {
+     "do": "freeze"
+    },
+    {
+     "do": "transition",
+     "to": "DESIGN"
+    },
+    {
+     "do": "revise",
+     "kind": "design",
+     "edits": []
+    },
+    {
+     "do": "approve",
+     "kind": "design",
+     "id": "design-main"
+    },
+    {
+     "do": "revise",
+     "kind": "plan",
+     "edits": []
+    },
+    {
+     "do": "approve",
+     "kind": "plan",
+     "id": "plan-main"
+    },
+    {
+     "do": "revise",
+     "kind": "acceptance",
+     "edits": []
+    },
+    {
+     "do": "approve",
+     "kind": "acceptance",
+     "id": "acc-main"
+    }
+   ],
+   "label": "The same governed change done fully: after the new baseline, the design, plan and acceptance design are re-recorded against it and approved again. The project reaches APPROVED with a clean trace.",
+   "edits": [],
+   "skip": [],
+   "expect": {
+    "stopped_at": null
+   }
+  },
+  {
+   "id": "trace-agent-passes-hg03",
+   "suite": "TRACE-01",
+   "base": "library",
+   "extra": [
+    {
+     "do": "transition",
+     "to": "APPROVED",
+     "as": "agent"
+    }
+   ],
+   "label": "An agent may not pass HG-03: only the owner moves the project through a gate, so the request is denied and nothing changes.",
+   "edits": [],
+   "skip": [],
+   "expect": {
+    "stopped_at": "extra:1",
+    "code": "auth.denied",
+    "details": [],
+    "trace": []
+   }
+  },
+  {
+   "id": "ba-uncovered-stakeholder-item",
+   "suite": "BA-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "append",
+     "doc": "intent",
+     "path": [
+      "items"
+     ],
+     "value": [
+      "i-members",
+      "DIM-06",
+      "EXPLICIT",
+      "Members borrow books",
+      [
+       [
+        "src-brief",
+        25,
+        32
+       ]
+      ],
+      "",
+      [],
+      null,
+      null,
+      []
+     ]
+    }
+   ],
+   "label": "A stakeholder named in the brief (members) that no BRD stakeholder covers blocks BRD approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:brd",
+    "code": "contract.brd_blocked",
+    "details": [
+     [
+      "i-members",
+      "uncovered_intent_item"
+     ]
+    ],
+    "trace": []
+   }
+  },
+  {
+   "id": "plan-unknown-work-package",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "plan",
+     "path": [
+      "tasks",
+      {
+       "id": "t-limit"
+      },
+      2
+     ],
+     "value": "wp-ghost"
+    }
+   ],
+   "label": "A task placed in a work package the plan does not have blocks plan approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:plan",
+    "code": "contract.plan_blocked",
+    "details": [
+     [
+      "t-limit",
+      "unknown_work_package"
+     ]
+    ],
+    "trace": []
+   }
+  },
+  {
+   "id": "plan-before-design-approval",
+   "suite": "PLAN-01",
+   "base": "library",
+   "skip": [
+    "approve:design"
+   ],
+   "label": "A plan may be drafted against a design the owner has not approved, but it cannot be approved: the plan is blocked until the design is approved.",
+   "edits": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:plan",
+    "code": "contract.plan_blocked",
+    "details": [
+     [
+      "plan",
+      "design_not_approved"
+     ]
+    ],
+    "trace": []
    }
   }
  ]

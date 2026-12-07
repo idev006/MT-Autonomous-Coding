@@ -14,11 +14,19 @@ WP-07b, on a fresh SQLite state per case. No network, no provider and no model c
   the case's extra steps (`extra:<n>`), `hg03`, and a `design.trace` query. The run stops at the first refused step.
 - **Cases.** A case names a base project and seeds one defect: `edits` to the base records (set, append, remove at
   a path; a path step `{"id": x}` selects the list element with that id), `skip` (steps left out) and `extra` (steps
-  added before HG-03: record, revise, approve (as the owner, or `"as": "agent"`), transition, reopen, and `manifest`,
-  which re-registers the trusted ACCEPTANCE manifest with changed files). A pass case seeds nothing.
+  added before HG-03: record, revise, approve (as the owner, or `"as": "agent"`), transition, reopen, `manifest`
+  (re-registers the trusted ACCEPTANCE manifest with changed files), and, for a change through HG-08, `requirement`
+  (a new statement for a requirement), `decide` (move it along its states) and `freeze` (HG-02 again). A pass case
+  seeds nothing.
 - **Another project.** A case may name a base to run first, complete through HG-03, as the project `other` in the
   same store (`"other": <base>`). Its records keep their ids, so a record of the case's project can cite an id that
   exists only in `other`. The other project must not change while the case runs.
+- **Filing rule (which suite a case belongs to).** BA-01: the BRD's own rules (objectives, measures, targets,
+  stakeholders, constraints, assumptions, their grounding in the intent model). PLAN-01: the approved scope in the PRD
+  and the records built inside it (ADRs, design, plan, acceptance design): their content, coverage of the scope, and
+  that only the owner approves them. TRACE-01: links between records (PRD to BRD and requirements, design to
+  requirements, plan to design, acceptance to plan, tasks and protected tests), the frozen baseline (readiness to
+  freeze, freeze, reopen, stale edges after a change, MAC-002), cross-project edges, and the gates.
 - **Fixed denominators (§9).** The corpus states how many cases each suite has. Loading refuses a corpus whose counts
   differ, a duplicate id, an unknown suite, base, operation or step, or a case without a label or expectation.
 - **Labels.** Each case carries a human-readable label (what must happen) and the exact expected observation: the
@@ -69,7 +77,7 @@ REVIEW_STATES = ('PENDING', 'REVIEWED', 'OWNER_EXCEPTION')
 OPS = ('set', 'append', 'remove')
 DOCS = ('intent', 'requirements', 'questions', 'answers', 'brd', 'prd', 'adrs', 'design', 'plan', 'acceptance',
         'manifest')
-EXTRA = ('record', 'revise', 'approve', 'transition', 'reopen', 'manifest')
+EXTRA = ('record', 'revise', 'approve', 'transition', 'reopen', 'manifest', 'requirement', 'decide', 'freeze')
 NOW = datetime(2026, 12, 3, 9, 0, tzinfo=timezone.utc)
 REF = 'TEST-G05'                         # synthetic approval ref: records no owner decision
 OTHER = 'other'
@@ -311,11 +319,21 @@ class Run:
         if x['do'] == 'approve':
             return self._approve(x['kind'], x['id'], x.get('decision'), x.get('by'),
                                  self.agent if x.get('as') == 'agent' else None)
+        if x['do'] == 'requirement':
+            q = next(q for q in self.docs['requirements'] if q['id'] == x['id'])
+            return self.cmd('intake.requirement', requirement_id=x['id'], statement=x['statement'],
+                            intent_hash=self.resolve('$hash:intent'), intent_ids=q['intent_ids'])
+        if x['do'] == 'decide':
+            return self.cmd('intake.decide', requirement_id=x['id'], to=x['to'],
+                            requirement_revision=self._requirement_revision(x['id']), decision_ref=REF)
+        if x['do'] == 'freeze':
+            return self.cmd('baseline.freeze', prd_id=self.docs['prd']['id'], approval_ref=REF)
         if x['do'] == 'manifest':
             self._manifest(dict(self.docs['manifest'], **x['files']))
             return None
         if x['do'] == 'transition':
-            return self.cmd('project.transition', to=x['to'], approval_ref=REF)
+            return self.cmd('project.transition', self.agent if x.get('as') == 'agent' else None, to=x['to'],
+                            approval_ref=REF)
         return self.cmd('baseline.reopen', change_ref=REF, reason=x.get('reason', 'seeded change'))
 
     def _setup_other(self):
@@ -469,7 +487,12 @@ def review_sheet(data):
            '**How to review / วิธีตรวจ.** For each case: is the seeded change a real defect of its suite (or, for a pass '
            'case, a complete design)? Is the expected refusal the right rule at a sensible step? Does the label explain '
            'every expected finding and claim nothing more? "Trace adds" lists the `design.trace` findings the defect '
-           'adds compared with the clean base stopped before the same step. แต่ละเคส: สิ่งที่ฝังเป็นข้อบกพร่องจริงหรือไม่ '
+           'adds compared with the clean base stopped before the same step. Before the HG-02 freeze there is no '
+           'active baseline and the trace starts from it, so "trace adds: none" there says nothing. '
+           '**Filing rule:** BA-01 = the BRD\'s own rules; PLAN-01 = the approved scope (PRD) and the ADRs, design, '
+           'plan and acceptance design built in it, their coverage, and owner-only approval; TRACE-01 = links '
+           'between records, the frozen baseline (freeze readiness, freeze, reopen, staleness after a change), '
+           'cross-project edges and the gates. แต่ละเคส: สิ่งที่ฝังเป็นข้อบกพร่องจริงหรือไม่ '
            'ผลที่คาดถูกกฎและถูกขั้นหรือไม่ label อธิบายครบและไม่อ้างเกินหรือไม่', '']
     for n, c in enumerate(data['cases'], 1):
         head = '## %d. `%s` (%s, base %s%s)' % (n, c['id'], c['suite'], c['base'],

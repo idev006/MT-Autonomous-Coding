@@ -48,12 +48,12 @@ class CorpusSuite(unittest.TestCase):
         self.assertTrue(self.result['ok'])
 
     def test_each_suite_matches_its_fixed_denominator(self):
-        self.assertEqual(self.data['denominators'], {'BA-01': 15, 'PLAN-01': 23, 'TRACE-01': 23})
-        self.assertEqual(self.result['per_suite'], {'BA-01': [15, 15], 'PLAN-01': [23, 23], 'TRACE-01': [23, 23]})
+        self.assertEqual(self.data['denominators'], {'BA-01': 16, 'PLAN-01': 23, 'TRACE-01': 28})
+        self.assertEqual(self.result['per_suite'], {'BA-01': [16, 16], 'PLAN-01': [23, 23], 'TRACE-01': [28, 28]})
 
     def test_detection_and_coverage(self):
-        self.assertEqual(self.result['detected'], [57, 57])
-        self.assertEqual(self.result['clean'], [4, 4])
+        self.assertEqual(self.result['detected'], [62, 62])
+        self.assertEqual(self.result['clean'], [5, 5])
         traced, total = self.result['coverage']
         self.assertEqual(traced, total)
         self.assertGreater(total, 0)
@@ -73,10 +73,11 @@ class CorpusSuite(unittest.TestCase):
         for cid in ('plan-orphan-requirement', 'plan-orphan-task', 'plan-invented-feature', 'plan-task-on-exclusion',
                     'plan-dependency-cycle', 'trace-stale-adr-superseded', 'trace-stale-design-revised',
                     'ba-unapproved-assumption', 'ba-objective-without-measure', 'ba-objective-without-stakeholder',
-                    'plan-adr-without-alternatives', 'plan-cross-project', 'trace-prd-without-scope',
-                    'trace-criterion-without-oracle', 'pass-booking', 'pass-library', 'plan-cross-project-requirement',
-                    'plan-cross-project-element', 'trace-cross-project-test', 'trace-reopen-after-approval',
-                    'trace-plan-revised-after-acceptance', 'pass-library-change'):
+                    'plan-adr-without-alternatives', 'trace-cross-project-claim', 'plan-prd-without-scope',
+                    'trace-criterion-without-oracle', 'pass-booking', 'pass-library', 'trace-cross-project-requirement',
+                    'trace-cross-project-element', 'trace-cross-project-test', 'trace-reopen-after-approval',
+                    'trace-plan-revised-after-acceptance', 'pass-library-change', 'trace-stale-baseline-after-change',
+                    'pass-library-baseline-change', 'trace-agent-passes-hg03'):
             self.assertIn(cid, ids)
 
     def test_the_label_review_state_is_recorded(self):
@@ -120,7 +121,7 @@ class Loader(unittest.TestCase):
         self.assertIn(what, str(cm.exception))
 
     def test_the_corpus_loads(self):
-        self.assertEqual(len(self.load(self.good)['cases']), 61)
+        self.assertEqual(len(self.load(self.good)['cases']), 67)
 
     def test_format_and_review(self):
         self.refuses(lambda d: d.update(format='mtac-g05-corpus-0'), 'format')
@@ -248,7 +249,7 @@ class NotVacuous(unittest.TestCase):
         self.assertEqual(bad, ['clean reference: clean reference refused at record:prd (contract.scope_required)'])
 
     def test_the_other_project_is_set_up_and_must_not_change(self):
-        c = case(self.data, 'plan-cross-project-element')
+        c = case(self.data, 'trace-cross-project-element')
         obs, bad = self.run_one(c)
         self.assertEqual(bad, [])
         tmp = tempfile.mkdtemp(prefix='mtac-g05-')
@@ -266,6 +267,37 @@ class NotVacuous(unittest.TestCase):
         bases['library']['brd']['objectives'] = []
         _, bad = self.run_one(c, bases)
         self.assertIn('other project: record:brd refused (contract.objectives_and_stakeholders_required)', bad)
+
+    def test_the_change_loop_freezes_a_new_baseline(self):     # MAC-002 through HG-08: requirement, decide, freeze
+        c = case(self.data, 'pass-library-baseline-change')
+        tmp = tempfile.mkdtemp(prefix='mtac-g05-')
+        self.addCleanup(shutil.rmtree, tmp, True)
+        r = h.Run(self.data['bases']['library'], c, tmp, self.data['bases'])
+        self.addCleanup(r.close)
+        obs = r.run()
+        self.assertEqual((obs['stopped_at'], obs['state']), (None, 'APPROVED'))
+        with r.store.read() as rd:
+            history = rd.baselines(r.p)
+            q = next(q for q in rd.requirements(r.p) if q.id == 'r-return')
+        self.assertEqual([type(e).__name__ for e in history],
+                         ['RequirementBaseline', 'BaselineReopen', 'RequirementBaseline'])
+        self.assertEqual((q.statement, q.state.value), ('A returned book can be lent again within the hour.',
+                                                        'APPROVED'))
+        self.assertNotEqual(history[0].content_hash, history[2].content_hash)
+        obs, bad = self.run_one(case(self.data, 'trace-stale-baseline-after-change'))
+        self.assertEqual((obs['stopped_at'], bad), ('hg03', []))
+        self.assertEqual(sorted(obs['trace_added']), [['acceptance->baseline', 'stale_edge'],
+                                                      ['design->baseline', 'stale_edge'],
+                                                      ['plan->baseline', 'stale_edge']])
+
+    def test_an_agent_cannot_transition(self):
+        obs, bad = self.run_one(case(self.data, 'trace-agent-passes-hg03'))
+        self.assertEqual((obs['stopped_at'], obs['code'], obs['state'], bad), ('extra:1', 'auth.denied', 'DESIGN', []))
+        c = copy.deepcopy(case(self.data, 'trace-agent-passes-hg03'))
+        del c['extra'][0]['as']                     # the owner may: the same step is HG-03 itself, so skip the other
+        c['skip'] = ['hg03']
+        obs, bad = self.run_one(c)
+        self.assertEqual((obs['stopped_at'], obs['state'], bad), (None, 'APPROVED', []))
 
     def test_retarget(self):
         got = h.retarget({'project_id': 'a', 'x': [{'project_id': 'a'}, {'project_id': 'b'}], 'y': 'a'}, 'a', 'c')

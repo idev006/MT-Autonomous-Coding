@@ -563,3 +563,17 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - **owner decision 1** (MAC-APP-006 D) is still to be taken;
   - not covered: a re-freeze after a requirement change, two intent snapshots, `ambiguous_record`.
 - **Next:** the owner's choice of reviewer, then decision 1, then WP-P05-09.
+
+## Update 2026-12-07 - WP-P05-08 review 3 (Fable 5.2) and rework 2
+- **Review 3, asked by the owner ("Use Fable 5.2"):** a blind reviewer agent started explicitly on Fable 5.2 (`claude-fable-5-2`), a different model from the author. On the 61-case corpus it found no wrong label, 12 concerns and 6 gaps (`docs/evidence/P05/WP08_LABEL_REVIEW.md`, commit `16009a7`).
+- **Rework 2, approved by the owner ("อนุมัติให้ดำเนินการ"):** each point was checked against the code before it was changed.
+  - labels now explain every expected finding; two seeds were cleaned to one defect each; the booking pass case has real task titles; the library change case decides for a new option;
+  - the filing rule is stated in the harness and the sheet; four cases moved under it;
+  - new harness extra steps `requirement`, `decide`, `freeze`, and transition as an agent;
+  - new cases: the MAC-002 change loop (`trace-stale-baseline-after-change`, and its pass `pass-library-baseline-change`), `trace-agent-passes-hg03`, `ba-uncovered-stakeholder-item`, `plan-unknown-work-package`, `plan-before-design-approval`: 67 cases (BA-01 16, PLAN-01 23, TRACE-01 28).
+- **Results:** suite exit 0, 67/67, 62/62 defects stopped, 5/5 passes with trace 8/8, 0 invariant violations; 33 G05 tests; FULL exit 0 (product 934/933/1, lab 102/84/18, specs 24/24; the known-gap check exits 1 as expected); mutation run 5 7/7.
+- **Open:**
+  - rework 2 has not been reviewed;
+  - **owner decision 1** (MAC-APP-006 D) is still to be taken: accept the AI reviews as an exception (as in MAC-APP-019), review personally, or name a reviewer. The corpus stays PENDING;
+  - not covered (listed in the evidence): two intent snapshots, `ambiguous_record`, the trace's orphan-task rule with an active baseline, trace information before the freeze, real cross-project versions.
+- **Next:** owner decision 1 (and any further review), then WP-P05-09, the G05 decision packet.

@@ -1,5 +1,4 @@
-$ .venv/Scripts/python.exe -m tests.g05.harness
-G05 corpus mtac-g05-corpus-1: 61 cases
+G05 corpus mtac-g05-corpus-1: 67 cases
 Label review: PENDING (P05 owner decision 1 (MAC-APP-006 D): not yet taken; none yet)
 MATCH    TRACE-01 pass-booking                             APPROVED, trace 1/1
 MATCH    TRACE-01 pass-library                             APPROVED, trace 2/2
@@ -30,14 +29,14 @@ MATCH    PLAN-01  plan-unknown-element                     approve:plan contract
 MATCH    PLAN-01  plan-element-not-planned                 approve:plan contract.plan_blocked p-store:element_not_planned | trace+ element:p-store:element_without_task
 MATCH    PLAN-01  plan-wbs-cycle                           approve:plan contract.plan_blocked wp-loans:wbs_cycle wp-root:wbs_cycle | trace+ -
 MATCH    PLAN-01  plan-empty-work-package                  approve:plan contract.plan_blocked wp-later:empty_work_package | trace+ -
-MATCH    PLAN-01  plan-cross-project                       record:plan contract.cross_project plan:cross_project | trace+ -
+MATCH    TRACE-01 trace-cross-project-claim                record:plan contract.cross_project plan:cross_project | trace+ -
 MATCH    TRACE-01 trace-requirement-without-criterion      approve:acceptance contract.acceptance_blocked r-return:requirement_without_criterion t-return:task_without_criterion | trace+ requirement:r-return:requirement_without_criterion task:t-return:task_without_criterion
 MATCH    TRACE-01 trace-task-without-criterion             approve:acceptance contract.acceptance_blocked t-return:task_without_criterion | trace+ task:t-return:task_without_criterion
 MATCH    TRACE-01 trace-unknown-test-file                  approve:acceptance contract.acceptance_blocked ac-limit:unknown_test_file | trace+ criterion:ac-limit:criterion_without_test criterion:ac-limit:unknown_reference
 MATCH    TRACE-01 trace-criterion-without-oracle           record:acceptance contract.oracle_required criterion.oracles:oracle_required | trace+ -
 MATCH    TRACE-01 trace-test-file-changed                  approve:acceptance contract.acceptance_blocked ac-limit:test_file_changed | trace+ criterion:ac-limit->test:tests/test_loans.py:stale_edge
 MATCH    TRACE-01 trace-prd-unknown-requirement            approve:prd contract.prd_blocked sc-limit:unknown_requirement | trace+ -
-MATCH    TRACE-01 trace-prd-without-scope                  record:prd contract.scope_required prd.scope:scope_required | trace+ -
+MATCH    PLAN-01  plan-prd-without-scope                   record:prd contract.scope_required prd.scope:scope_required | trace+ -
 MATCH    TRACE-01 trace-prd-objective-not-served           approve:prd contract.prd_blocked o-return:objective_not_served | trace+ -
 MATCH    TRACE-01 trace-prd-requirement-not-placed         approve:prd contract.prd_blocked r-fines:requirement_not_placed | trace+ -
 MATCH    PLAN-01  plan-prd-excluded-in-scope               approve:prd contract.prd_blocked sc-return:excluded_in_scope | trace+ -
@@ -53,22 +52,27 @@ MATCH    BA-01    ba-constraint-wrong-dimension            approve:brd contract.
 MATCH    PLAN-01  plan-adr-on-excluded-requirement         accept:adr:adr-store contract.adr_blocked r-fines:outside_baseline | trace+ -
 MATCH    PLAN-01  plan-element-adr-not-accepted            approve:design contract.design_blocked c-loans:adr_not_accepted p-store:adr_not_accepted | trace+ element:c-loans->adr:adr-store:stale_edge element:p-store->adr:adr-store:stale_edge
 MATCH    PLAN-01  plan-agent-approves                      extra:1 auth.denied  | trace+ -
-MATCH    PLAN-01  plan-cross-project-requirement           approve:design contract.design_blocked c-booking:outside_baseline | trace+ element:c-booking:outside_baseline
-MATCH    PLAN-01  plan-cross-project-element               approve:plan contract.plan_blocked c-booking:element_not_planned t-service:element_not_serving t-service:unknown_element | trace+ element:c-booking:element_without_task task:t-service:unknown_reference
+MATCH    TRACE-01 trace-cross-project-requirement          approve:design contract.design_blocked c-booking:outside_baseline | trace+ element:c-booking:outside_baseline
+MATCH    TRACE-01 trace-cross-project-element              approve:plan contract.plan_blocked c-booking:element_not_planned t-service:element_not_serving t-service:unknown_element | trace+ element:c-booking:element_without_task task:t-service:unknown_reference
 MATCH    TRACE-01 trace-cross-project-test                 approve:acceptance contract.acceptance_blocked ac-overlap:unknown_test_file | trace+ criterion:ac-overlap:criterion_without_test criterion:ac-overlap:unknown_reference
-MATCH    TRACE-01 trace-criterion-on-excluded-requirement  approve:acceptance contract.acceptance_blocked ac-return:excluded_requirement ac-return:task_not_serving r-return:requirement_without_criterion | trace+ criterion:ac-return:criterion_without_requirement criterion:ac-return:excluded_requirement requirement:r-return:requirement_without_criterion
+MATCH    TRACE-01 trace-criterion-on-excluded-requirement  approve:acceptance contract.acceptance_blocked ac-fines:excluded_requirement ac-fines:task_not_serving | trace+ criterion:ac-fines:criterion_without_requirement criterion:ac-fines:excluded_requirement
 MATCH    TRACE-01 trace-criterion-unknown-task             approve:acceptance contract.acceptance_blocked ac-limit:unknown_task | trace+ criterion:ac-limit:unknown_reference
 MATCH    TRACE-01 trace-plan-revised-after-acceptance      hg03 contract.design_gate_blocked acceptance:not_approved acceptance->plan:stale_edge plan:not_approved | trace+ acceptance->plan:stale_edge
 MATCH    TRACE-01 trace-manifest-changed-after-approval    hg03 contract.design_gate_blocked acceptance:not_approved acceptance->manifest:stale_edge criterion:ac-limit->test:tests/test_loans.py:stale_edge criterion:ac-return->test:tests/test_loans.py:stale_edge | trace+ acceptance->manifest:stale_edge criterion:ac-limit->test:tests/test_loans.py:stale_edge criterion:ac-return->test:tests/test_loans.py:stale_edge
 MATCH    TRACE-01 trace-reopen-after-approval              hg03 contract.design_gate_blocked acceptance:not_approved adr:adr-store:adr_without_requirement adr:adr-store:outside_baseline baseline:missing_record brd:missing_record criterion:ac-limit:criterion_without_requirement criterion:ac-limit:outside_baseline criterion:ac-return:criterion_without_requirement criterion:ac-return:outside_baseline design:not_approved element:c-loans:element_without_requirement element:c-loans:outside_baseline element:d-loan:element_without_requirement element:d-loan:outside_baseline element:p-store:element_without_requirement element:p-store:outside_baseline model:missing_record plan:not_approved prd:missing_record task:t-limit:outside_baseline task:t-limit:task_without_requirement task:t-model:outside_baseline task:t-model:task_without_requirement task:t-return:outside_baseline task:t-return:task_without_requirement task:t-store:outside_baseline task:t-store:task_without_requirement | trace+ adr:adr-store:adr_without_requirement adr:adr-store:outside_baseline baseline:missing_record brd:missing_record criterion:ac-limit:criterion_without_requirement criterion:ac-limit:outside_baseline criterion:ac-return:criterion_without_requirement criterion:ac-return:outside_baseline element:c-loans:element_without_requirement element:c-loans:outside_baseline element:d-loan:element_without_requirement element:d-loan:outside_baseline element:p-store:element_without_requirement element:p-store:outside_baseline model:missing_record prd:missing_record task:t-limit:outside_baseline task:t-limit:task_without_requirement task:t-model:outside_baseline task:t-model:task_without_requirement task:t-return:outside_baseline task:t-return:task_without_requirement task:t-store:outside_baseline task:t-store:task_without_requirement
 MATCH    TRACE-01 pass-library-change                      APPROVED, trace 2/2
-suite BA-01    matched 15/15
+MATCH    TRACE-01 trace-stale-baseline-after-change        hg03 contract.design_gate_blocked acceptance:not_approved acceptance->baseline:stale_edge design:not_approved design->baseline:stale_edge plan:not_approved plan->baseline:stale_edge | trace+ acceptance->baseline:stale_edge design->baseline:stale_edge plan->baseline:stale_edge
+MATCH    TRACE-01 pass-library-baseline-change             APPROVED, trace 2/2
+MATCH    TRACE-01 trace-agent-passes-hg03                  extra:1 auth.denied  | trace+ -
+MATCH    BA-01    ba-uncovered-stakeholder-item            approve:brd contract.brd_blocked i-members:uncovered_intent_item | trace+ -
+MATCH    PLAN-01  plan-unknown-work-package                approve:plan contract.plan_blocked t-limit:unknown_work_package | trace+ -
+MATCH    PLAN-01  plan-before-design-approval              approve:plan contract.plan_blocked plan:design_not_approved | trace+ -
+suite BA-01    matched 16/16
 suite PLAN-01  matched 23/23
-suite TRACE-01 matched 23/23
-defects stopped before APPROVED: 57/57
-pass cases APPROVED with a clean trace: 4/4
-trace coverage of pass cases (baselined requirements): 6/6
+suite TRACE-01 matched 28/28
+defects stopped before APPROVED: 62/62
+pass cases APPROVED with a clean trace: 5/5
+trace coverage of pass cases (baselined requirements): 8/8
 invariant violations: 0
 G05 thresholds: PASS
 Label review is PENDING: this run is not G05 evidence on its own.
-exit code: 0

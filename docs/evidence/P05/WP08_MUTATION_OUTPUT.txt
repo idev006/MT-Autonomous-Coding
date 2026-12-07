@@ -69,3 +69,14 @@ BASELINE exit 0 (OK)
 KILLED   harness.py "return (obs['stopped_at'], obs['code'], obs['details'], obs['trace_add"
 KILLED   harness.py "sys.stdout.reconfigure(encoding='utf-8')"
 2/2 killed
+
+## Run 5 (rework 2: the change-loop extra steps requirement, decide and freeze, and the agent transition): mutate_p05_wp08_run5.py
+BASELINE exit 0 (OK)
+KILLED   harness.py "statement=x['statement'],"
+KILLED   harness.py "if x['do'] == 'requirement':"
+KILLED   harness.py "requirement_id=x['id'], to=x['to'],"
+KILLED   harness.py "requirement_revision=self._requirement_revision(x['id'])"
+KILLED   harness.py "if x['do'] == 'freeze':"
+KILLED   harness.py "return self.cmd('project.transition', self.agent if x.get('as') == 'ag"
+KILLED   harness.py "'manifest', 'requirement', 'decide', 'freeze')"
+7/7 killed

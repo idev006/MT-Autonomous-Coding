@@ -1,6 +1,6 @@
 # G05 corpus label review: AI reviews (WP-P05-08)
 
-- **Corpus:** `tests/g05/corpus.json` (`mtac-g05-corpus-1`). Review 1 was on 47 cases (SHA-256 after it: `70307f1b315b7acffd9d46bcfdd0b862922724e54db2d43b47b489fd74cb8d53`). After review 2 and the rework there are 61 cases, SHA-256 `e3ab523d5c37ce767fe01459409bc421c888ccbadca56c50b345989894701e5c`.
+- **Corpus:** `tests/g05/corpus.json` (`mtac-g05-corpus-1`). Review 1 was on 47 cases (SHA-256 after it: `70307f1b315b7acffd9d46bcfdd0b862922724e54db2d43b47b489fd74cb8d53`). After review 2 and the rework there were 61 cases, SHA-256 `e3ab523d5c37ce767fe01459409bc421c888ccbadca56c50b345989894701e5c` (reviewed in review 3). After rework 2 there are 67 cases, SHA-256 `20c5d8e81d1d00d60acc4389970d66adc5f4ea1c95a3554f7036ec60f77d7db7`.
 - **Asked by:** the owner, in answer to P05 owner decision 1 (MAC-APP-006 D), 2026-12-07: "คุณดำเนินการตรวจสอบ" ("you carry out the review").
 - **Reviewer:** Claude Code (Opus 5.5), the same model that wrote the labels. No subagent and no person reviewed them. A same-model review is correlated with the author and does not replace the human review that MAC-APP-006 D requires (blueprint §5: "same-model review is correlated and does not replace trusted tests or required human review").
 - **Review state in the corpus:** still **PENDING**. The AI does not record an approval. Accepting this review in place of a human review is an exception, as in MAC-APP-019, and only the owner can grant it.
@@ -87,8 +87,33 @@ Behaviour was not changed to fit a label. Where a finding looked surprising, the
   5. smaller BA-01 and PLAN-01 defects, and agent approval tested for only one record kind;
   6. the suite-filing rule is not stated.
 - **On the harness method:** it judged the clean-reference comparison sound in principle, with these limits: it is blind before the freeze, it shows "not yet recorded" artefacts, and a skipped step is not skipped in the reference.
-- **Status:** these findings are recorded as received. They have **not yet been verified in the code or acted on**.
+- **Status when recorded (`16009a7`):** recorded as received, not yet verified. They were verified and acted on in rework 2, below.
+
+## Rework 2 after review 3 (2026-12-07)
+- **Asked by:** the owner approved it: "อนุมัติให้ดำเนินการ" ("approved, go ahead"). The offer was to check every point against the code, fix the labels and seeding, and add the baseline-change loop with a matching pass case.
+- **Done by:** the author (Claude Code, Opus 5.5). Each point was checked against the code and an actual run before it was changed. The new expectations were observed, then compared with what the label says.
+
+| Review 3 point | Verified | Action |
+|---|---|---|
+| `plan-design-invented-feature`: `element_without_task` not explained | yes: there is no plan yet at `approve:design` | the label now says so |
+| `trace-unknown-test-file`, `trace-cross-project-test`: `criterion_without_test` not explained | yes; `unknown_reference` was not explained either | both labels now name both findings |
+| `trace-plan-revised-after-acceptance`: `acceptance not_approved` not explained | yes: the acceptance approval named the old plan | the label now says the approval no longer holds |
+| `trace-reopen-after-approval`: `missing_record`, `not_approved` not explained | yes: with no active baseline, the trace reaches the intent model, BRD and PRD only through it | the label now explains every finding |
+| `plan-orphan-requirement`: two acceptance edits never run | yes: the run stops at `approve:plan` | both edits removed; the result is unchanged |
+| `trace-criterion-on-excluded-requirement` seeds two defects | yes: moving `ac-return` also left r-return without a criterion | it now adds a new criterion `ac-fines` instead; `ac-return` is untouched |
+| `pass-booking`: placeholder task titles, identical ready criteria | yes | real titles and a ready behaviour per task |
+| `pass-library-change` supersedes with the same decision | yes | the new ADR adds the option `opt-wal` (SQLite in WAL mode), decides for it, with its own rationale and matrix rows |
+| Filing: `trace-criterion-without-oracle` | checked | **kept in TRACE-01**: an oracle is the link from a criterion to a protected test, which the filing rule puts in TRACE-01 |
+| Filing: `trace-freeze-not-ready`, `trace-intent-conflict` | partly | **kept in TRACE-01** (readiness to freeze the baseline); the labels now say they are readiness rules, and the binding itself (MAC-002) is covered by the new change-loop cases |
+| Filing: the rule is not stated | yes | the rule is now in the harness docstring and the sheet header. Four cases moved under it: `plan-prd-without-scope` (was `trace-…`, PLAN-01); `trace-cross-project-claim`, `trace-cross-project-requirement`, `trace-cross-project-element` (were `plan-…`, TRACE-01) |
+| Gap 1: the stale-baseline change loop | yes: the harness had no freeze among its extra steps | new extra steps `requirement`, `decide`, `freeze`. New cases: `trace-stale-baseline-after-change` (reopen, revise r-return, confirm, approve, re-freeze; HG-03 refused with the design, plan and acceptance edges to the old baseline stale) and `pass-library-baseline-change` (the same change, then design, plan and acceptance re-recorded and approved: APPROVED, clean trace) |
+| Gap 2: "trace adds: none" before the freeze says nothing | yes | **not changed**; the sheet header now says so |
+| Gap 3: orphan task only by a construction refusal | yes (`plan-orphan-task` stops at `record:plan`). The trace rule `task_without_requirement` is seen only in `trace-reopen-after-approval`, where no baseline is active | **not changed**; listed as not covered |
+| Gap 4: cross-project cases reuse ids | yes | **not changed** beyond `trace-cross-project-test`, which uses the other project's real file hash |
+| Gap 5: smaller defects; agent action on one record kind | partly | added: `ba-uncovered-stakeholder-item`, `plan-unknown-work-package`, `plan-before-design-approval`, and `trace-agent-passes-hg03` (an agent asking to pass HG-03 is denied) |
+
+- **After rework 2:** 67 cases (BA-01 16, PLAN-01 23, TRACE-01 28); 5 pass cases and 62 defects. All match; no invariant is broken. **Rework 2 has not been reviewed.**
 
 ## For the owner
-- The 61-case corpus has not been reviewed since the rework. A further review should use a model other than the author's (the reviewer agent can be run on another model by name) or a person.
+- The 67-case corpus of rework 2 has not been reviewed. A further review should use a model other than the author's (the reviewer agent can be run on another model by name) or a person.
 - Then: accept the AI reviews in place of a human review (an exception to MAC-APP-006 D, as in MAC-APP-019, recorded, with the corpus reading `OWNER_EXCEPTION`); or review the sheet yourself, or name a reviewer. The corpus stays `PENDING` until then.

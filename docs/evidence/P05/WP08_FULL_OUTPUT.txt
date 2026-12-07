@@ -1,5 +1,5 @@
-WP-P05-08 FULL (rework)
-Started UTC 2026-12-07T13:12:07Z; base commit e085cfb5bcb0ff521da2954c71a32afb9b22b7ed + working-tree changes listed by hash below
+P05 WP-08 FULL (rework 2 after review 3)
+Started UTC 2026-12-07T14:27:52Z; base commit 16009a78c8e611ee2bf10969f4327a9cea63fa1c + working-tree changes listed by hash below
 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
 Windows-11-10.0.26300-SP0 64bit
 SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
@@ -118,7 +118,7 @@ test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.t
 test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
 test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
 test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
-Ran 102 tests in 79.740s
+Ran 102 tests in 84.557s
 OK (skipped=18)
 === Command: python -m unittest discover -s tests -t . -v  (product, P02+)  [exit 0]
 test_checker_detects_each_violation_kind (tests.architecture.test_central_paths_and_config.CentralPathsAndConfig.test_checker_detects_each_violation_kind) ... ok
@@ -586,10 +586,12 @@ test_a_pass_that_is_not_approved_does_not_match (tests.unit.test_g05_corpus.NotV
 test_a_refused_clean_reference_is_detected (tests.unit.test_g05_corpus.NotVacuous.test_a_refused_clean_reference_is_detected) ... ok
 test_a_refused_step_that_changes_state_is_detected (tests.unit.test_g05_corpus.NotVacuous.test_a_refused_step_that_changes_state_is_detected) ... ok
 test_a_wrong_trace_expectation_does_not_match (tests.unit.test_g05_corpus.NotVacuous.test_a_wrong_trace_expectation_does_not_match) ... ok
+test_an_agent_cannot_transition (tests.unit.test_g05_corpus.NotVacuous.test_an_agent_cannot_transition) ... ok
 test_an_internal_failure_is_detected (tests.unit.test_g05_corpus.NotVacuous.test_an_internal_failure_is_detected) ... ok
 test_approved_after_a_stop_or_with_findings_is_detected (tests.unit.test_g05_corpus.NotVacuous.test_approved_after_a_stop_or_with_findings_is_detected) ... ok
 test_main (tests.unit.test_g05_corpus.NotVacuous.test_main) ... ok
 test_retarget (tests.unit.test_g05_corpus.NotVacuous.test_retarget) ... ok
+test_the_change_loop_freezes_a_new_baseline (tests.unit.test_g05_corpus.NotVacuous.test_the_change_loop_freezes_a_new_baseline) ... ok
 test_the_clean_reference_stops_before_the_same_step (tests.unit.test_g05_corpus.NotVacuous.test_the_clean_reference_stops_before_the_same_step) ... ok
 test_the_other_project_is_set_up_and_must_not_change (tests.unit.test_g05_corpus.NotVacuous.test_the_other_project_is_set_up_and_must_not_change) ... ok
 test_the_review_sheet_through_a_pipe (tests.unit.test_g05_corpus.NotVacuous.test_the_review_sheet_through_a_pipe) ... ok
@@ -1053,7 +1055,7 @@ test_codex_home_never_inside_the_trusted_root (tests.unit.test_wp00_isolation.Se
 test_every_trusted_dir_must_be_inside_the_trusted_root (tests.unit.test_wp00_isolation.SeparationTests.test_every_trusted_dir_must_be_inside_the_trusted_root) ... ok
 test_sibling_layout_is_accepted (tests.unit.test_wp00_isolation.SeparationTests.test_sibling_layout_is_accepted) ... ok
 test_trusted_state_inside_the_workspace_root_is_refused (tests.unit.test_wp00_isolation.SeparationTests.test_trusted_state_inside_the_workspace_root_is_refused) ... ok
-Ran 932 tests in 304.647s
+Ran 934 tests in 328.813s
 OK (skipped=1)
 === Command: python specs/v060/validate.py  [exit 0]
 test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
@@ -1065,7 +1067,7 @@ test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
 test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
 test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
 test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
-Ran 9 tests in 0.031s
+Ran 9 tests in 0.040s
 OK
 === Command: python specs/v060/test_persistence.py -v  [exit 0]
 test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
@@ -1100,9 +1102,9 @@ test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.S
 test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
 FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
 AssertionError: 'OPENED' == 'OPENED'
-Ran 6 tests in 2.663s
+Ran 6 tests in 2.895s
 FAILED (failures=1)
-Finished UTC 2026-12-07T13:18:42Z
+Finished UTC 2026-12-07T14:34:58Z
 Overall: PASS (all suites exit 0; known gap exit 1 as expected)
 
 Source SHA-256:
@@ -1251,7 +1253,7 @@ ff7a77c1b9a7c340d20d97b5b8c0401f9e9ca00002c7f00210b8f8a838dee8d0 *tests/architec
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *tests/g04/__init__.py
 0dc0c4ec1571bfed562bf10878b0756486b22c2ec3960c44b605d5f0f7d07fb3 *tests/g04/harness.py
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *tests/g05/__init__.py
-06cc831004b7dada87f30a0a11ff2d3b5aff6d47bb97d2ccf8330d928054c332 *tests/g05/harness.py
+0235213225e5b3dce2eb0a06139bd5e9d0c4e45d5c253fa272f4b4347e7678da *tests/g05/harness.py
 2d9d7738ac5a0725a9c04c10042ab5a31dca8e08fc1cef609b296c1c8b6f2dfa *tests/mutation_check_domain.py
 7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6 *tests/unit/__init__.py
 a513a793d60f5adaa9fcdd0bb551469bdb4f40448096f2cfb61a003449daa695 *tests/unit/contract_fixtures.py
@@ -1279,7 +1281,7 @@ f1290ec96a7d689430989171f76be43126fa97cd813596093bdcbf614ccac5d3 *tests/unit/tes
 65849edef4c65dafc7871e0ef179c380f1b237e6b18f4aaef83a36c735306bd5 *tests/unit/test_execution.py
 322176b28926712c5e929e09bf1879f685350542b225be05e3f37af88dd131cb *tests/unit/test_fetcher.py
 1e91461b51d1024a379cbcd3e28216a5cd4af43f359fbc39246e6021d3d2e737 *tests/unit/test_g04_corpus.py
-2a32d086984b8281019b4045265a4dba45dc97a4799c538c9acfcfd5acd69001 *tests/unit/test_g05_corpus.py
+3d4e981a1366014479ccec2a1bf7371d9e5898e26b7711a415045bd5556b863f *tests/unit/test_g05_corpus.py
 6ca5cb2bd9cd4fe95eb553cf504f45e00155adcda876c9b99a019a3fa883be7f *tests/unit/test_gateway.py
 f8055317d309ed405def5fd46a90db942da08b89e1a2137ff996a422d3527e38 *tests/unit/test_intake_workflow.py
 8839e752efd409cc15cf91589e630e7d0b43efb496ad0fc0666e786d4e793d6b *tests/unit/test_lessons.py
