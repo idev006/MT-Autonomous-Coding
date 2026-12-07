@@ -437,6 +437,8 @@ def adr_from_canonical(data):
             tuple(data['requirement_ids']), data['decision'], data['rationale'], tuple(data['consequences']),
             data['supersedes'], data['version'], data['revision'], AdrStatus(data['status']),
             None if a is None else AdrApproval(a[0], a[1], a[2], a[3], AdrStatus(a[4])))
+    except DomainError:
+        raise                                   # the record's own refusal, as it gave it
     except (KeyError, TypeError, ValueError, AttributeError, IndexError):
         raise DomainError('malformed_adr', 'adr') from None
 
@@ -456,5 +458,7 @@ def design_from_canonical(data):
             tuple(DesignElement(i, ElementKind(k), n, r, tuple(q), tuple(d)) for i, k, n, r, q, d in data['elements']),
             data['version'], data['revision'], DesignState(data['state']),
             None if a is None else DesignApproval(*a))
+    except DomainError:
+        raise                                   # the record's own refusal, as it gave it
     except (KeyError, TypeError, ValueError, AttributeError):
         raise DomainError('malformed_design', 'design') from None

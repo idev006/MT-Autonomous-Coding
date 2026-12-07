@@ -240,5 +240,7 @@ def prd_from_canonical(data):
             tuple(Exclusion(i, s, why, tuple(r)) for i, s, why, r in data['exclusions']),
             version=data['version'], revision=data['revision'], state=PrdState(data['state']),
             approval=None if a is None else PrdApproval(*a))
+    except DomainError:
+        raise                                   # the record's own refusal, as it gave it
     except (KeyError, TypeError, ValueError, AttributeError):
         raise DomainError('malformed_prd', 'prd') from None

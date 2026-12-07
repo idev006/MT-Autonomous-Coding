@@ -215,5 +215,7 @@ def model_from_canonical(data):
                 project, iid, Dimension(dim), IntentKind(kind), stmt, tuple(SourceSpan(*s) for s in spans), why,
                 tuple(alts), None if unc is None else Uncertainty(unc), deleg, tuple(tuple(f) for f in facets)))
         return model
+    except DomainError:
+        raise                                   # the record's own refusal, as it gave it
     except (KeyError, TypeError, ValueError, AttributeError):
         raise DomainError('malformed_intent_model', 'intent') from None

@@ -254,5 +254,7 @@ def acceptance_from_canonical(data):
                   for i, r, ts, g, w, th, os in data['criteria']),
             data['version'], data['revision'], AcceptanceState(data['state']),
             None if a is None else AcceptanceApproval(*a))
+    except DomainError:
+        raise                                   # the record's own refusal, as it gave it
     except (KeyError, TypeError, ValueError, AttributeError):
         raise DomainError('malformed_acceptance', 'acceptance') from None

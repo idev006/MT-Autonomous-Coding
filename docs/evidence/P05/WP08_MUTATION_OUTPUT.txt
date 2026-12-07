@@ -1,0 +1,42 @@
+# WP-P05-08 mutation check
+
+## Run 1: scratch copy, cwd = copy, PYTHONPATH=src; .venv/Scripts/python.exe mutate_p05_wp08.py
+BASELINE exit 0 (OK)
+KILLED   intent.py 'except DomainError:'
+KILLED   business.py 'except DomainError:'
+SURVIVED product.py 'except DomainError:'
+KILLED   architecture.py 'except DomainError:'
+KILLED   architecture.py 'except DomainError:'
+KILLED   plan.py 'except DomainError:'
+SURVIVED acceptance.py 'except DomainError:'
+KILLED   harness.py "_need(data.get('format') == FORMAT, 'format')"
+KILLED   harness.py "review.get('status') in REVIEW_STATES and"
+KILLED   harness.py '_need(counts == denominators,'
+KILLED   harness.py "cid not in seen, 'duplicate"
+KILLED   harness.py "len(case['label']) > 10"
+KILLED   harness.py "e.get('op') in OPS and"
+KILLED   harness.py "_need(isinstance(exp, dict) and 'stopped_at' in exp, cid + ': expect')"
+KILLED   harness.py "_need(set(base) == set(DOCS) | {'project_id'}, 'base %s: documents' % "
+KILLED   harness.py "or (isinstance(e, list) and e and e[0] == key['id'])"
+KILLED   harness.py 'docs = copy.deepcopy(docs)'
+KILLED   harness.py "raise CorpusError('%s: unknown step to skip %r' % (self.case['id'], s)"
+KILLED   harness.py "raise CorpusError('unknown token %r' % value)"
+KILLED   harness.py 'if (self._rev(), self._events()) != (rev, evs):'
+KILLED   harness.py "self.broken.append('%s: internal failure %s' % (name, res.error.code))"
+KILLED   harness.py "self.broken.append('stopped but APPROVED')"
+KILLED   harness.py "and not (t['ok'] and t['traced'] == t['total'] and not t['findings'])"
+KILLED   harness.py "return (obs['stopped_at'], obs['code'], obs['details']) == (exp['stopp"
+KILLED   harness.py "return (obs['stopped_at'], obs['code'], obs['details']) == (exp['stopp"
+KILLED   harness.py "return (obs['stopped_at'] is None and obs['state'] == 'APPROVED' and t"
+KILLED   harness.py "and t['total'] > 0 and not t['findings'])"
+KILLED   harness.py 'and not broken'
+KILLED   harness.py 'and passes and defects)'
+SURVIVED harness.py 'detected == len(defects) and'
+27/30 killed
+
+## Run 2: the survivors of run 1, after the fixes; .venv/Scripts/python.exe mutate_p05_wp08_run2.py
+BASELINE exit 0 (OK)
+KILLED   product.py 'except DomainError:'
+KILLED   acceptance.py 'except DomainError:'
+KILLED   harness.py 'ok = all(m for _, _, m in rows) and not broken and passes and defects'
+3/3 killed

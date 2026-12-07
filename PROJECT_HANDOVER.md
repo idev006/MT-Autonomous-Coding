@@ -529,3 +529,19 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Evidence:** `docs/evidence/P05/WP07B_EVIDENCE.md`.
 - **Open:** the test approval refs (`TEST-HG02`, `TEST-HG08`, `TEST-DECIDE`) record no owner decision.
 - **Next:** WP-P05-08, the G05 corpus and suite. It needs owner decision 1: the label review under MAC-APP-006 D.
+
+## Update 2026-12-07 - WP-P05-08 G05 corpus and suite done (label review pending)
+- **Built:**
+  - `tests/g05/corpus.json`: two synthetic projects (room booking, library) and 47 cases with fixed denominators (BA-01 12, PLAN-01 16, TRACE-01 19): 2 complete designs that must pass and 45 seeded defects, covering every defect in the P05 plan's WP-08 list;
+  - each case has a label and the exact expected refusal (step, code, every finding);
+  - `tests/g05/harness.py` runs each case through the real facade on a fresh SQLite state, checks the invariants (no internal failure, a refusal changes nothing, a stop never reaches APPROVED, APPROVED means a clean trace) and prints a label review sheet;
+  - the canonical-form parsers now pass a record's own refusal through instead of `malformed_*`.
+- **Results:**
+  - suite exit 0: 12/12, 16/16, 19/19; 45/45 defects stopped; 2/2 passes APPROVED with trace 3/3; 0 invariant violations;
+  - 25 tests in `test_g05_corpus.py`; FULL exit 0 (product 926/925/1, lab 102/84/18, specs 24/24);
+  - mutation 27/30, then 3/3. Two cases were added for two real gaps, and two threshold checks that repeated others were removed.
+- **Evidence:** `docs/evidence/P05/WP08_EVIDENCE.md`, the suite output, `WP08_LABEL_REVIEW_SHEET.md`, the FULL output and the mutation output.
+- **Open:**
+  - **owner decision 1** (MAC-APP-006 D), the label review: review personally, name a reviewer, or record an exception. Until then the run is not G05 evidence on its own;
+  - `TEST-G05` records no owner decision.
+- **Next:** WP-P05-09, the G05 decision packet, after the label review.

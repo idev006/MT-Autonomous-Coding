@@ -181,7 +181,7 @@ class ServiceTests(Base, unittest.TestCase):
         self.assertEqual(self.reason(iw.record_intent, OWNER, P, {'project_id': P}), 'malformed_intent_model')
         body = model_canonical(model(inferred=True))
         body['items'][2][6] = []                                   # an inference without an alternative
-        self.assertEqual(self.reason(iw.record_intent, OWNER, P, body), 'malformed_intent_model')
+        self.assertEqual(self.reason(iw.record_intent, OWNER, P, body), 'inference_needs_alternative')
         with self.s.read() as r:
             self.assertIsNone(r.intent_model(P, model(inferred=True).content_hash))
 

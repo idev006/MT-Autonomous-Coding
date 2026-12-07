@@ -179,7 +179,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.reason(self.record, 'adr', later), 'claims_authority')
         body = dict(self.b['design'])
         body['state'] = 'APPROVED'
-        self.assertIn(self.reason(self.record, 'design', body), ('claims_authority', 'malformed_design'))
+        self.assertEqual(self.reason(self.record, 'design', body), 'approval_only_when_approved')  # its own check
         with self.s.read() as r:
             self.assertEqual((r.adrs(P), r.designs(P)), ((), ()))
 

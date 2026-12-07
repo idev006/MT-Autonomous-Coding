@@ -407,5 +407,7 @@ def plan_from_canonical(data):
                   for i, ti, wp, rq, el, dp, (s, ts, eb, aa, bm), (lo, hi) in data['tasks']),
             data['version'], data['revision'], PlanState(data['state']),
             None if a is None else PlanApproval(*a))
+    except DomainError:
+        raise                                   # the record's own refusal, as it gave it
     except (KeyError, TypeError, ValueError, AttributeError):
         raise DomainError('malformed_plan', 'plan') from None

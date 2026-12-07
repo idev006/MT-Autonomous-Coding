@@ -1,0 +1,2811 @@
+{
+ "format": "mtac-g05-corpus-1",
+ "title": "G05 design-trace corpus (WP-P05-08). Synthetic only: a room-booking and a library-loans project; no real people, data or systems.",
+ "labels_written_by": "AI (Claude Code), 2026-12-07",
+ "review": {
+  "status": "PENDING",
+  "decision": "P05 owner decision 1 (MAC-APP-006 D): not yet taken",
+  "reviewer": "none yet"
+ },
+ "denominators": {
+  "BA-01": 12,
+  "PLAN-01": 16,
+  "TRACE-01": 19
+ },
+ "bases": {
+  "booking": {
+   "intent": {
+    "project_id": "booking",
+    "sources": [
+     [
+      "src-brief",
+      "CONVERSATION",
+      "Owner brief",
+      "Front-desk staff book meeting rooms. A room must never be booked twice for the same slot.",
+      "synthetic chat turn 1",
+      "2026-12-03T09:00:00+00:00",
+      null
+     ]
+    ],
+    "items": [
+     [
+      "i-booking",
+      "DIM-05",
+      "EXPLICIT",
+      "No room is booked twice for the same slot",
+      [
+       [
+        "src-brief",
+        49,
+        70
+       ]
+      ],
+      "",
+      [],
+      null,
+      null,
+      []
+     ],
+     [
+      "i-staff",
+      "DIM-06",
+      "EXPLICIT",
+      "Front-desk staff book rooms",
+      [
+       [
+        "src-brief",
+        0,
+        16
+       ]
+      ],
+      "",
+      [],
+      null,
+      null,
+      []
+     ]
+    ]
+   },
+   "brd": {
+    "project_id": "booking",
+    "id": "brd-main",
+    "intent_hash": "$hash:intent",
+    "stakeholders": [
+     {
+      "id": "s-staff",
+      "role": "Front-desk staff",
+      "interest": "Book rooms without conflicts",
+      "influence": "HIGH",
+      "intent_ids": [
+       "i-staff"
+      ],
+      "confirmation_ref": null
+     }
+    ],
+    "objectives": [
+     {
+      "id": "o-no-double",
+      "statement": "No room is booked twice for the same slot",
+      "measure": "Overlapping bookings per quarter",
+      "target": "0",
+      "stakeholder_ids": [
+       "s-staff"
+      ],
+      "intent_ids": [
+       "i-booking"
+      ],
+      "confirmation_ref": null
+     }
+    ],
+    "constraints": [],
+    "assumptions": [],
+    "version": 1,
+    "revision": 0,
+    "state": "DRAFT",
+    "approval": null
+   },
+   "prd": {
+    "project_id": "booking",
+    "id": "prd-main",
+    "brd": "$ref:brd:brd-main",
+    "scope": [
+     [
+      "sc-booking",
+      "Book a room for a slot; refuse an overlapping booking",
+      [
+       "o-no-double"
+      ],
+      [
+       "r-booking"
+      ]
+     ]
+    ],
+    "exclusions": [
+     [
+      "x-billing",
+      "No billing or payments",
+      "Not asked for in the brief",
+      []
+     ]
+    ],
+    "version": 1,
+    "revision": 0,
+    "state": "DRAFT",
+    "approval": null
+   },
+   "adrs": [
+    {
+     "project_id": "booking",
+     "id": "adr-storage",
+     "title": "Where bookings are stored",
+     "context": "Double bookings must be refused even after a restart.",
+     "options": [
+      [
+       "opt-memory",
+       "In-memory list",
+       "Keep bookings in process memory",
+       [
+        "Simplest"
+       ],
+       [
+        "Lost on restart"
+       ]
+      ],
+      [
+       "opt-sqlite",
+       "SQLite table",
+       "Store bookings in the local SQLite store",
+       [
+        "Durable across restarts",
+        "One writer already exists"
+       ],
+       [
+        "Needs a migration"
+       ]
+      ]
+     ],
+     "criteria": [
+      [
+       "k-durable",
+       "Bookings survive a restart"
+      ],
+      [
+       "k-simple",
+       "Little code to maintain"
+      ]
+     ],
+     "matrix": [
+      [
+       "opt-memory",
+       "k-durable",
+       "WEAK",
+       "Nothing is persisted"
+      ],
+      [
+       "opt-memory",
+       "k-simple",
+       "STRONG",
+       "A list"
+      ],
+      [
+       "opt-sqlite",
+       "k-durable",
+       "STRONG",
+       "WAL and synchronous FULL"
+      ],
+      [
+       "opt-sqlite",
+       "k-simple",
+       "ADEQUATE",
+       "One table and one migration"
+      ]
+     ],
+     "requirement_ids": [
+      "r-booking"
+     ],
+     "decision": "opt-sqlite",
+     "rationale": "Durability is required by the objective.",
+     "consequences": [
+      "A schema migration is needed"
+     ],
+     "supersedes": null,
+     "version": 1,
+     "revision": 0,
+     "status": "PROPOSED",
+     "approval": null
+    }
+   ],
+   "design": {
+    "project_id": "booking",
+    "id": "design-main",
+    "baseline": "$baseline",
+    "elements": [
+     [
+      "c-booking",
+      "COMPONENT",
+      "Booking service",
+      "Refuses overlapping bookings",
+      [
+       "r-booking"
+      ],
+      [
+       "adr-storage"
+      ]
+     ],
+     [
+      "d-booking",
+      "DATA",
+      "Booking",
+      "Room, start and end",
+      [
+       "r-booking"
+      ],
+      []
+     ],
+     [
+      "p-store",
+      "PORT",
+      "Booking store port",
+      "Reads and writes bookings",
+      [
+       "r-booking"
+      ],
+      []
+     ]
+    ],
+    "version": 1,
+    "revision": 0,
+    "state": "DRAFT",
+    "approval": null
+   },
+   "plan": {
+    "project_id": "booking",
+    "id": "plan-main",
+    "baseline": "$baseline",
+    "design": "$ref:design:design-main",
+    "work_packages": [
+     [
+      "wp-core",
+      "Booking core",
+      "wp-root"
+     ],
+     [
+      "wp-root",
+      "Room booking",
+      null
+     ]
+    ],
+    "tasks": [
+     [
+      "t-model",
+      "Task t-model",
+      "wp-core",
+      [
+       "r-booking"
+      ],
+      [
+       "d-booking"
+      ],
+      [],
+      [
+       "Only booking.py and its tests",
+       "Unit tests on overlap and back-to-back cases",
+       "An overlapping booking of the same room is refused",
+       [
+        "tests.run",
+        "workspace.write"
+       ],
+       120
+      ],
+      [
+       30,
+       90
+      ]
+     ],
+     [
+      "t-service",
+      "Task t-service",
+      "wp-core",
+      [
+       "r-booking"
+      ],
+      [
+       "c-booking"
+      ],
+      [
+       "t-store"
+      ],
+      [
+       "Only booking.py and its tests",
+       "Unit tests on overlap and back-to-back cases",
+       "An overlapping booking of the same room is refused",
+       [
+        "tests.run",
+        "workspace.write"
+       ],
+       120
+      ],
+      [
+       30,
+       90
+      ]
+     ],
+     [
+      "t-store",
+      "Task t-store",
+      "wp-core",
+      [
+       "r-booking"
+      ],
+      [
+       "p-store"
+      ],
+      [
+       "t-model"
+      ],
+      [
+       "Only booking.py and its tests",
+       "Unit tests on overlap and back-to-back cases",
+       "An overlapping booking of the same room is refused",
+       [
+        "tests.run",
+        "workspace.write"
+       ],
+       120
+      ],
+      [
+       30,
+       90
+      ]
+     ]
+    ],
+    "version": 1,
+    "revision": 0,
+    "state": "DRAFT",
+    "approval": null
+   },
+   "acceptance": {
+    "project_id": "booking",
+    "id": "acc-main",
+    "baseline": "$baseline",
+    "plan": "$ref:plan:plan-main",
+    "manifest_hash": "$manifest",
+    "criteria": [
+     [
+      "ac-overlap",
+      "r-booking",
+      [
+       "t-model",
+       "t-service",
+       "t-store"
+      ],
+      "Room A is booked 09:00-10:00",
+      "a second booking of room A for 09:30 is made",
+      "it is refused as overlapping",
+      [
+       [
+        "tests/test_acceptance.py",
+        "test_room_booking",
+        "$sha:tests/test_acceptance.py"
+       ]
+      ]
+     ]
+    ],
+    "version": 1,
+    "revision": 0,
+    "state": "DRAFT",
+    "approval": null
+   },
+   "requirements": [
+    {
+     "id": "r-booking",
+     "statement": "A room cannot be booked twice for the same slot.",
+     "intent_ids": [
+      "i-booking"
+     ],
+     "decide": [
+      "CONFIRMED",
+      "APPROVED"
+     ]
+    }
+   ],
+   "questions": [
+    {
+     "project_id": "booking",
+     "id": "q-outcome",
+     "tier": "Q1",
+     "topic": "business.outcome",
+     "text": "What outcome matters most?",
+     "context_hash": "7723cc45aaa186b6441dcb73f23f816b05eee5c907ba52e3cec90e395a744647",
+     "requirement_ids": [],
+     "options": []
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "q-outcome",
+     "value": "No double bookings"
+    }
+   ],
+   "manifest": {
+    "tests/test_acceptance.py": "def test_room_booking():\n    assert True\n"
+   },
+   "project_id": "booking"
+  },
+  "library": {
+   "project_id": "library",
+   "intent": {
+    "project_id": "library",
+    "sources": [
+     [
+      "src-brief",
+      "CONVERSATION",
+      "Owner brief",
+      "Librarians lend books to members. A member may hold at most five books at a time. A returned book is available again the same day. Late fines are not part of this release.",
+      "synthetic chat turn 1",
+      "2026-12-03T09:00:00+00:00",
+      null
+     ]
+    ],
+    "items": [
+     [
+      "i-limit",
+      "DIM-05",
+      "EXPLICIT",
+      "A member holds at most five books",
+      [
+       [
+        "src-brief",
+        52,
+        70
+       ]
+      ],
+      "",
+      [],
+      null,
+      null,
+      []
+     ],
+     [
+      "i-return",
+      "DIM-05",
+      "EXPLICIT",
+      "A returned book is available the same day",
+      [
+       [
+        "src-brief",
+        101,
+        129
+       ]
+      ],
+      "",
+      [],
+      null,
+      null,
+      []
+     ],
+     [
+      "i-staff",
+      "DIM-06",
+      "EXPLICIT",
+      "Librarians lend books",
+      [
+       [
+        "src-brief",
+        0,
+        21
+       ]
+      ],
+      "",
+      [],
+      null,
+      null,
+      []
+     ],
+     [
+      "i-fines",
+      "DIM-01",
+      "EXPLICIT",
+      "Late fines are not in this release",
+      [
+       [
+        "src-brief",
+        131,
+        141
+       ]
+      ],
+      "",
+      [],
+      null,
+      null,
+      []
+     ]
+    ]
+   },
+   "requirements": [
+    {
+     "id": "r-limit",
+     "statement": "A loan that would give a member a sixth book is refused.",
+     "intent_ids": [
+      "i-limit"
+     ],
+     "decide": [
+      "CONFIRMED",
+      "APPROVED"
+     ]
+    },
+    {
+     "id": "r-return",
+     "statement": "A returned book can be lent again on the same day.",
+     "intent_ids": [
+      "i-return"
+     ],
+     "decide": [
+      "CONFIRMED",
+      "APPROVED"
+     ]
+    },
+    {
+     "id": "r-fines",
+     "statement": "Late returns are charged a fine.",
+     "intent_ids": [
+      "i-fines"
+     ],
+     "decide": [
+      "CONFIRMED",
+      "APPROVED"
+     ]
+    }
+   ],
+   "questions": [
+    {
+     "project_id": "library",
+     "id": "q-outcome",
+     "tier": "Q1",
+     "topic": "business.outcome",
+     "text": "Which outcome matters most?",
+     "context_hash": "e613e895178fc42810f8fd832478da04ae529f28a7f4d1071eb9f7bde57a23ee",
+     "requirement_ids": [],
+     "options": []
+    },
+    {
+     "project_id": "library",
+     "id": "q-data",
+     "tier": "Q0",
+     "topic": "data.members",
+     "text": "Which member data may be stored?",
+     "context_hash": "bf77489503bc816f6b601b2ced97c9383087cf78343dc609b7bf3dd4d3ddcd29",
+     "requirement_ids": [
+      "r-limit"
+     ],
+     "options": []
+    },
+    {
+     "project_id": "library",
+     "id": "q-theme",
+     "tier": "Q3",
+     "topic": "ui.theme",
+     "text": "Light or dark screens?",
+     "context_hash": "da28444a9fea596b8179aea9b9a14d1f5c45474df3f7244f9535dd7e9c8d08f9",
+     "requirement_ids": [],
+     "options": [
+      "Light",
+      "Dark"
+     ]
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "q-outcome",
+     "value": "No member over the limit; returns usable at once"
+    },
+    {
+     "question_id": "q-data",
+     "value": "Member number and current loans only"
+    }
+   ],
+   "brd": {
+    "project_id": "library",
+    "id": "brd-main",
+    "intent_hash": "$hash:intent",
+    "stakeholders": [
+     {
+      "id": "s-librarian",
+      "role": "Librarian",
+      "interest": "Lend within the rules",
+      "influence": "HIGH",
+      "intent_ids": [
+       "i-staff"
+      ],
+      "confirmation_ref": null
+     }
+    ],
+    "objectives": [
+     {
+      "id": "o-limit",
+      "statement": "No member holds more than five books",
+      "measure": "Members over the limit at any time",
+      "target": "0",
+      "stakeholder_ids": [
+       "s-librarian"
+      ],
+      "intent_ids": [
+       "i-limit"
+      ],
+      "confirmation_ref": null
+     },
+     {
+      "id": "o-return",
+      "statement": "Returned books are available the same day",
+      "measure": "Hours from return to available",
+      "target": "under 24",
+      "stakeholder_ids": [
+       "s-librarian"
+      ],
+      "intent_ids": [
+       "i-return"
+      ],
+      "confirmation_ref": null
+     }
+    ],
+    "constraints": [],
+    "assumptions": [],
+    "version": 1,
+    "revision": 0,
+    "state": "DRAFT",
+    "approval": null
+   },
+   "prd": {
+    "project_id": "library",
+    "id": "prd-main",
+    "brd": "$ref:brd:brd-main",
+    "scope": [
+     [
+      "sc-limit",
+      "Refuse a loan over the five-book limit",
+      [
+       "o-limit"
+      ],
+      [
+       "r-limit"
+      ]
+     ],
+     [
+      "sc-return",
+      "Make a returned book lendable at once",
+      [
+       "o-return"
+      ],
+      [
+       "r-return"
+      ]
+     ]
+    ],
+    "exclusions": [
+     [
+      "x-fines",
+      "No late fines",
+      "The owner left fines out of this release",
+      [
+       "r-fines"
+      ]
+     ]
+    ],
+    "version": 1,
+    "revision": 0,
+    "state": "DRAFT",
+    "approval": null
+   },
+   "adrs": [
+    {
+     "project_id": "library",
+     "id": "adr-store",
+     "title": "Where loans are stored",
+     "context": "The limit must hold after a restart.",
+     "options": [
+      [
+       "opt-files",
+       "JSON files",
+       "One file per member",
+       [
+        "No database"
+       ],
+       [
+        "Partial writes"
+       ]
+      ],
+      [
+       "opt-sqlite",
+       "SQLite table",
+       "Loans in the local SQLite store",
+       [
+        "Atomic writes"
+       ],
+       [
+        "Needs a migration"
+       ]
+      ]
+     ],
+     "criteria": [
+      [
+       "k-atomic",
+       "A loan is written whole or not at all"
+      ],
+      [
+       "k-simple",
+       "Little code"
+      ]
+     ],
+     "matrix": [
+      [
+       "opt-files",
+       "k-atomic",
+       "WEAK",
+       "Rename tricks"
+      ],
+      [
+       "opt-files",
+       "k-simple",
+       "STRONG",
+       "Plain files"
+      ],
+      [
+       "opt-sqlite",
+       "k-atomic",
+       "STRONG",
+       "One transaction"
+      ],
+      [
+       "opt-sqlite",
+       "k-simple",
+       "ADEQUATE",
+       "One table"
+      ]
+     ],
+     "requirement_ids": [
+      "r-limit",
+      "r-return"
+     ],
+     "decision": "opt-sqlite",
+     "rationale": "The limit needs atomic writes.",
+     "consequences": [
+      "A schema migration is needed"
+     ],
+     "supersedes": null,
+     "version": 1,
+     "revision": 0,
+     "status": "PROPOSED",
+     "approval": null
+    }
+   ],
+   "design": {
+    "project_id": "library",
+    "id": "design-main",
+    "baseline": "$baseline",
+    "elements": [
+     [
+      "c-loans",
+      "COMPONENT",
+      "Loan service",
+      "Applies the limit and returns",
+      [
+       "r-limit",
+       "r-return"
+      ],
+      [
+       "adr-store"
+      ]
+     ],
+     [
+      "d-loan",
+      "DATA",
+      "Loan",
+      "Member, book, lent and returned times",
+      [
+       "r-limit",
+       "r-return"
+      ],
+      []
+     ],
+     [
+      "p-store",
+      "PORT",
+      "Loan store port",
+      "Reads and writes loans",
+      [
+       "r-limit",
+       "r-return"
+      ],
+      [
+       "adr-store"
+      ]
+     ]
+    ],
+    "version": 1,
+    "revision": 0,
+    "state": "DRAFT",
+    "approval": null
+   },
+   "plan": {
+    "project_id": "library",
+    "id": "plan-main",
+    "baseline": "$baseline",
+    "design": "$ref:design:design-main",
+    "work_packages": [
+     [
+      "wp-loans",
+      "Loan rules",
+      "wp-root"
+     ],
+     [
+      "wp-root",
+      "Library loans",
+      null
+     ]
+    ],
+    "tasks": [
+     [
+      "t-model",
+      "Loan record",
+      "wp-loans",
+      [
+       "r-limit",
+       "r-return"
+      ],
+      [
+       "d-loan"
+      ],
+      [],
+      [
+       "Only the named module and its tests",
+       "Unit tests on the rule and its edges",
+       "A loan keeps member, book and times",
+       [
+        "tests.run",
+        "workspace.write"
+       ],
+       120
+      ],
+      [
+       30,
+       90
+      ]
+     ],
+     [
+      "t-store",
+      "Loan store",
+      "wp-loans",
+      [
+       "r-limit",
+       "r-return"
+      ],
+      [
+       "p-store"
+      ],
+      [
+       "t-model"
+      ],
+      [
+       "Only the named module and its tests",
+       "Unit tests on the rule and its edges",
+       "Loans survive a restart",
+       [
+        "tests.run",
+        "workspace.write"
+       ],
+       120
+      ],
+      [
+       30,
+       90
+      ]
+     ],
+     [
+      "t-limit",
+      "Five-book limit",
+      "wp-loans",
+      [
+       "r-limit"
+      ],
+      [
+       "c-loans"
+      ],
+      [
+       "t-store"
+      ],
+      [
+       "Only the named module and its tests",
+       "Unit tests on the rule and its edges",
+       "A sixth loan is refused",
+       [
+        "tests.run",
+        "workspace.write"
+       ],
+       120
+      ],
+      [
+       30,
+       90
+      ]
+     ],
+     [
+      "t-return",
+      "Same-day return",
+      "wp-loans",
+      [
+       "r-return"
+      ],
+      [
+       "c-loans"
+      ],
+      [
+       "t-store"
+      ],
+      [
+       "Only the named module and its tests",
+       "Unit tests on the rule and its edges",
+       "A returned book can be lent again",
+       [
+        "tests.run",
+        "workspace.write"
+       ],
+       120
+      ],
+      [
+       30,
+       90
+      ]
+     ]
+    ],
+    "version": 1,
+    "revision": 0,
+    "state": "DRAFT",
+    "approval": null
+   },
+   "acceptance": {
+    "project_id": "library",
+    "id": "acc-main",
+    "baseline": "$baseline",
+    "plan": "$ref:plan:plan-main",
+    "manifest_hash": "$manifest",
+    "criteria": [
+     [
+      "ac-limit",
+      "r-limit",
+      [
+       "t-limit",
+       "t-model",
+       "t-store"
+      ],
+      "A member holds five books",
+      "the member borrows a sixth",
+      "the loan is refused",
+      [
+       [
+        "tests/test_loans.py",
+        "test_limit",
+        "$sha:tests/test_loans.py"
+       ]
+      ]
+     ],
+     [
+      "ac-return",
+      "r-return",
+      [
+       "t-model",
+       "t-return",
+       "t-store"
+      ],
+      "A book was returned this morning",
+      "another member borrows it",
+      "the loan is made",
+      [
+       [
+        "tests/test_loans.py",
+        "test_return",
+        "$sha:tests/test_loans.py"
+       ]
+      ]
+     ]
+    ],
+    "version": 1,
+    "revision": 0,
+    "state": "DRAFT",
+    "approval": null
+   },
+   "manifest": {
+    "tests/test_loans.py": "def test_limit():\n    assert True\n\n\ndef test_return():\n    assert True\n"
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "pass-booking",
+   "suite": "TRACE-01",
+   "base": "booking",
+   "label": "The complete room-booking design reaches APPROVED; its one requirement is traced both ways.",
+   "edits": [],
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": null
+   }
+  },
+  {
+   "id": "pass-library",
+   "suite": "TRACE-01",
+   "base": "library",
+   "label": "The complete library design reaches APPROVED; both scoped requirements are traced both ways and the excluded requirement is not planned.",
+   "edits": [],
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": null
+   }
+  },
+  {
+   "id": "ba-objective-without-measure",
+   "suite": "BA-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "brd",
+     "path": [
+      "objectives",
+      {
+       "id": "o-no-double"
+      },
+      "measure"
+     ],
+     "value": ""
+    }
+   ],
+   "label": "An objective with no measure is refused when the BRD is recorded.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "record:brd",
+    "code": "contract.invalid_text",
+    "details": []
+   }
+  },
+  {
+   "id": "ba-objective-without-target",
+   "suite": "BA-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "brd",
+     "path": [
+      "objectives",
+      {
+       "id": "o-no-double"
+      },
+      "target"
+     ],
+     "value": " "
+    }
+   ],
+   "label": "An objective with a blank target is refused when the BRD is recorded.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "record:brd",
+    "code": "contract.invalid_text",
+    "details": []
+   }
+  },
+  {
+   "id": "ba-objective-without-stakeholder",
+   "suite": "BA-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "brd",
+     "path": [
+      "objectives",
+      {
+       "id": "o-no-double"
+      },
+      "stakeholder_ids"
+     ],
+     "value": []
+    }
+   ],
+   "label": "An objective that names no stakeholder is refused; the stakeholder is then left without an objective.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "record:brd",
+    "code": "contract.invalid_trace",
+    "details": []
+   }
+  },
+  {
+   "id": "ba-objective-unknown-stakeholder",
+   "suite": "BA-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "brd",
+     "path": [
+      "objectives",
+      {
+       "id": "o-no-double"
+      },
+      "stakeholder_ids"
+     ],
+     "value": [
+      "s-ghost"
+     ]
+    }
+   ],
+   "label": "An objective that names a stakeholder the BRD does not have is refused when recorded.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "record:brd",
+    "code": "contract.unknown_stakeholder",
+    "details": []
+   }
+  },
+  {
+   "id": "ba-unapproved-assumption",
+   "suite": "BA-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "append",
+     "doc": "brd",
+     "path": [
+      "assumptions"
+     ],
+     "value": {
+      "id": "a-hours",
+      "statement": "Rooms are booked only in office hours",
+      "rationale": "Front desks close at night",
+      "intent_ids": [
+       "i-booking"
+      ],
+      "decision": null,
+      "decision_ref": null
+     }
+    }
+   ],
+   "label": "A business assumption without an owner decision blocks BRD approval (target 0 unapproved).",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:brd",
+    "code": "contract.brd_blocked",
+    "details": [
+     [
+      "a-hours",
+      "undecided_assumption"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "ba-stakeholder-without-objective",
+   "suite": "BA-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "append",
+     "doc": "brd",
+     "path": [
+      "stakeholders"
+     ],
+     "value": {
+      "id": "s-manager",
+      "role": "Facilities manager",
+      "interest": "Room use reports",
+      "influence": "MEDIUM",
+      "intent_ids": [
+       "i-staff"
+      ],
+      "confirmation_ref": null
+     }
+    }
+   ],
+   "label": "A stakeholder with a stake in no objective blocks BRD approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:brd",
+    "code": "contract.brd_blocked",
+    "details": [
+     [
+      "s-manager",
+      "stakeholder_without_objective"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "ba-uncovered-objective-intent",
+   "suite": "BA-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "remove",
+     "doc": "brd",
+     "path": [
+      "objectives",
+      {
+       "id": "o-return"
+      }
+     ]
+    }
+   ],
+   "label": "A business objective stated in the brief that no BRD objective covers blocks BRD approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:brd",
+    "code": "contract.brd_blocked",
+    "details": [
+     [
+      "i-return",
+      "uncovered_intent_item"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "ba-unknown-intent-item",
+   "suite": "BA-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "brd",
+     "path": [
+      "objectives",
+      {
+       "id": "o-no-double"
+      },
+      "intent_ids"
+     ],
+     "value": [
+      "i-ghost"
+     ]
+    }
+   ],
+   "label": "An objective citing an intent item that is not in the model blocks BRD approval, and the real objective item is then uncovered.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:brd",
+    "code": "contract.brd_blocked",
+    "details": [
+     [
+      "i-booking",
+      "uncovered_intent_item"
+     ],
+     [
+      "o-no-double",
+      "unknown_intent_item"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "ba-wrong-dimension",
+   "suite": "BA-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "brd",
+     "path": [
+      "objectives",
+      {
+       "id": "o-return"
+      },
+      "intent_ids"
+     ],
+     "value": [
+      "i-return",
+      "i-staff"
+     ]
+    },
+    {
+     "op": "set",
+     "doc": "brd",
+     "path": [
+      "objectives",
+      {
+       "id": "o-limit"
+      },
+      "intent_ids"
+     ],
+     "value": [
+      "i-staff"
+     ]
+    }
+   ],
+   "label": "An objective resting only on a stakeholder item (wrong dimension) blocks BRD approval, and the limit objective item is then uncovered.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:brd",
+    "code": "contract.brd_blocked",
+    "details": [
+     [
+      "i-limit",
+      "uncovered_intent_item"
+     ],
+     [
+      "o-limit",
+      "wrong_dimension"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "ba-brd-on-other-intent-model",
+   "suite": "BA-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "brd",
+     "path": [
+      "intent_hash"
+     ],
+     "value": "abababababababababababababababababababababababababababababababab"
+    }
+   ],
+   "label": "A BRD derived from an intent model that is not recorded cannot be approved.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:brd",
+    "code": "contract.intent_model_missing",
+    "details": []
+   }
+  },
+  {
+   "id": "ba-no-objectives",
+   "suite": "BA-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "brd",
+     "path": [
+      "objectives"
+     ],
+     "value": []
+    }
+   ],
+   "label": "A BRD with no objective is refused when recorded.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "record:brd",
+    "code": "contract.objectives_and_stakeholders_required",
+    "details": []
+   }
+  },
+  {
+   "id": "ba-hypothesis-unconfirmed",
+   "suite": "BA-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "append",
+     "doc": "intent",
+     "path": [
+      "items"
+     ],
+     "value": [
+      "i-reserve",
+      "DIM-05",
+      "INFERRED",
+      "Members may want to reserve books",
+      [
+       [
+        "src-brief",
+        0,
+        33
+       ]
+      ],
+      "Lending implies demand",
+      [
+       "No reservations wanted"
+      ],
+      "HIGH",
+      null,
+      []
+     ]
+    },
+    {
+     "op": "append",
+     "doc": "brd",
+     "path": [
+      "objectives"
+     ],
+     "value": {
+      "id": "o-reserve",
+      "statement": "Members can reserve books",
+      "measure": "Reservations per week",
+      "target": "over 0",
+      "stakeholder_ids": [
+       "s-librarian"
+      ],
+      "intent_ids": [
+       "i-reserve"
+      ],
+      "confirmation_ref": null
+     }
+    }
+   ],
+   "label": "An objective resting only on an inferred hypothesis needs an owner confirmation before BRD approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:brd",
+    "code": "contract.brd_blocked",
+    "details": [
+     [
+      "o-reserve",
+      "unconfirmed_hypothesis"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-adr-without-alternatives",
+   "suite": "PLAN-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "remove",
+     "doc": "adrs",
+     "path": [
+      0,
+      "options",
+      {
+       "id": "opt-memory"
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "doc": "adrs",
+     "path": [
+      0,
+      "matrix"
+     ],
+     "value": [
+      [
+       "opt-sqlite",
+       "k-durable",
+       "STRONG",
+       "WAL"
+      ],
+      [
+       "opt-sqlite",
+       "k-simple",
+       "ADEQUATE",
+       "One table"
+      ]
+     ]
+    }
+   ],
+   "label": "An ADR with a single option (no alternative) is refused when recorded.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "record:adr:adr-storage",
+    "code": "contract.alternatives_required",
+    "details": []
+   }
+  },
+  {
+   "id": "plan-adr-without-consequences",
+   "suite": "PLAN-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "adrs",
+     "path": [
+      0,
+      "consequences"
+     ],
+     "value": []
+    }
+   ],
+   "label": "An ADR whose decision states no consequence cannot be accepted.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "accept:adr:adr-storage",
+    "code": "contract.adr_blocked",
+    "details": [
+     [
+      "adr",
+      "no_consequences"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-design-invented-feature",
+   "suite": "PLAN-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "append",
+     "doc": "design",
+     "path": [
+      "elements"
+     ],
+     "value": [
+      "c-billing",
+      "COMPONENT",
+      "Billing",
+      "Charges for rooms",
+      [
+       "r-billing"
+      ],
+      []
+     ]
+    }
+   ],
+   "label": "A design element for a feature no baselined requirement asks for (billing) blocks design approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:design",
+    "code": "contract.design_blocked",
+    "details": [
+     [
+      "c-billing",
+      "outside_baseline"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-requirement-not-designed",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "design",
+     "path": [
+      "elements",
+      {
+       "id": "c-loans"
+      },
+      4
+     ],
+     "value": [
+      "r-limit"
+     ]
+    },
+    {
+     "op": "set",
+     "doc": "design",
+     "path": [
+      "elements",
+      {
+       "id": "d-loan"
+      },
+      4
+     ],
+     "value": [
+      "r-limit"
+     ]
+    },
+    {
+     "op": "set",
+     "doc": "design",
+     "path": [
+      "elements",
+      {
+       "id": "p-store"
+      },
+      4
+     ],
+     "value": [
+      "r-limit"
+     ]
+    }
+   ],
+   "label": "A baselined requirement that no design element realizes blocks design approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:design",
+    "code": "contract.design_blocked",
+    "details": [
+     [
+      "r-return",
+      "requirement_not_designed"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-element-unknown-adr",
+   "suite": "PLAN-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "design",
+     "path": [
+      "elements",
+      {
+       "id": "c-booking"
+      },
+      5
+     ],
+     "value": [
+      "adr-ghost"
+     ]
+    }
+   ],
+   "label": "A design element that cites an ADR that does not exist blocks design approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:design",
+    "code": "contract.design_blocked",
+    "details": [
+     [
+      "c-booking",
+      "unknown_adr"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-orphan-requirement",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "remove",
+     "doc": "plan",
+     "path": [
+      "tasks",
+      {
+       "id": "t-return"
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "doc": "plan",
+     "path": [
+      "tasks",
+      {
+       "id": "t-model"
+      },
+      3
+     ],
+     "value": [
+      "r-limit"
+     ]
+    },
+    {
+     "op": "set",
+     "doc": "plan",
+     "path": [
+      "tasks",
+      {
+       "id": "t-store"
+      },
+      3
+     ],
+     "value": [
+      "r-limit"
+     ]
+    },
+    {
+     "op": "remove",
+     "doc": "acceptance",
+     "path": [
+      "criteria",
+      {
+       "id": "ac-return"
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "doc": "acceptance",
+     "path": [
+      "criteria",
+      {
+       "id": "ac-limit"
+      },
+      2
+     ],
+     "value": [
+      "t-limit",
+      "t-model",
+      "t-store"
+     ]
+    }
+   ],
+   "label": "A baselined requirement (same-day return) that no task plans blocks plan approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:plan",
+    "code": "contract.plan_blocked",
+    "details": [
+     [
+      "r-return",
+      "requirement_not_planned"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-orphan-task",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "append",
+     "doc": "plan",
+     "path": [
+      "tasks"
+     ],
+     "value": [
+      "t-poster",
+      "Library poster",
+      "wp-loans",
+      [],
+      [
+       "c-loans"
+      ],
+      [],
+      [
+       "Only the named module and its tests",
+       "Unit tests on the rule and its edges",
+       "A poster exists",
+       [
+        "tests.run",
+        "workspace.write"
+       ],
+       120
+      ],
+      [
+       30,
+       90
+      ]
+     ]
+    }
+   ],
+   "label": "A task that serves no requirement is refused when the plan is recorded.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "record:plan",
+    "code": "contract.invalid_trace",
+    "details": []
+   }
+  },
+  {
+   "id": "plan-task-on-exclusion",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "plan",
+     "path": [
+      "tasks",
+      {
+       "id": "t-return"
+      },
+      3
+     ],
+     "value": [
+      "r-return",
+      "r-fines"
+     ]
+    }
+   ],
+   "label": "A task that plans an excluded requirement (late fines) blocks plan approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:plan",
+    "code": "contract.plan_blocked",
+    "details": [
+     [
+      "t-return",
+      "element_not_serving"
+     ],
+     [
+      "t-return",
+      "excluded_requirement"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-invented-feature",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "plan",
+     "path": [
+      "tasks",
+      {
+       "id": "t-limit"
+      },
+      3
+     ],
+     "value": [
+      "r-limit",
+      "r-reserve"
+     ]
+    }
+   ],
+   "label": "A task for a requirement that is not in the baseline (an invented feature) blocks plan approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:plan",
+    "code": "contract.plan_blocked",
+    "details": [
+     [
+      "t-limit",
+      "element_not_serving"
+     ],
+     [
+      "t-limit",
+      "outside_baseline"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-dependency-cycle",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "plan",
+     "path": [
+      "tasks",
+      {
+       "id": "t-model"
+      },
+      5
+     ],
+     "value": [
+      "t-limit"
+     ]
+    }
+   ],
+   "label": "A dependency cycle among tasks is refused (the backlog must be a DAG).",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:plan",
+    "code": "contract.plan_blocked",
+    "details": [
+     [
+      "t-limit",
+      "dependency_cycle"
+     ],
+     [
+      "t-model",
+      "dependency_cycle"
+     ],
+     [
+      "t-store",
+      "dependency_cycle"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-unknown-dependency",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "plan",
+     "path": [
+      "tasks",
+      {
+       "id": "t-limit"
+      },
+      5
+     ],
+     "value": [
+      "t-store",
+      "t-ghost"
+     ]
+    }
+   ],
+   "label": "A task that depends on a task the plan does not have blocks plan approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:plan",
+    "code": "contract.plan_blocked",
+    "details": [
+     [
+      "t-limit",
+      "unknown_dependency"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-unknown-element",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "plan",
+     "path": [
+      "tasks",
+      {
+       "id": "t-limit"
+      },
+      4
+     ],
+     "value": [
+      "c-ghost"
+     ]
+    }
+   ],
+   "label": "A task that implements a design element that does not exist blocks plan approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:plan",
+    "code": "contract.plan_blocked",
+    "details": [
+     [
+      "t-limit",
+      "element_not_serving"
+     ],
+     [
+      "t-limit",
+      "unknown_element"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-element-not-planned",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "plan",
+     "path": [
+      "tasks",
+      {
+       "id": "t-store"
+      },
+      4
+     ],
+     "value": [
+      "d-loan"
+     ]
+    }
+   ],
+   "label": "A design element (the store port) that no task implements blocks plan approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:plan",
+    "code": "contract.plan_blocked",
+    "details": [
+     [
+      "p-store",
+      "element_not_planned"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-wbs-cycle",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "plan",
+     "path": [
+      "work_packages",
+      {
+       "id": "wp-root"
+      },
+      2
+     ],
+     "value": "wp-loans"
+    }
+   ],
+   "label": "A cycle in the work breakdown structure is refused.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:plan",
+    "code": "contract.plan_blocked",
+    "details": [
+     [
+      "wp-loans",
+      "wbs_cycle"
+     ],
+     [
+      "wp-root",
+      "wbs_cycle"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-empty-work-package",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "append",
+     "doc": "plan",
+     "path": [
+      "work_packages"
+     ],
+     "value": [
+      "wp-later",
+      "Later ideas",
+      "wp-root"
+     ]
+    }
+   ],
+   "label": "A work package with no task and no child blocks plan approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:plan",
+    "code": "contract.plan_blocked",
+    "details": [
+     [
+      "wp-later",
+      "empty_work_package"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plan-cross-project",
+   "suite": "PLAN-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "plan",
+     "path": [
+      "project_id"
+     ],
+     "value": "other"
+    }
+   ],
+   "label": "A plan that belongs to another project is refused at the boundary (no cross-project edge).",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "record:plan",
+    "code": "contract.cross_project",
+    "details": []
+   }
+  },
+  {
+   "id": "trace-requirement-without-criterion",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "remove",
+     "doc": "acceptance",
+     "path": [
+      "criteria",
+      {
+       "id": "ac-return"
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "doc": "acceptance",
+     "path": [
+      "criteria",
+      {
+       "id": "ac-limit"
+      },
+      2
+     ],
+     "value": [
+      "t-limit",
+      "t-model",
+      "t-return",
+      "t-store"
+     ]
+    }
+   ],
+   "label": "A baselined requirement with no acceptance criterion blocks acceptance approval. Its task moves to the remaining criterion, which then accepts a task that does not serve its requirement.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:acceptance",
+    "code": "contract.acceptance_blocked",
+    "details": [
+     [
+      "ac-limit",
+      "task_not_serving"
+     ],
+     [
+      "r-return",
+      "requirement_without_criterion"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-task-without-criterion",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "acceptance",
+     "path": [
+      "criteria",
+      {
+       "id": "ac-return"
+      },
+      2
+     ],
+     "value": [
+      "t-model",
+      "t-store"
+     ]
+    }
+   ],
+   "label": "A task that no acceptance criterion accepts blocks acceptance approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:acceptance",
+    "code": "contract.acceptance_blocked",
+    "details": [
+     [
+      "t-return",
+      "task_without_criterion"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-unknown-test-file",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "acceptance",
+     "path": [
+      "criteria",
+      {
+       "id": "ac-limit"
+      },
+      6
+     ],
+     "value": [
+      [
+       "tests/test_ghost.py",
+       "test_limit",
+       "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+      ]
+     ]
+    }
+   ],
+   "label": "An acceptance criterion checked by a test file that is not in the protected manifest blocks acceptance approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:acceptance",
+    "code": "contract.acceptance_blocked",
+    "details": [
+     [
+      "ac-limit",
+      "unknown_test_file"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-criterion-without-oracle",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "acceptance",
+     "path": [
+      "criteria",
+      {
+       "id": "ac-limit"
+      },
+      6
+     ],
+     "value": []
+    }
+   ],
+   "label": "An acceptance criterion with no test oracle is refused when the acceptance design is recorded.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "record:acceptance",
+    "code": "contract.oracle_required",
+    "details": []
+   }
+  },
+  {
+   "id": "trace-test-file-changed",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "acceptance",
+     "path": [
+      "criteria",
+      {
+       "id": "ac-limit"
+      },
+      6
+     ],
+     "value": [
+      [
+       "tests/test_loans.py",
+       "test_limit",
+       "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"
+      ]
+     ]
+    }
+   ],
+   "label": "An oracle bound to another version of a protected test file blocks acceptance approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:acceptance",
+    "code": "contract.acceptance_blocked",
+    "details": [
+     [
+      "ac-limit",
+      "test_file_changed"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-acceptance-cross-project",
+   "suite": "TRACE-01",
+   "base": "booking",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "acceptance",
+     "path": [
+      "project_id"
+     ],
+     "value": "other"
+    }
+   ],
+   "label": "An acceptance design that belongs to another project is refused at the boundary.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "record:acceptance",
+    "code": "contract.cross_project",
+    "details": []
+   }
+  },
+  {
+   "id": "trace-prd-unknown-requirement",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "prd",
+     "path": [
+      "scope",
+      {
+       "id": "sc-limit"
+      },
+      3
+     ],
+     "value": [
+      "r-limit",
+      "r-ghost"
+     ]
+    }
+   ],
+   "label": "A PRD scope item that realizes a requirement that does not exist blocks PRD approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:prd",
+    "code": "contract.prd_blocked",
+    "details": [
+     [
+      "sc-limit",
+      "unknown_requirement"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-prd-without-scope",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "prd",
+     "path": [
+      "scope"
+     ],
+     "value": []
+    }
+   ],
+   "label": "A PRD with no scope item (no requirement placed) is refused when recorded.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "record:prd",
+    "code": "contract.scope_required",
+    "details": []
+   }
+  },
+  {
+   "id": "trace-prd-objective-not-served",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "remove",
+     "doc": "prd",
+     "path": [
+      "scope",
+      {
+       "id": "sc-return"
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "doc": "prd",
+     "path": [
+      "scope",
+      {
+       "id": "sc-limit"
+      },
+      3
+     ],
+     "value": [
+      "r-limit",
+      "r-return"
+     ]
+    }
+   ],
+   "label": "A BRD objective that no PRD scope item serves blocks PRD approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:prd",
+    "code": "contract.prd_blocked",
+    "details": [
+     [
+      "o-return",
+      "objective_not_served"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-prd-requirement-not-placed",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "prd",
+     "path": [
+      "exclusions"
+     ],
+     "value": []
+    }
+   ],
+   "label": "An approved requirement that the PRD neither scopes nor excludes blocks PRD approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:prd",
+    "code": "contract.prd_blocked",
+    "details": [
+     [
+      "r-fines",
+      "requirement_not_placed"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-prd-excluded-in-scope",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "prd",
+     "path": [
+      "scope",
+      {
+       "id": "sc-return"
+      },
+      3
+     ],
+     "value": [
+      "r-return",
+      "r-fines"
+     ]
+    }
+   ],
+   "label": "A requirement that the PRD both scopes and excludes blocks PRD approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:prd",
+    "code": "contract.prd_blocked",
+    "details": [
+     [
+      "sc-return",
+      "excluded_in_scope"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-requirement-not-approved",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "requirements",
+     "path": [
+      {
+       "id": "r-return"
+      },
+      "decide"
+     ],
+     "value": [
+      "CONFIRMED"
+     ]
+    }
+   ],
+   "label": "A requirement that is confirmed but not approved blocks PRD approval.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "approve:prd",
+    "code": "contract.prd_blocked",
+    "details": [
+     [
+      "sc-return",
+      "requirement_not_approved"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-freeze-not-ready",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "remove",
+     "doc": "answers",
+     "path": [
+      1
+     ]
+    }
+   ],
+   "label": "An unanswered mandatory (Q0 data) question blocks the HG-02 baseline freeze.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "freeze",
+    "code": "contract.baseline_not_ready",
+    "details": [
+     [
+      "q-data",
+      "open_mandatory_questions"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-intent-conflict",
+   "suite": "TRACE-01",
+   "base": "library",
+   "edits": [
+    {
+     "op": "set",
+     "doc": "intent",
+     "path": [
+      "items",
+      0,
+      9
+     ],
+     "value": [
+      [
+       "loan.limit",
+       "5"
+      ]
+     ]
+    },
+    {
+     "op": "set",
+     "doc": "intent",
+     "path": [
+      "items",
+      3,
+      9
+     ],
+     "value": [
+      [
+       "loan.limit",
+       "3"
+      ]
+     ]
+    }
+   ],
+   "label": "Two intent items stating different values for the same fact are an unresolved conflict that blocks the HG-02 freeze.",
+   "skip": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "freeze",
+    "code": "contract.baseline_not_ready",
+    "details": [
+     [
+      "cf-598ed6697dbd",
+      "unresolved_conflicts"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-skip-acceptance-approval",
+   "suite": "TRACE-01",
+   "base": "booking",
+   "skip": [
+    "approve:acceptance"
+   ],
+   "label": "HG-03 is refused while the acceptance design is not approved (no gate skipping).",
+   "edits": [],
+   "extra": [],
+   "expect": {
+    "stopped_at": "hg03",
+    "code": "contract.design_gate_blocked",
+    "details": [
+     [
+      "acceptance",
+      "not_approved"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-stale-adr-superseded",
+   "suite": "TRACE-01",
+   "base": "booking",
+   "extra": [
+    {
+     "do": "record",
+     "kind": "adr",
+     "body": {
+      "project_id": "booking",
+      "id": "adr-storage-v2",
+      "title": "Where bookings are stored (WAL checkpointing)",
+      "context": "Double bookings must be refused even after a restart.",
+      "options": [
+       [
+        "opt-memory",
+        "In-memory list",
+        "Keep bookings in process memory",
+        [
+         "Simplest"
+        ],
+        [
+         "Lost on restart"
+        ]
+       ],
+       [
+        "opt-sqlite",
+        "SQLite table",
+        "Store bookings in the local SQLite store",
+        [
+         "Durable across restarts",
+         "One writer already exists"
+        ],
+        [
+         "Needs a migration"
+        ]
+       ]
+      ],
+      "criteria": [
+       [
+        "k-durable",
+        "Bookings survive a restart"
+       ],
+       [
+        "k-simple",
+        "Little code to maintain"
+       ]
+      ],
+      "matrix": [
+       [
+        "opt-memory",
+        "k-durable",
+        "WEAK",
+        "Nothing is persisted"
+       ],
+       [
+        "opt-memory",
+        "k-simple",
+        "STRONG",
+        "A list"
+       ],
+       [
+        "opt-sqlite",
+        "k-durable",
+        "STRONG",
+        "WAL and synchronous FULL"
+       ],
+       [
+        "opt-sqlite",
+        "k-simple",
+        "ADEQUATE",
+        "One table and one migration"
+       ]
+      ],
+      "requirement_ids": [
+       "r-booking"
+      ],
+      "decision": "opt-sqlite",
+      "rationale": "Durability is required by the objective.",
+      "consequences": [
+       "A schema migration is needed"
+      ],
+      "supersedes": "adr-storage",
+      "version": 1,
+      "revision": 0,
+      "status": "PROPOSED",
+      "approval": null
+     }
+    },
+    {
+     "do": "approve",
+     "kind": "adr",
+     "id": "adr-storage-v2",
+     "decision": "ACCEPT"
+    },
+    {
+     "do": "approve",
+     "kind": "adr",
+     "id": "adr-storage",
+     "decision": "SUPERSEDE",
+     "by": "adr-storage-v2"
+    }
+   ],
+   "label": "After the design is approved, its ADR is superseded: the element now cites an ADR that is no longer accepted, so HG-03 is refused as a stale edge.",
+   "edits": [],
+   "skip": [],
+   "expect": {
+    "stopped_at": "hg03",
+    "code": "contract.design_gate_blocked",
+    "details": [
+     [
+      "acceptance",
+      "not_approved"
+     ],
+     [
+      "design",
+      "not_approved"
+     ],
+     [
+      "element:c-booking->adr:adr-storage",
+      "stale_edge"
+     ],
+     [
+      "plan",
+      "not_approved"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trace-stale-design-revised",
+   "suite": "TRACE-01",
+   "base": "library",
+   "extra": [
+    {
+     "do": "revise",
+     "kind": "design",
+     "edits": [
+      {
+       "op": "set",
+       "doc": "design",
+       "path": [
+        "elements",
+        {
+         "id": "d-loan"
+        },
+        3
+       ],
+       "value": "Member, book, due and returned times"
+      }
+     ]
+    }
+   ],
+   "label": "After the plan and acceptance are approved, the design is revised: the plan names an old design version, so HG-03 is refused as a stale edge.",
+   "edits": [],
+   "skip": [],
+   "expect": {
+    "stopped_at": "hg03",
+    "code": "contract.design_gate_blocked",
+    "details": [
+     [
+      "acceptance",
+      "not_approved"
+     ],
+     [
+      "design",
+      "not_approved"
+     ],
+     [
+      "plan",
+      "not_approved"
+     ],
+     [
+      "plan->design",
+      "stale_edge"
+     ]
+    ]
+   }
+  }
+ ]
+}

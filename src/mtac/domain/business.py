@@ -376,6 +376,8 @@ def brd_from_canonical(data):
             **{name: tuple(build(name, e) for e in data[name]) for name in SECTIONS},
             version=data['version'], revision=data['revision'], state=BrdState(data['state']),
             approval=None if a is None else BrdApproval(a['ref'], a['approver_id'], a['version'], a['content_hash']))
+    except DomainError:
+        raise                                   # the record's own refusal, as it gave it
     except (KeyError, TypeError, ValueError, AttributeError):
         raise DomainError('malformed_brd', 'brd') from None
 
