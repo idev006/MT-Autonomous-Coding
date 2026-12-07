@@ -114,6 +114,43 @@ Behaviour was not changed to fit a label. Where a finding looked surprising, the
 
 - **After rework 2:** 67 cases (BA-01 16, PLAN-01 23, TRACE-01 28); 5 pass cases and 62 defects. All match; no invariant is broken. **Rework 2 has not been reviewed.**
 
+## Review 4: blind reviewer agent on Fable 5.2, of rework 2 (2026-12-07)
+- **Asked by:** the owner: "ให้ Fable 5.2 รีวิว" ("have Fable 5.2 review it").
+- **Reviewer:** a new reviewer agent with the model set explicitly. It reported `claude-fable-5-2`, a different model from the author (Opus 5.5). It was told not to read reviews 1 to 3, the evidence, the handover, the plan or any commit message. It worked read-only; it ran the harness and about 20 probe cases of its own in temporary directories.
+- **Corpus reviewed:** the 67-case corpus of commit `b593f15` (SHA-256 `20c5d8e81d1d00d60acc4389970d66adc5f4ea1c95a3554f7036ec60f77d7db7`).
+- **Result as reported:** harness 67/67. **CORRECT 61, CONCERN 6, WRONG 0.** No expected result is wrong: each is the rule the code applies, at the step where it applies it.
+- **The six concerns, and the author's check of each in the code:**
+
+| Case | Concern | Checked |
+|---|---|---|
+| `trace-freeze-not-ready` | the label says the baseline binding (MAC-002) "is covered by the change-loop cases", but no case seeds an ungoverned change against an active baseline (`phase_closed`, `baseline_active`) | holds: the change-loop cases cover staleness after a governed change only |
+| `trace-criterion-on-excluded-requirement` | the label does not explain `criterion_without_requirement`; and the case would belong to PLAN-01 (scope), like the task and ADR cases on an exclusion | holds: `domain/trace.py` adds a SPECIFIES edge only for a requirement in scope, so a criterion on an exclusion has none |
+| `trace-requirement-without-criterion` | filing: coverage of the scope is PLAN-01, as for the design and plan versions of the same defect | holds against the stated rule |
+| `plan-unknown-element` | filing: a task citing an element that does not exist is a broken link (TRACE-01); the rule's "content" and "links" overlap and should say which wins | holds |
+| `plan-agent-approves` | the refusal is the transport role check, not the owner-only rule: `design.record` needs the same APPROVER role as `design.approve`, and an APPROVER caller runs as the OWNER, so the domain owner check is never reached and the case does not show "an agent may draft, only the owner approves" | holds: `communication/topics.py` (`design.record` and `design.approve`, `Role.APPROVER`), `core/facade.py` `_owner`. This is the WP-07a design (only the owner records design records through the facade), not a defect, but the label claims more than the case shows |
+| `plan-adr-on-excluded-requirement` | the label says "excluded requirement", but the finding is `r-fines outside_baseline`: the ADR rule does not read the PRD exclusions | holds: `domain/architecture.py` `adr_blockers` checks the frozen requirement set only |
+
+- **Gaps, as ranked by the reviewer** (each probe it ran was refused by the code, so these are missing cases, not code defects):
+  1. baseline immutability without a reopen: restating or deciding a requirement, revising the BRD or PRD, a second freeze, a move to DISCOVERY;
+  2. freeze and HG-02 preconditions: PRD not approved, PRD on an unapproved or stale BRD, HG-02 with no freeze, an ADR or design before HG-02;
+  3. forged or wrong bindings: a design naming a baseline that is not the active one, the plan, acceptance and manifest equivalents, a body claiming state or approval (`claims_authority`);
+  4. owner-only approval for the other record kinds and gates (the harness has an agent form only for approve and transition);
+  5. change paths: a change that moves a requirement out of scope; the stale edges `baseline->requirement`, `baseline->prd`, `baseline->brd`, `brd->intent`, `prd->brd` are produced by no case;
+  6. gate and record-set defects: plan not approved at acceptance approval, `ambiguous_record`, a missing plan or acceptance design at HG-03;
+  7. content rules never seeded (BA-01, PLAN-01 and requirement rules it lists);
+  8. cross-project claims by records other than the plan, and a caller without access to the project.
+- **On the harness method:**
+  - the expectations are copies of observed output, so a match shows stability, not correctness; the label review is the only independent check;
+  - the trace difference is empty before the freeze and one-sided (it shows findings a defect adds, not ones it removes), and the reference does not apply the case's skips;
+  - "a refused step changes nothing" compares the revision and the event sequence only;
+  - every step runs as the owner except approve and transition; the domain functions `business.confirm` and `business.decide` are called nowhere in `src/mtac` (checked);
+  - nothing after APPROVED can be exercised;
+  - semantic defects are out of reach (for example, `pass-library-baseline-change` passes by re-recording an unchanged design against a changed requirement);
+  - there is no PLAN-01 pass case;
+  - the evidence is mock only: synthetic, temporary SQLite, one platform.
+- **Status:** recorded and checked; **not acted on.** The corpus is unchanged and stays `PENDING`.
+
 ## For the owner
-- The 67-case corpus of rework 2 has not been reviewed. A further review should use a model other than the author's (the reviewer agent can be run on another model by name) or a person.
-- Then: accept the AI reviews in place of a human review (an exception to MAC-APP-006 D, as in MAC-APP-019, recorded, with the corpus reading `OWNER_EXCEPTION`); or review the sheet yourself, or name a reviewer. The corpus stays `PENDING` until then.
+- Review 4 (Fable 5.2, blind) of the 67-case corpus found no wrong expected result, 6 concerns about wording and filing, and coverage gaps. None of these has been acted on.
+- The owner chooses whether the six concerns (and which gaps) are fixed first (rework 3).
+- Then, owner decision 1: accept the AI reviews in place of a human review (an exception to MAC-APP-006 D, as in MAC-APP-019, recorded, with the corpus reading `OWNER_EXCEPTION`); or review the sheet yourself, or name a reviewer. The corpus stays `PENDING` until then.

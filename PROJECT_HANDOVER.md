@@ -577,3 +577,9 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - **owner decision 1** (MAC-APP-006 D) is still to be taken: accept the AI reviews as an exception (as in MAC-APP-019), review personally, or name a reviewer. The corpus stays PENDING;
   - not covered (listed in the evidence): two intent snapshots, `ambiguous_record`, the trace's orphan-task rule with an active baseline, trace information before the freeze, real cross-project versions.
 - **Next:** owner decision 1 (and any further review), then WP-P05-09, the G05 decision packet.
+
+## Update 2026-12-07 - WP-P05-08 review 4 (Fable 5.2, blind) of rework 2
+- **Asked by the owner:** "ให้ Fable 5.2 รีวิว". The reviewer agent reported `claude-fable-5-2`. It was blind to reviews 1 to 3, the evidence, the handover and the commit messages, and worked read-only.
+- **Result:** on the 67-case corpus of `b593f15`: CORRECT 61, CONCERN 6, WRONG 0. Concerns: 2 label wordings, 3 filings, 1 case whose refusal is the transport role check rather than the owner-only rule. It also ranked 8 coverage gaps, led by baseline immutability without a reopen, freeze preconditions and forged bindings. Each concern was checked in the code and holds (`docs/evidence/P05/WP08_LABEL_REVIEW.md`).
+- **Not acted on:** the corpus is unchanged and stays PENDING.
+- **Next:** the owner chooses whether to fix the concerns (and which gaps) first; then owner decision 1; then WP-P05-09.
