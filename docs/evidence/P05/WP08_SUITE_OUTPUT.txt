@@ -1,5 +1,5 @@
 G05 corpus mtac-g05-corpus-1: 67 cases
-Label review: PENDING (P05 owner decision 1 (MAC-APP-006 D): not yet taken; none yet)
+Label review: OWNER_EXCEPTION (P05 owner decision 1 (MAC-APP-006 D): the AI reviews are accepted in place of human review (exception, as MAC-APP-019); AI only: Claude Code (Opus 5.5) and reviewer agents (Opus 5.5, Fable 5.2), reviews 1 to 4, 2026-12-07; no human review)
 MATCH    TRACE-01 pass-booking                             APPROVED, trace 1/1
 MATCH    TRACE-01 pass-library                             APPROVED, trace 2/2
 MATCH    BA-01    ba-objective-without-measure             record:brd contract.invalid_text objective.measure:invalid_text | trace+ -
@@ -75,4 +75,4 @@ pass cases APPROVED with a clean trace: 5/5
 trace coverage of pass cases (baselined requirements): 8/8
 invariant violations: 0
 G05 thresholds: PASS
-Label review is PENDING: this run is not G05 evidence on its own.
+Label review: no person reviewed the labels; the owner accepted the AI reviews as a recorded exception (docs/ssot/APPROVAL_REGISTER.md MAC-APP-022). G05 carries this as a limitation.

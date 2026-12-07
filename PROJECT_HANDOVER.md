@@ -583,3 +583,12 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Result:** on the 67-case corpus of `b593f15`: CORRECT 61, CONCERN 6, WRONG 0. Concerns: 2 label wordings, 3 filings, 1 case whose refusal is the transport role check rather than the owner-only rule. It also ranked 8 coverage gaps, led by baseline immutability without a reopen, freeze preconditions and forged bindings. Each concern was checked in the code and holds (`docs/evidence/P05/WP08_LABEL_REVIEW.md`).
 - **Not acted on:** the corpus is unchanged and stays PENDING.
 - **Next:** the owner chooses whether to fix the concerns (and which gaps) first; then owner decision 1; then WP-P05-09.
+
+## Update 2026-12-07 - P05 owner decision 1 recorded (MAC-APP-022)
+- **Owner's words:** "ยอมรับรีวิวของ AI เป็นข้อยกเว้นแบบ MAC-APP-019", in answer to the choice between fixing review 4's concerns first and taking decision 1 now.
+- **Recorded:** `docs/ssot/APPROVAL_REGISTER.md` MAC-APP-022. The G05 corpus labels are accepted on the AI reviews (1 to 4) in place of the human review of MAC-APP-006 D, as reviewed in review 4 (no rework 3). No person reviewed them. G05 carries this as a limitation, as G04 does for MAC-APP-019.
+- **Changed:** the corpus `review` block reads `OWNER_EXCEPTION` with the record (only that block changed; SHA-256 as stored in Git `258e1041…`). The harness loader refuses an exception without a record; the report and the review sheet print the exception, and the sheet prints the corpus SHA-256 (LF line ends, so a Windows checkout gives the same).
+- **Results:** G05 tests 33 OK; suite exit 0, 67/67, thresholds PASS, the report prints the exception; FULL exit 0 (product 934/933/1, lab 102/84/18, specs 24/24; known-gap check exit 1 as expected). A first FULL run on the same tree, under machine load (about twice the usual time), failed two timing tests (`test_job_sampler` CPU share, `test_config` concurrent writers hit the 60 s join timeout); the unchanged re-run passed. Both are recorded in the evidence.
+- **Open:** review 4's six concerns and its ranked gaps (`docs/evidence/P05/WP08_LABEL_REVIEW.md`); any change to a case, label or expectation needs a new review or owner decision.
+- **Next:** WP-P05-09, the G05 decision packet. The G05 gate decision is the owner's.
+

@@ -82,16 +82,23 @@ class CorpusSuite(unittest.TestCase):
 
     def test_the_label_review_state_is_recorded(self):
         review = self.data['review']
-        self.assertIn(review['status'], h.REVIEW_STATES)
+        self.assertEqual(review['status'], 'OWNER_EXCEPTION')                 # P05 owner decision 1
         self.assertIn('MAC-APP-006 D', review['decision'])
+        self.assertEqual(review['record'], 'docs/ssot/APPROVAL_REGISTER.md MAC-APP-022')
+        self.assertIn('no human review', review['reviewer'])
 
     def test_report_and_review_sheet(self):
         text = h.report(self.data, self.result)
         self.assertIn('G05 thresholds: PASS', text)
         self.assertIn('suite PLAN-01  matched 23/23', text)
-        if self.data['review']['status'] == 'PENDING':
-            self.assertIn('not G05 evidence on its own', text)
+        self.assertIn('owner accepted the AI reviews as a recorded exception (docs/ssot/APPROVAL_REGISTER.md '
+                      'MAC-APP-022)', text)
+        self.assertNotIn('not G05 evidence on its own', text)
+        pending = dict(self.data, review={'status': 'PENDING', 'decision': 'd', 'reviewer': 'r'})
+        self.assertIn('not G05 evidence on its own', h.report(pending, self.result))
         sheet = h.review_sheet(self.data)
+        self.assertIn('**Exception record:** docs/ssot/APPROVAL_REGISTER.md MAC-APP-022', sheet)
+        self.assertIn(h.corpus_sha256(), sheet)
         for c in self.data['cases']:
             self.assertIn('`%s` (%s, base %s' % (c['id'], c['suite'], c['base']), sheet)
             self.assertIn(c['label'], sheet)
@@ -124,6 +131,7 @@ class Loader(unittest.TestCase):
         self.assertEqual(len(self.load(self.good)['cases']), 67)
 
     def test_format_and_review(self):
+        self.refuses(lambda d: d['review'].pop('record'), 'review record')
         self.refuses(lambda d: d.update(format='mtac-g05-corpus-0'), 'format')
         self.refuses(lambda d: d['review'].update(status='APPROVED'), 'review')
         self.refuses(lambda d: d['review'].update(reviewer=''), 'review')

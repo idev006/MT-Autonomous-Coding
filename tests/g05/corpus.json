@@ -3,9 +3,10 @@
  "title": "G05 design-trace corpus (WP-P05-08). Synthetic only: a room-booking and a library-loans project; no real people, data or systems.",
  "labels_written_by": "AI (Claude Code), 2026-12-07",
  "review": {
-  "status": "PENDING",
-  "decision": "P05 owner decision 1 (MAC-APP-006 D): not yet taken",
-  "reviewer": "none yet"
+  "status": "OWNER_EXCEPTION",
+  "decision": "P05 owner decision 1 (MAC-APP-006 D): the AI reviews are accepted in place of human review (exception, as MAC-APP-019)",
+  "reviewer": "AI only: Claude Code (Opus 5.5) and reviewer agents (Opus 5.5, Fable 5.2), reviews 1 to 4, 2026-12-07; no human review",
+  "record": "docs/ssot/APPROVAL_REGISTER.md MAC-APP-022"
  },
  "denominators": {
   "BA-01": 16,

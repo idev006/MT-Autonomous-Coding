@@ -276,3 +276,20 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - merge, release or deployment.
 
   Each of those needs its own owner decision or batch approval, as listed in CR-001.
+
+## MAC-APP-022 — 2026-12-07 — P05 owner decision 1: G05 corpus label review (exception to MAC-APP-006 D)
+- **Question:** after four AI reviews of the G05 corpus and two reworks, the last review (review 4, a blind reviewer agent on Fable 5.2, of commit `b593f15`) found CORRECT 61, CONCERN 6, WRONG 0, and ranked coverage gaps. The AI asked the owner to choose:
+  1. fix the six concerns and the top gaps first (rework 3); or
+  2. take decision 1 now: accept the AI reviews as an exception like MAC-APP-019, review the labels personally, or name a reviewer.
+- **Owner's words:** "ยอมรับรีวิวของ AI เป็นข้อยกเว้นแบบ MAC-APP-019" ("accept the AI review as an exception, as in MAC-APP-019").
+- **Recorded as:**
+  - the labels of `tests/g05/corpus.json` (`mtac-g05-corpus-1`, 67 cases: BA-01 16, PLAN-01 23, TRACE-01 28) are accepted on the AI reviews (reviews 1 to 4 in `docs/evidence/P05/WP08_LABEL_REVIEW.md`), **in place of** the human review that MAC-APP-006 D requires. No person reviewed the labels;
+  - they are accepted **as reviewed in review 4**, without rework 3: its six concerns (two label wordings, three filings, and `plan-agent-approves` showing the transport role check rather than the owner-only rule) and its gaps stay open and are listed in the evidence;
+  - the corpus `review` block reads `OWNER_EXCEPTION` and names this record; the suite report and the review sheet print the exception;
+  - G05 carries it as a **limitation**, as G04 does for MAC-APP-019: the design-trace oracle was not human-reviewed.
+- **Scope:** this corpus only, at the SHA-256 printed in `docs/evidence/P05/WP08_LABEL_REVIEW.md` after this record (the file as stored in Git, LF line ends). Any later change to a case, label or expectation needs a new review or a new owner decision.
+- **This does not:**
+  - change MAC-APP-006 D for other oracles or later phases;
+  - decide G05, which still needs the WP-P05-09 decision packet and the owner's gate decision;
+  - authorize live Codex or Claude runs, live network fetching, real data, merge, release or deployment.
+
