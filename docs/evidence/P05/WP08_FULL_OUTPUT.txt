@@ -1,5 +1,5 @@
-WP-P05-08 FULL
-Started UTC 2026-12-07T10:47:13Z; base commit 6c85b2a9e5bba2734ecc4e961f3de7c84bbcafe0 + working-tree changes listed by hash below
+WP-P05-08 FULL (labels reviewed)
+Started UTC 2026-12-07T11:02:12Z; base commit e6fa80a0ffbd568169390d4e6545e64410064dba + working-tree changes listed by hash below
 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
 Windows-11-10.0.26300-SP0 64bit
 SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
@@ -118,7 +118,7 @@ test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.t
 test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
 test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
 test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
-Ran 102 tests in 89.024s
+Ran 102 tests in 81.990s
 OK (skipped=18)
 === Command: python -m unittest discover -s tests -t . -v  (product, P02+)  [exit 0]
 test_checker_detects_each_violation_kind (tests.architecture.test_central_paths_and_config.CentralPathsAndConfig.test_checker_detects_each_violation_kind) ... ok
@@ -1047,7 +1047,7 @@ test_codex_home_never_inside_the_trusted_root (tests.unit.test_wp00_isolation.Se
 test_every_trusted_dir_must_be_inside_the_trusted_root (tests.unit.test_wp00_isolation.SeparationTests.test_every_trusted_dir_must_be_inside_the_trusted_root) ... ok
 test_sibling_layout_is_accepted (tests.unit.test_wp00_isolation.SeparationTests.test_sibling_layout_is_accepted) ... ok
 test_trusted_state_inside_the_workspace_root_is_refused (tests.unit.test_wp00_isolation.SeparationTests.test_trusted_state_inside_the_workspace_root_is_refused) ... ok
-Ran 926 tests in 365.707s
+Ran 926 tests in 265.923s
 OK (skipped=1)
 === Command: python specs/v060/validate.py  [exit 0]
 test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
@@ -1059,7 +1059,7 @@ test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
 test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
 test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
 test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
-Ran 9 tests in 0.037s
+Ran 9 tests in 0.034s
 OK
 === Command: python specs/v060/test_persistence.py -v  [exit 0]
 test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
@@ -1068,7 +1068,7 @@ test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk)
 test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok
 test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
 test_schema (__main__.PersistenceChecks.test_schema) ... ok
-Ran 6 tests in 0.025s
+Ran 6 tests in 0.013s
 OK
 === Command: python specs/v060/test_studio_policy.py -v  [exit 0]
 test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok
@@ -1083,7 +1083,7 @@ test_authority (__main__.BoundaryChecks.test_authority) ... ok
 test_engine (__main__.BoundaryChecks.test_engine) ... ok
 test_shell (__main__.BoundaryChecks.test_shell) ... ok
 test_tiers (__main__.BoundaryChecks.test_tiers) ... ok
-Ran 4 tests in 0.001s
+Ran 4 tests in 0.000s
 OK
 === Command: MTAC_RUN_KNOWN_GAPS=1 python -m unittest test_codex_sandbox_canary.SandboxCanaryTests (default ~/.codex known gap, expected FAIL)  [exit 1]
 test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox) ... FAIL
@@ -1094,9 +1094,9 @@ test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.S
 test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
 FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
 AssertionError: 'OPENED' == 'OPENED'
-Ran 6 tests in 6.211s
+Ran 6 tests in 2.711s
 FAILED (failures=1)
-Finished UTC 2026-12-07T10:55:05Z
+Finished UTC 2026-12-07T11:08:11Z
 Overall: PASS (all suites exit 0; known gap exit 1 as expected)
 
 Source SHA-256:

@@ -1115,7 +1115,7 @@
      "value": []
     }
    ],
-   "label": "An objective that names no stakeholder is refused; the stakeholder is then left without an objective.",
+   "label": "An objective that names no stakeholder is refused when the BRD is recorded (every objective traces to a stakeholder).",
    "skip": [],
    "extra": [],
    "expect": {
@@ -1822,7 +1822,7 @@
      ]
     }
    ],
-   "label": "A task that plans an excluded requirement (late fines) blocks plan approval.",
+   "label": "A task that plans an excluded requirement (late fines) blocks plan approval. Its design element serves no excluded requirement, so the task is also reported as not served by its element.",
    "skip": [],
    "extra": [],
    "expect": {
@@ -1861,7 +1861,7 @@
      ]
     }
    ],
-   "label": "A task for a requirement that is not in the baseline (an invented feature) blocks plan approval.",
+   "label": "A task for a requirement that is not in the baseline (an invented feature) blocks plan approval. No design element serves that requirement, so the task is also reported as not served by its element.",
    "skip": [],
    "extra": [],
    "expect": {
@@ -1976,7 +1976,7 @@
      ]
     }
    ],
-   "label": "A task that implements a design element that does not exist blocks plan approval.",
+   "label": "A task that implements a design element that does not exist blocks plan approval; a missing element cannot serve the task, which is reported too.",
    "skip": [],
    "extra": [],
    "expect": {
@@ -2110,7 +2110,7 @@
      "value": "other"
     }
    ],
-   "label": "A plan that belongs to another project is refused at the boundary (no cross-project edge).",
+   "label": "A plan recorded under one project that claims another project is refused at the boundary before it is stored, so none of its edges can reach into the other project.",
    "skip": [],
    "extra": [],
    "expect": {
@@ -2322,7 +2322,7 @@
      "value": "other"
     }
    ],
-   "label": "An acceptance design that belongs to another project is refused at the boundary.",
+   "label": "An acceptance design recorded under one project that claims another project is refused at the boundary before it is stored.",
    "skip": [],
    "extra": [],
    "expect": {
@@ -2731,7 +2731,7 @@
      "by": "adr-storage-v2"
     }
    ],
-   "label": "After the design is approved, its ADR is superseded: the element now cites an ADR that is no longer accepted, so HG-03 is refused as a stale edge.",
+   "label": "After HG-02 and the approvals, the design's ADR is superseded. The element now cites an ADR that is no longer accepted (a stale edge), so the design approval no longer holds, nor do the plan and acceptance approvals built on it: HG-03 is refused with all four.",
    "edits": [],
    "skip": [],
    "expect": {
@@ -2781,7 +2781,7 @@
      ]
     }
    ],
-   "label": "After the plan and acceptance are approved, the design is revised: the plan names an old design version, so HG-03 is refused as a stale edge.",
+   "label": "After the plan and acceptance are approved, the design is revised. The new design version is a draft, the plan names the old version (a stale edge), and the plan and acceptance approvals built on it no longer hold: HG-03 is refused with all four.",
    "edits": [],
    "skip": [],
    "expect": {

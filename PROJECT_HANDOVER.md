@@ -544,4 +544,5 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Open:**
   - **owner decision 1** (MAC-APP-006 D), the label review: review personally, name a reviewer, or record an exception. Until then the run is not G05 evidence on its own;
   - `TEST-G05` records no owner decision.
+- **Label review (owner request "คุณดำเนินการตรวจสอบ"):** the AI reviewed all 47 labels and reworded 8 of them; no expected result changed (`docs/evidence/P05/WP08_LABEL_REVIEW.md`). The state stays PENDING: a same-model review is not the human review of MAC-APP-006 D. The owner chooses whether to accept it as an exception (as in MAC-APP-019) or to review it, or have a person review it.
 - **Next:** WP-P05-09, the G05 decision packet, after the label review.

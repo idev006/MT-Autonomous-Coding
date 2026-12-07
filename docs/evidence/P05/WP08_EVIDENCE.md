@@ -12,7 +12,7 @@
 ## What was built
 | Item | Where | Behaviour |
 |---|---|---|
-| Corpus | `tests/g05/corpus.json` (format `mtac-g05-corpus-1`, SHA-256 `763da861…`) | <ul><li>**Bases:** two complete synthetic designs: intent model, requirements, interview, BRD, PRD, ADRs, design, plan, acceptance design and the protected acceptance test files.</li><li>**47 cases** with fixed denominators: BA-01 12, PLAN-01 16, TRACE-01 19. Two are pass cases (`pass-booking`, `pass-library`); 45 seed one defect each.</li><li>A case seeds its defect as edits to the base records, steps left out (`skip`) or steps added before HG-03 (`extra`).</li><li>References between records are tokens the harness resolves from the store just before it sends a record, as a client would: the intent hash, the current version of a record, the active baseline, the manifest and a test file's hash.</li><li>Each case has a label (what must happen) and the exact expected result: the refused step, the refusal code and every finding; or, for a pass case, APPROVED with a clean trace.</li><li>The review state is in the corpus: `PENDING`, decision "P05 owner decision 1 (MAC-APP-006 D): not yet taken", reviewer "none yet".</li></ul> |
+| Corpus | `tests/g05/corpus.json` (format `mtac-g05-corpus-1`, SHA-256 `70307f1b…`) | <ul><li>**Bases:** two complete synthetic designs: intent model, requirements, interview, BRD, PRD, ADRs, design, plan, acceptance design and the protected acceptance test files.</li><li>**47 cases** with fixed denominators: BA-01 12, PLAN-01 16, TRACE-01 19. Two are pass cases (`pass-booking`, `pass-library`); 45 seed one defect each.</li><li>A case seeds its defect as edits to the base records, steps left out (`skip`) or steps added before HG-03 (`extra`).</li><li>References between records are tokens the harness resolves from the store just before it sends a record, as a client would: the intent hash, the current version of a record, the active baseline, the manifest and a test file's hash.</li><li>Each case has a label (what must happen) and the exact expected result: the refused step, the refusal code and every finding; or, for a pass case, APPROVED with a clean trace.</li><li>The review state is in the corpus: `PENDING`, decision "P05 owner decision 1 (MAC-APP-006 D): not yet taken", reviewer "none yet".</li></ul> |
 | Harness | `tests/g05/harness.py` | <ul><li>Runs each case through the real core: the WP-07a and WP-07b facade topics, on a fresh SQLite state per case.</li><li>Every case runs the same named steps: intake, BRD, PRD, freeze, HG-02, ADRs, design, plan, acceptance, extra steps, HG-03, then a `design.trace` query. The run stops at the first refused step.</li><li>**Loader:** refuses a corpus whose format, review state, bases, denominators, ids, suites, labels, edits, extra steps or expectations are unsound.</li><li>**Invariants on every case:** no internal failure; a refused step changes nothing (project revision and event stream); a stopped case never reaches APPROVED; an APPROVED design has a clean trace.</li><li>**Thresholds:** every case matches its label and no invariant is broken. This implies detection 100 % and clean passes 100 %; both are reported.</li><li>`python -m tests.g05.harness` prints the report and exits 0 only when the thresholds hold. `--review-sheet` prints the label review sheet.</li></ul> |
 | Parser fix | `domain/intent.py`, `business.py`, `product.py`, `architecture.py` (ADR and design), `plan.py`, `acceptance.py` | Each canonical-form parser now passes the record's own refusal through unchanged. Before, a `DomainError` from the record (for example `alternatives_required` or `scope_required`) was caught as a `ValueError` and replaced by `malformed_*`, so the corpus could not see which rule refused. Two existing tests were updated to the specific reason. |
 
@@ -56,13 +56,13 @@ The rest cover BRD, PRD, design, acceptance, freeze and HG-03 rules (the review 
   | Invariant violations | 0 |
 
   Thresholds: PASS. Label review: PENDING.
-- **Label review sheet:** `docs/evidence/P05/WP08_LABEL_REVIEW_SHEET.md` (SHA-256 `1178aaee…`). One row per case: label, what was seeded and the expected result.
+- **Label review sheet:** `docs/evidence/P05/WP08_LABEL_REVIEW_SHEET.md` (SHA-256 `11c05cdd…`). One row per case: label, what was seeded and the expected result.
 - **New:** `tests/unit/test_g05_corpus.py`, **25 tests**:
   - the corpus meets every threshold; each suite is at its denominator; detection and coverage; every defect stops before approval; the plan's defects are present; the review state is recorded; report and review sheet;
   - the loader refuses an unsound format, review, base, denominator, id, suite, label, skip, extra step, expectation or edit;
   - edits by path and by element id, the base left unchanged, unknown ids, steps and tokens refused;
   - the harness is not vacuous: a wrong code, step or finding list, a defect labelled as a pass, a pass that is not approved, one wrong label failing the suite, a suite without a pass or a defect, a refused step that changes state, an internal failure, and an APPROVED state after a stop or with findings are each detected.
-- **FULL** on the working tree (`docs/evidence/P05/WP08_FULL_OUTPUT.txt`, SHA-256 `39c07a74…`). Every suite exited 0; the known-gap check exited 1, as expected.
+- **FULL** on the working tree (`docs/evidence/P05/WP08_FULL_OUTPUT.txt`, SHA-256 `bb3dfa13…`). Every suite exited 0; the known-gap check exited 1, as expected.
 
   | Suite | Run | Pass | Skip |
   |---|---|---|---|
@@ -76,6 +76,12 @@ The rest cover BRD, PRD, design, acceptance, freeze and HG-03 rules (the review 
     - **1 check that repeated another:** `detected == len(defects)` in the thresholds. It follows from every row matching plus the invariants. It was removed, and so was `clean == len(passes)`, which follows in the same way. Both counts are still reported.
   - **Run 2: 3/3 killed.** This covered the two parser mutants and the remaining `not broken` threshold.
   - The mutants covered: each parser's pass-through; each loader check; edits by id and the copy of the base; unknown steps and tokens; each invariant; the exact match of step, code and findings; the pass-case conditions; and each threshold term.
+
+## Label review by the AI (owner request, 2026-12-07)
+- The owner answered decision 1 with "คุณดำเนินการตรวจสอบ" ("you carry out the review"). The record is `docs/evidence/P05/WP08_LABEL_REVIEW.md`.
+- **Result:** 39 labels were correct; 8 were reworded so that each explains every expected finding and claims no more than the case shows. No expected result changed, and the suite still matches 47/47.
+- **The review state stays PENDING.** The reviewer is the model that wrote the labels, so it is not the human review of MAC-APP-006 D. Accepting it in its place is an owner exception (as in MAC-APP-019), and has not been granted.
+- The suite output, review sheet and FULL output above were regenerated after the rewording.
 
 ## What this does not do
 - **No G05 decision.** The label review is pending (owner decision 1), and the decision packet is WP-09.
