@@ -1,6 +1,8 @@
 # WP-P05-08 mutation check
 
-## Run 1: scratch copy, cwd = copy, PYTHONPATH=src; .venv/Scripts/python.exe mutate_p05_wp08.py
+Scratch copy of src and tests; cwd = the copy, PYTHONPATH=src; each mutant runs python -W error -m unittest on the listed tests.
+
+## Run 1 (first corpus): mutate_p05_wp08.py
 BASELINE exit 0 (OK)
 KILLED   intent.py 'except DomainError:'
 KILLED   business.py 'except DomainError:'
@@ -34,9 +36,36 @@ KILLED   harness.py 'and passes and defects)'
 SURVIVED harness.py 'detected == len(defects) and'
 27/30 killed
 
-## Run 2: the survivors of run 1, after the fixes; .venv/Scripts/python.exe mutate_p05_wp08_run2.py
+## Run 2 (run-1 survivors after the fixes): mutate_p05_wp08_run2.py
 BASELINE exit 0 (OK)
 KILLED   product.py 'except DomainError:'
 KILLED   acceptance.py 'except DomainError:'
 KILLED   harness.py 'ok = all(m for _, _, m in rows) and not broken and passes and defects'
 3/3 killed
+
+## Run 3 (rework after the independent label review): mutate_p05_wp08_run3.py
+BASELINE exit 0 (OK)
+KILLED   facade.py '((subject, exc.reason),) if subject and DETAIL_REASON.match(exc.reason'
+KILLED   facade.py 'isinstance(exc.subject, str) and DETAIL_SUBJECT.match(exc.subject)'
+NOT FOUND or not unique harness.py "    return (obs['stopped_at'], obs['code'], obs['details'], obs['trace_added']) "
+KILLED   harness.py 'if name == self.until:'
+KILLED   harness.py "until = obs['stopped_at'] if obs['stopped_at'] in names else 'hg03'"
+KILLED   harness.py "obs['trace_added'] = sorted(f for f in obs['trace']['findings'] if f n"
+KILLED   harness.py "self.broken.append('the other project changed')"
+KILLED   harness.py "self.broken.append('other project: %s refused (%s)' % (name, res.error"
+KILLED   harness.py "bad = bad + ['clean reference refused at %s (%s)' % (ref['stopped_at']"
+KILLED   harness.py "broken += ['clean reference: ' + b for b in bad]"
+KILLED   harness.py "(new if k == 'project_id' and v == old else"
+KILLED   harness.py "self._manifest(dict(self.docs['manifest'], **x['files']))"
+KILLED   harness.py "self.agent if x.get('as') == 'agent' else None)"
+KILLED   harness.py "self.tag = '9' if project == OTHER else '8'"
+KILLED   harness.py "_need(case.get('other') is None or (case['other'] in data['bases'] and"
+KILLED   harness.py "_need(isinstance(exp.get('trace'), list), cid + ': expect trace')"
+KILLED   harness.py 'other = self._setup_other() if self.other else None'
+16/17 killed
+
+## Run 4 (the run-3 mutant whose pattern was wrong, and the UTF-8 output fix): mutate_p05_wp08_run4.py
+BASELINE exit 0 (OK)
+KILLED   harness.py "return (obs['stopped_at'], obs['code'], obs['details'], obs['trace_add"
+KILLED   harness.py "sys.stdout.reconfigure(encoding='utf-8')"
+2/2 killed

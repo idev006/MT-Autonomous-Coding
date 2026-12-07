@@ -546,3 +546,20 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - `TEST-G05` records no owner decision.
 - **Label review (owner request "คุณดำเนินการตรวจสอบ"):** the AI reviewed all 47 labels and reworded 8 of them; no expected result changed (`docs/evidence/P05/WP08_LABEL_REVIEW.md`). The state stays PENDING: a same-model review is not the human review of MAC-APP-006 D. The owner chooses whether to accept it as an exception (as in MAC-APP-019) or to review it, or have a person review it.
 - **Next:** WP-P05-09, the G05 decision packet, after the label review.
+
+## Update 2026-12-07 - WP-P05-08 corpus rework after the independent label review
+- **Asked by the owner:** "ผมปรับ เอไอที่ใช้รีวิว เริ่มรีวิวได้" (review with the changed reviewer AI), then "Yes, rework it".
+- **Review 2:** a separate, blind reviewer agent. It reported its model as `claude-opus-5-5`, the same as the author, so the owner's change of reviewer AI did not reach it. It found no wrong expected result. It raised 12 concerns and 8 coverage gaps, and each was checked in the code (`docs/evidence/P05/WP08_LABEL_REVIEW.md`).
+- **Rework:**
+  - the harness now compares the trace findings each defect adds against a clean reference run, so the orphan rules of the trace engine are observed on every case;
+  - cross-project edges are tested against a fully set-up other project that has the cited ids;
+  - `core/facade.py`: a plain refusal names its field in `details` (a field name, never a value);
+  - seeds were cleaned (one defect per case), suites refiled, 15 cases added and 1 redundant case removed: 61 cases (BA-01 15, PLAN-01 23, TRACE-01 23);
+  - the review sheet shows every seeded value;
+  - `--review-sheet` writes UTF-8 (it crashed on a Windows pipe).
+- **Results:** suite 61/61, 57/57 defects stopped, 4/4 passes with trace 6/6, 0 invariant violations; 31 G05 tests; FULL exit 0 (product 932/931/1, lab 102/84/18, specs 24/24); mutation run 3 16/17 (one pattern error), run 4 2/2.
+- **Open:**
+  - the reworked corpus has not been reviewed again. A further review should use a different model (named explicitly) or a person;
+  - **owner decision 1** (MAC-APP-006 D) is still to be taken;
+  - not covered: a re-freeze after a requirement change, two intent snapshots, `ambiguous_record`.
+- **Next:** the owner's choice of reviewer, then decision 1, then WP-P05-09.

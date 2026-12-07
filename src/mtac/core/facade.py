@@ -56,10 +56,13 @@ def stream_of(project_id):
 
 def _refusal(exc):
     """A refused request. A blocked record or gate lists every finding (ids and codes only) so the caller can see
-    what to fix without a second query; when any pair is cut or malformed, the last pair says the list is incomplete."""
+    what to fix without a second query; when any pair is cut or malformed, the last pair says the list is incomplete.
+    Any other refusal names the field it is about, when the rule gave one (a field name, never a value)."""
     found = tuple((str(s), str(r)) for s, r in getattr(exc, 'findings', ()))
     if not found:
-        return ErrorInfo('contract.' + exc.reason, ErrorClass.FATAL, 'Invalid request.')
+        subject = exc.subject if isinstance(exc.subject, str) and DETAIL_SUBJECT.match(exc.subject) else None
+        return ErrorInfo('contract.' + exc.reason, ErrorClass.FATAL, 'Invalid request.',
+                         ((subject, exc.reason),) if subject and DETAIL_REASON.match(exc.reason) else ())
     kept = tuple(d for d in found if DETAIL_SUBJECT.match(d[0]) and DETAIL_REASON.match(d[1]))
     if len(kept) < len(found) or len(kept) > MAX_DETAILS:
         kept = kept[:MAX_DETAILS - 1] + (('details', 'incomplete'),)

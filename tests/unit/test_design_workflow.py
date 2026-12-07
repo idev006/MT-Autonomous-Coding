@@ -690,7 +690,9 @@ class RefusalDetailTests(unittest.TestCase):
     def test_the_refusal_reply(self):
         plain = facade_refusal(DomainError('phase_closed', 'adr'))
         self.assertEqual((plain.code, plain.error_class, plain.safe_message, plain.details),
-                         ('contract.phase_closed', ErrorClass.FATAL, 'Invalid request.', ()))
+                         ('contract.phase_closed', ErrorClass.FATAL, 'Invalid request.', (('adr', 'phase_closed'),)))
+        self.assertEqual(facade_refusal(DomainError('actor_required')).details, ())          # no field named
+        self.assertEqual(facade_refusal(DomainError('invalid_text', 'a field')).details, ())  # not a field name
         r = facade_refusal(DomainError('plan_blocked', 'x', findings=[('t-a', 'unknown_element'), ('r-b', 'y')]))
         self.assertEqual((r.code, r.error_class, r.details), ('contract.plan_blocked', ErrorClass.BLOCKED,
                                                              (('t-a', 'unknown_element'), ('r-b', 'y'))))
@@ -704,7 +706,7 @@ class RefusalDetailTests(unittest.TestCase):
         self.assertEqual((len(exact.details), exact.details[-1]), (MAX_DETAILS, ('t-99', 'r')))
         odd = facade_refusal(DomainError('plan_blocked', findings=[('t-a', 'r'), ('a b', 'r'), ('t-c', 'r')]))
         self.assertEqual(odd.details, (('t-a', 'r'), ('t-c', 'r'), ('details', 'incomplete')))
-        self.assertEqual(facade_refusal(ContractError('unknown_project', 'p')).details, ())
+        self.assertEqual(facade_refusal(ContractError('unknown_project', 'p')).details, (('p', 'unknown_project'),))
 
 
 class RefusalFacadeTests(unittest.TestCase):

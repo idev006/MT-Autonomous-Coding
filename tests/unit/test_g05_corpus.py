@@ -48,12 +48,12 @@ class CorpusSuite(unittest.TestCase):
         self.assertTrue(self.result['ok'])
 
     def test_each_suite_matches_its_fixed_denominator(self):
-        self.assertEqual(self.data['denominators'], {'BA-01': 12, 'PLAN-01': 16, 'TRACE-01': 19})
-        self.assertEqual(self.result['per_suite'], {'BA-01': [12, 12], 'PLAN-01': [16, 16], 'TRACE-01': [19, 19]})
+        self.assertEqual(self.data['denominators'], {'BA-01': 15, 'PLAN-01': 23, 'TRACE-01': 23})
+        self.assertEqual(self.result['per_suite'], {'BA-01': [15, 15], 'PLAN-01': [23, 23], 'TRACE-01': [23, 23]})
 
     def test_detection_and_coverage(self):
-        self.assertEqual(self.result['detected'], [45, 45])
-        self.assertEqual(self.result['clean'], [2, 2])
+        self.assertEqual(self.result['detected'], [57, 57])
+        self.assertEqual(self.result['clean'], [4, 4])
         traced, total = self.result['coverage']
         self.assertEqual(traced, total)
         self.assertGreater(total, 0)
@@ -74,7 +74,9 @@ class CorpusSuite(unittest.TestCase):
                     'plan-dependency-cycle', 'trace-stale-adr-superseded', 'trace-stale-design-revised',
                     'ba-unapproved-assumption', 'ba-objective-without-measure', 'ba-objective-without-stakeholder',
                     'plan-adr-without-alternatives', 'plan-cross-project', 'trace-prd-without-scope',
-                    'trace-criterion-without-oracle', 'pass-booking', 'pass-library'):
+                    'trace-criterion-without-oracle', 'pass-booking', 'pass-library', 'plan-cross-project-requirement',
+                    'plan-cross-project-element', 'trace-cross-project-test', 'trace-reopen-after-approval',
+                    'trace-plan-revised-after-acceptance', 'pass-library-change'):
             self.assertIn(cid, ids)
 
     def test_the_label_review_state_is_recorded(self):
@@ -85,13 +87,18 @@ class CorpusSuite(unittest.TestCase):
     def test_report_and_review_sheet(self):
         text = h.report(self.data, self.result)
         self.assertIn('G05 thresholds: PASS', text)
-        self.assertIn('suite PLAN-01  matched 16/16', text)
+        self.assertIn('suite PLAN-01  matched 23/23', text)
         if self.data['review']['status'] == 'PENDING':
             self.assertIn('not G05 evidence on its own', text)
         sheet = h.review_sheet(self.data)
         for c in self.data['cases']:
-            self.assertIn('| %s |' % c['id'], sheet)
-        self.assertIn('remove acceptance criteria/ac-return', sheet)
+            self.assertIn('`%s` (%s, base %s' % (c['id'], c['suite'], c['base']), sheet)
+            self.assertIn(c['label'], sheet)
+        self.assertIn('remove acceptance `criteria/ac-return`', sheet)
+        self.assertIn('set brd `objectives` = `[]`', sheet)                    # every seeded value is shown
+        self.assertIn('other project: library', sheet)
+        self.assertIn("trace adds: `requirement:r-return requirement_without_task`", sheet)
+        self.assertIn('extra step: approve `{"kind": "acceptance", "id": "acc-main", "as": "agent"}`', sheet)
 
 
 class Loader(unittest.TestCase):
@@ -113,7 +120,7 @@ class Loader(unittest.TestCase):
         self.assertIn(what, str(cm.exception))
 
     def test_the_corpus_loads(self):
-        self.assertEqual(len(self.load(self.good)['cases']), 47)
+        self.assertEqual(len(self.load(self.good)['cases']), 61)
 
     def test_format_and_review(self):
         self.refuses(lambda d: d.update(format='mtac-g05-corpus-0'), 'format')
@@ -143,6 +150,9 @@ class Loader(unittest.TestCase):
         self.refuses(lambda d: d['cases'][3].pop('expect'), ': expect')
         self.refuses(lambda d: d['cases'][3]['expect'].pop('code'), ': expect code')
         self.refuses(lambda d: d['cases'][3]['expect'].update(details=None), ': expect code')
+        self.refuses(lambda d: d['cases'][3]['expect'].pop('trace'), ': expect trace')
+        self.refuses(lambda d: d['cases'][3].update(other='hotel'), ': other')
+        self.refuses(lambda d: d['cases'][3].update(other=d['cases'][3]['base']), ': other')
 
     def test_edits(self):
         def bad(**k):
@@ -191,8 +201,9 @@ class NotVacuous(unittest.TestCase):
     def setUpClass(cls):
         cls.data = h.load()
 
-    def run_one(self, c):
-        return h.run_case(self.data['bases'][c['base']], c)
+    def run_one(self, c, bases=None):
+        bases = bases or self.data['bases']
+        return h.run_case(bases[c['base']], c, bases)
 
     def mismatch(self, c):
         obs, bad = self.run_one(c)
@@ -210,6 +221,55 @@ class NotVacuous(unittest.TestCase):
             wrong = copy.deepcopy(c)
             change(wrong['expect'])
             self.assertFalse(h.matches(wrong, obs))
+
+    def test_a_wrong_trace_expectation_does_not_match(self):
+        c = copy.deepcopy(case(self.data, 'plan-orphan-requirement'))
+        obs, _ = self.run_one(c)
+        self.assertEqual(obs['trace_added'], [['requirement:r-return', 'requirement_without_task']])
+        self.assertTrue(h.matches(c, obs))
+        c['expect']['trace'] = []
+        self.assertFalse(h.matches(c, obs))
+
+    def test_the_clean_reference_stops_before_the_same_step(self):
+        obs, bad = self.run_one(case(self.data, 'ba-no-objectives'))           # refused before the freeze
+        self.assertEqual((obs['trace_added'], bad), ([], []))
+        self.assertIn(['baseline', 'missing_record'], obs['trace']['findings'])  # in both runs, so not added
+        obs, bad = self.run_one(case(self.data, 'trace-stale-design-revised'))  # an added step: before HG-03
+        self.assertEqual((obs['trace_added'], bad), ([['plan->design', 'stale_edge']], []))
+
+    def test_a_refused_clean_reference_is_detected(self):
+        bases = copy.deepcopy(self.data['bases'])
+        scope = bases['library']['prd']['scope']
+        bases['library']['prd']['scope'] = []                                   # the clean base is now broken
+        c = copy.deepcopy(case(self.data, 'plan-orphan-requirement'))
+        c['edits'].append({'op': 'set', 'doc': 'prd', 'path': ['scope'], 'value': scope})
+        obs, bad = self.run_one(c, bases)
+        self.assertEqual(obs['stopped_at'], 'approve:plan')
+        self.assertEqual(bad, ['clean reference: clean reference refused at record:prd (contract.scope_required)'])
+
+    def test_the_other_project_is_set_up_and_must_not_change(self):
+        c = case(self.data, 'plan-cross-project-element')
+        obs, bad = self.run_one(c)
+        self.assertEqual(bad, [])
+        tmp = tempfile.mkdtemp(prefix='mtac-g05-')
+        self.addCleanup(shutil.rmtree, tmp, True)
+        r = h.Run(self.data['bases']['booking'], c, tmp, self.data['bases'])
+        self.addCleanup(r.close)
+        r.run()
+        with r.store.read() as rd:
+            self.assertEqual(rd.project_state(h.OTHER).value, 'APPROVED')    # the library design, complete
+            self.assertTrue(any(e.id == 'c-loans' for e in rd.designs(h.OTHER)[0].elements))
+        with mock.patch.object(h.Run, '_setup_other', lambda self: (-1, -1)):
+            _, bad = self.run_one(c)
+        self.assertIn('the other project changed', bad)
+        bases = copy.deepcopy(self.data['bases'])
+        bases['library']['brd']['objectives'] = []
+        _, bad = self.run_one(c, bases)
+        self.assertIn('other project: record:brd refused (contract.objectives_and_stakeholders_required)', bad)
+
+    def test_retarget(self):
+        got = h.retarget({'project_id': 'a', 'x': [{'project_id': 'a'}, {'project_id': 'b'}], 'y': 'a'}, 'a', 'c')
+        self.assertEqual(got, {'project_id': 'c', 'x': [{'project_id': 'c'}, {'project_id': 'b'}], 'y': 'a'})
 
     def test_a_defect_labelled_as_a_pass_does_not_match(self):
         c = copy.deepcopy(case(self.data, 'plan-orphan-requirement'))
@@ -253,10 +313,10 @@ class NotVacuous(unittest.TestCase):
     def test_an_internal_failure_is_detected(self):
         real = h.Run.cmd
 
-        def failing(self, topic, **payload):
+        def failing(self, topic, caller=None, **payload):
             if topic == 'design.record' and payload.get('kind') == 'brd':
                 return mock.Mock(status=ResultStatus.FAILED, error=mock.Mock(code='internal', details=()))
-            return real(self, topic, **payload)
+            return real(self, topic, caller, **payload)
         with mock.patch.object(h.Run, 'cmd', failing):
             obs, bad = self.run_one(case(self.data, 'pass-booking'))
         self.assertEqual((obs['stopped_at'], obs['code']), ('record:brd', 'internal'))
@@ -267,11 +327,21 @@ class NotVacuous(unittest.TestCase):
         with mock.patch.object(h, 'thaw_json', lambda v: dict(real(v), project_state='APPROVED')):
             obs, bad = self.run_one(case(self.data, 'plan-orphan-requirement'))
         self.assertEqual(obs['state'], 'APPROVED')
-        self.assertEqual(bad, ['stopped but APPROVED', 'APPROVED without a clean trace'])
+        self.assertEqual(bad, ['stopped but APPROVED', 'APPROVED without a clean trace',
+                               'clean reference: APPROVED without a clean trace'])   # the reference is checked too
         with mock.patch.object(h, 'thaw_json', lambda v: dict(real(v), findings=[{'subject': 's', 'reason': 'r'}])):
             obs, bad = self.run_one(case(self.data, 'pass-booking'))
         self.assertEqual(bad, ['APPROVED without a clean trace'])
         self.assertFalse(h.matches(case(self.data, 'pass-booking'), obs))
+
+    def test_the_review_sheet_through_a_pipe(self):            # a Windows pipe defaults to cp1252; the sheet has Thai
+        import os
+        import subprocess
+        env = {k: v for k, v in os.environ.items() if k not in ('PYTHONIOENCODING', 'PYTHONUTF8')}
+        out = subprocess.run([sys.executable, '-m', 'tests.g05.harness', '--review-sheet'], capture_output=True,
+                             cwd=str(h.ROOT), env=env, timeout=120)
+        self.assertEqual(out.returncode, 0, out.stderr[-500:])
+        self.assertIn('วิธีตรวจ', out.stdout.decode('utf-8'))
 
     def test_main(self):
         out = io.StringIO()

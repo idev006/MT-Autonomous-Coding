@@ -1,90 +1,86 @@
 # WP-P05-08 evidence — G05 corpus and suite
 
-- **Branch:** `phase/P05-design`. The base is `6c85b2a`; the commit is in the handover update.
+- **Branch:** `phase/P05-design`. The base is `6c85b2a`. Commits: `e6fa80a` (first corpus), `e085cfb` (first label review), and the rework, which is in the handover update.
 - **Data:** synthetic only. Two seeded projects: room booking (the WP-02 to WP-06 chain) and a small library.
-- **Live use:** none. No Codex or Claude run, no model call and no network.
+- **Live use:** none. No Codex or Claude run, no model call through MTAC, and no network.
 - **Requirements:**
   - the G05 row of TEST_PLAN_ALL_DIMENSIONS (D15, BA-01, PLAN-01, TRACE-01; "bidirectional trace, no orphans");
+  - RTM INT-06, INT-07, INT-08, MAC-005 and MAC-002 (TRACE-01, frozen baseline);
   - the P05 plan row WP-P05-08;
   - blueprint §9 and §10 (fixed denominators, seeded defects, human-labelled cases).
-- **Label review:** **PENDING.** The labels and expected results were written by the AI. Their review is P05 owner decision 1 (MAC-APP-006 D), not yet taken. Until it is, this run is not G05 evidence on its own, and the report says so.
+- **Label review:** **PENDING.** The labels and expected results were written by the AI. Two AI reviews were made (see `WP08_LABEL_REVIEW.md`). Their acceptance in place of a human review is P05 owner decision 1 (MAC-APP-006 D), not yet taken. Until it is, the suite run is not G05 evidence on its own, and the report says so.
 
 ## What was built
 | Item | Where | Behaviour |
 |---|---|---|
-| Corpus | `tests/g05/corpus.json` (format `mtac-g05-corpus-1`, SHA-256 `70307f1b…`) | <ul><li>**Bases:** two complete synthetic designs: intent model, requirements, interview, BRD, PRD, ADRs, design, plan, acceptance design and the protected acceptance test files.</li><li>**47 cases** with fixed denominators: BA-01 12, PLAN-01 16, TRACE-01 19. Two are pass cases (`pass-booking`, `pass-library`); 45 seed one defect each.</li><li>A case seeds its defect as edits to the base records, steps left out (`skip`) or steps added before HG-03 (`extra`).</li><li>References between records are tokens the harness resolves from the store just before it sends a record, as a client would: the intent hash, the current version of a record, the active baseline, the manifest and a test file's hash.</li><li>Each case has a label (what must happen) and the exact expected result: the refused step, the refusal code and every finding; or, for a pass case, APPROVED with a clean trace.</li><li>The review state is in the corpus: `PENDING`, decision "P05 owner decision 1 (MAC-APP-006 D): not yet taken", reviewer "none yet".</li></ul> |
-| Harness | `tests/g05/harness.py` | <ul><li>Runs each case through the real core: the WP-07a and WP-07b facade topics, on a fresh SQLite state per case.</li><li>Every case runs the same named steps: intake, BRD, PRD, freeze, HG-02, ADRs, design, plan, acceptance, extra steps, HG-03, then a `design.trace` query. The run stops at the first refused step.</li><li>**Loader:** refuses a corpus whose format, review state, bases, denominators, ids, suites, labels, edits, extra steps or expectations are unsound.</li><li>**Invariants on every case:** no internal failure; a refused step changes nothing (project revision and event stream); a stopped case never reaches APPROVED; an APPROVED design has a clean trace.</li><li>**Thresholds:** every case matches its label and no invariant is broken. This implies detection 100 % and clean passes 100 %; both are reported.</li><li>`python -m tests.g05.harness` prints the report and exits 0 only when the thresholds hold. `--review-sheet` prints the label review sheet.</li></ul> |
-| Parser fix | `domain/intent.py`, `business.py`, `product.py`, `architecture.py` (ADR and design), `plan.py`, `acceptance.py` | Each canonical-form parser now passes the record's own refusal through unchanged. Before, a `DomainError` from the record (for example `alternatives_required` or `scope_required`) was caught as a `ValueError` and replaced by `malformed_*`, so the corpus could not see which rule refused. Two existing tests were updated to the specific reason. |
+| Corpus | `tests/g05/corpus.json` (format `mtac-g05-corpus-1`, SHA-256 `e3ab523d…`) | <ul><li>**Bases:** two complete synthetic designs: intent model, requirements, interview, BRD, PRD, ADRs, design, plan, acceptance design and the protected acceptance test files.</li><li>**61 cases** with fixed denominators: BA-01 15, PLAN-01 23, TRACE-01 23. Four are pass cases; 57 seed one defect each.</li><li>A case seeds its defect as edits to the base records, steps left out (`skip`), or steps added before HG-03 (`extra`): record, revise, approve (as the owner, or as an agent), transition, reopen, and `manifest` (re-register the protected test files).</li><li>A case may run another base first, as the project `other` in the same store, complete through HG-03. Its records keep their ids, so a record can cite an id that exists only in the other project.</li><li>References between records are tokens the harness resolves from the store just before it sends a record, as a client would.</li><li>Each defect case has a label and the exact expected result: the refused step, the refusal code, every `details` pair, and the trace findings the defect adds (below). A pass case must reach APPROVED with a clean trace.</li><li>The review state is in the corpus: `PENDING`, decision "P05 owner decision 1 (MAC-APP-006 D): not yet taken", reviewer "none yet".</li></ul> |
+| Harness | `tests/g05/harness.py` | <ul><li>Runs each case through the real core (the WP-07a and WP-07b facade topics) on a fresh SQLite state.</li><li>Every case runs the same named steps: intake, BRD, PRD, freeze, HG-02, ADRs, design, plan, acceptance, extra steps, HG-03, then a `design.trace` query. The run stops at the first refused step.</li><li>**The trace check is observed on every case.** For a stopped case, a clean reference run of the same base, with nothing seeded, stops before the same step. The trace findings the defect adds are the difference. For a step the case added, the reference stops before HG-03. Without this, only record blockers would be seen, because they stop most defects before HG-03.</li><li>**Loader:** refuses a corpus whose format, review state, bases, denominators, ids, suites, labels, other project, edits, extra steps or expectations are unsound.</li><li>**Invariants on every case:** no internal failure; a refused step changes nothing; the other project is set up without a refusal and does not change; the clean reference is not refused; a stopped case never reaches APPROVED; an APPROVED design has a clean trace.</li><li>**Thresholds:** every case matches its label and no invariant is broken. This implies detection 100 % and clean passes 100 %; both are reported.</li><li>`--review-sheet` prints one section per case: the label, every seeded change **with its value**, and the expected result.</li></ul> |
+| Parser fix | `domain/intent.py`, `business.py`, `product.py`, `architecture.py` (ADR and design), `plan.py`, `acceptance.py` | Each canonical-form parser passes the record's own refusal through unchanged, instead of replacing it with `malformed_*`. |
+| Refusal subject | `core/facade.py` `_refusal` | A refusal without findings now carries the field it is about as one `details` pair, (subject, reason), when the rule named a field. The subject is a field name, never a value, and must match the same pattern as finding subjects. Before, a blank measure and a blank target gave identical replies. |
 
 **The plan's defect list and where each is seeded:**
 
-| Plan defect | Case(s) | Result |
-|---|---|---|
-| orphan requirement | `plan-orphan-requirement`, `trace-requirement-without-criterion`, `plan-requirement-not-designed` | `requirement_not_planned`, `requirement_without_criterion`, `requirement_not_designed` |
-| orphan task | `plan-orphan-task`, `trace-task-without-criterion` | refused when recorded (`invalid_trace`); `task_without_criterion` |
-| invented feature | `plan-invented-feature`, `plan-design-invented-feature` | `outside_baseline` |
-| task on an exclusion | `plan-task-on-exclusion` | `excluded_requirement` |
-| cycle | `plan-dependency-cycle`, `plan-wbs-cycle` | `dependency_cycle`, `wbs_cycle` |
-| stale edge | `trace-stale-adr-superseded`, `trace-stale-design-revised` | HG-03 refused with `stale_edge` |
-| unapproved assumption | `ba-unapproved-assumption`, `ba-hypothesis-unconfirmed` | `undecided_assumption`, `unconfirmed_hypothesis` |
-| objective without measure or stakeholder | `ba-objective-without-measure`, `-target`, `-stakeholder`, `-unknown-stakeholder` | refused when recorded |
-| ADR without alternatives | `plan-adr-without-alternatives` | `alternatives_required` |
-| cross-project edge | `plan-cross-project`, `trace-acceptance-cross-project` | `cross_project` |
+| Plan defect | Case(s) |
+|---|---|
+| orphan requirement | `plan-orphan-requirement`, `plan-requirement-not-designed`, `trace-requirement-without-criterion` |
+| orphan task | `plan-orphan-task`, `trace-task-without-criterion` |
+| invented feature | `plan-invented-feature`, `plan-design-invented-feature` |
+| task on an exclusion | `plan-task-on-exclusion` (also `plan-adr-on-excluded-requirement`, `trace-criterion-on-excluded-requirement`) |
+| cycle | `plan-dependency-cycle`, `plan-wbs-cycle` |
+| stale edge | `trace-stale-adr-superseded`, `trace-stale-design-revised`, `trace-plan-revised-after-acceptance`, `trace-manifest-changed-after-approval`, `trace-test-file-changed`, `trace-reopen-after-approval` |
+| unapproved assumption | `ba-unapproved-assumption`, `ba-rejected-assumption`, `ba-hypothesis-unconfirmed` (positive: `pass-booking-decided`) |
+| objective without measure or stakeholder | `ba-objective-without-measure`, `-target`, `-stakeholder`, `-unknown-stakeholder` |
+| ADR without alternatives | `plan-adr-without-alternatives` |
+| cross-project edge | `plan-cross-project-requirement`, `plan-cross-project-element`, `trace-cross-project-test` (records cite ids that exist only in another project, which is fully set up); `plan-cross-project` (a record claiming another project) |
 
-The rest cover BRD, PRD, design, acceptance, freeze and HG-03 rules (the review sheet lists all 47).
+The review sheet lists all 61.
 
 **Engineering decisions (delegated, shown for review):**
-- **Exact expectations.** A case matches only if the refused step, the code and the full finding list are exactly as labelled. A defect that is stopped for another reason is a mismatch.
-- **How the expectations were set.** Each case was run, and each observed refusal was checked against what its label says before it was written down. Two cases needed attention:
-  - `trace-requirement-without-criterion`: removing the criterion of `r-return` leaves its task without a criterion, so the edit moves the task to the remaining criterion. That criterion then accepts a task that does not serve its requirement, a second finding (`task_not_serving`). The label says so.
-  - `trace-stale-adr-superseded`: superseding the ADR after approval also leaves the design, plan and acceptance unapproved, so HG-03 lists those with the stale edge.
-- **Two cases added after the first mutation run:** `trace-prd-without-scope` (`scope_required`) and `trace-criterion-without-oracle` (`oracle_required`). They are real G05 defects, and they test the PRD and acceptance parser fix. TRACE-01 went from 17 to 19. The denominators are fixed before the owner's review, not after.
-- **Trusted setup in the harness.** The ACCEPTANCE manifest is registered directly in the store, as the trusted manifest authority would. Approval refs are the synthetic `TEST-G05`, which records no owner decision.
-- **The generator is not committed.** `corpus.json` is the reviewed artifact. It was built by a scratch script; review and future changes apply to the JSON itself.
+- **Exact expectations, including the trace.** A defect case matches only if the step, code, every `details` pair and the trace findings it adds are exactly as recorded.
+- **Clean reference instead of full trace lists.** The full trace of a stopped project also reports everything that is simply not recorded yet. Comparing with the clean base at the same point keeps only what the defect causes.
+- **The refusal subject in `details`.** This is additive to the MT-CP error `{code, retryable, safe_message}`; the protocol document was not changed. It is the same field used for blocked findings since the WP-07a follow-up. No value is ever echoed: a subject that is not a field-name pattern is dropped.
+- **How expectations were set.** Each case was run, and the observed result was checked against what its label says before it was written down. Mismatches were investigated in the code, not copied. In the rework, the first seed of `ba-rejected-assumption` reached APPROVED. The rule (`business.py` `blockers`) applies only to a confirmed hypothesis whose items the owner rejected, not to an explicit brief statement, so the seed was wrong, not the rule. It was re-seeded on an inferred item.
+- **Trusted setup in the harness.** The ACCEPTANCE manifest, also when a case replaces it, is registered directly in the store, as the trusted manifest authority would. Approval and decision refs are the synthetic `TEST-G05`, which records no owner decision.
+- **The generator is not committed.** `corpus.json` is the reviewed artifact; it was built by a scratch script.
 
 ## Tests and results
-- **Suite** (`docs/evidence/P05/WP08_SUITE_OUTPUT.txt`, SHA-256 `4264d77d…`), command `.venv/Scripts/python.exe -m tests.g05.harness`, exit 0:
+- **Suite** (`docs/evidence/P05/WP08_SUITE_OUTPUT.txt`, SHA-256 `027bc3e6…`), command `.venv/Scripts/python.exe -m tests.g05.harness`, exit 0:
 
   | Measure | Result |
   |---|---|
-  | BA-01 matched | 12/12 |
-  | PLAN-01 matched | 16/16 |
-  | TRACE-01 matched | 19/19 |
-  | Defects stopped before APPROVED | 45/45 |
-  | Pass cases APPROVED with a clean trace | 2/2 |
-  | Trace coverage of pass cases (baselined requirements) | 3/3 |
+  | BA-01 matched | 15/15 |
+  | PLAN-01 matched | 23/23 |
+  | TRACE-01 matched | 23/23 |
+  | Defects stopped before APPROVED | 57/57 |
+  | Pass cases APPROVED with a clean trace | 4/4 |
+  | Trace coverage of pass cases (baselined requirements) | 6/6 |
   | Invariant violations | 0 |
 
   Thresholds: PASS. Label review: PENDING.
-- **Label review sheet:** `docs/evidence/P05/WP08_LABEL_REVIEW_SHEET.md` (SHA-256 `11c05cdd…`). One row per case: label, what was seeded and the expected result.
-- **New:** `tests/unit/test_g05_corpus.py`, **25 tests**:
-  - the corpus meets every threshold; each suite is at its denominator; detection and coverage; every defect stops before approval; the plan's defects are present; the review state is recorded; report and review sheet;
-  - the loader refuses an unsound format, review, base, denominator, id, suite, label, skip, extra step, expectation or edit;
-  - edits by path and by element id, the base left unchanged, unknown ids, steps and tokens refused;
-  - the harness is not vacuous: a wrong code, step or finding list, a defect labelled as a pass, a pass that is not approved, one wrong label failing the suite, a suite without a pass or a defect, a refused step that changes state, an internal failure, and an APPROVED state after a stop or with findings are each detected.
-- **FULL** on the working tree (`docs/evidence/P05/WP08_FULL_OUTPUT.txt`, SHA-256 `bb3dfa13…`). Every suite exited 0; the known-gap check exited 1, as expected.
+- **Label review sheet:** `docs/evidence/P05/WP08_LABEL_REVIEW_SHEET.md` (SHA-256 `0405206e…`).
+- **New:** `tests/unit/test_g05_corpus.py`, **31 tests**:
+  - the corpus meets every threshold; each suite is at its denominator; detection and coverage; every defect stops before approval; the plan's defects are present; the review state; report and review sheet (every seeded value shown);
+  - the loader refuses an unsound format, review, base, denominator, id, suite, label, other project, skip, extra step, expectation (including the trace) or edit;
+  - edits by path and by element id; unknown ids, steps and tokens; `retarget`;
+  - the harness is not vacuous: a wrong code, step, finding list or trace expectation; a defect labelled as a pass; a pass that is not approved; one wrong label failing the suite; a suite without a pass or a defect; a refused step that changes state; an internal failure; APPROVED after a stop or with findings; a refused clean reference; a refused or changed other project are each detected; the clean reference stops before the same step; `--review-sheet` works through a real pipe (a Windows pipe defaults to cp1252, and the sheet has Thai text; this crashed once during the rework and was fixed).
+- `test_design_workflow.py`: the refusal-reply test now covers the subject pair, a refusal with no field, and a subject that is not a field name.
+- **FULL** on the working tree (`docs/evidence/P05/WP08_FULL_OUTPUT.txt`, SHA-256 `5dc5faeb…`). Every suite exited 0; the known-gap check exited 1, as expected.
 
   | Suite | Run | Pass | Skip |
   |---|---|---|---|
-  | Product | 926 | 925 | 1 |
+  | Product | 932 | 931 | 1 |
   | Lab | 102 | 84 | 18 |
   | Specs | 24 | 24 | 0 |
 
-- **Mutation check** (`docs/evidence/P05/WP08_MUTATION_OUTPUT.txt`, SHA-256 `384caa10…`). Scratch copy; tests `test_g05_corpus` (plus `test_design_workflow` and `test_intake_workflow` for the parsers); warnings are errors.
-  - **Run 1: 27/30 killed.** The survivors:
-    - **2 real gaps:** the PRD and acceptance parsers' pass-through. No case had a PRD or acceptance design refused by the record itself. The two cases above were added.
-    - **1 check that repeated another:** `detected == len(defects)` in the thresholds. It follows from every row matching plus the invariants. It was removed, and so was `clean == len(passes)`, which follows in the same way. Both counts are still reported.
-  - **Run 2: 3/3 killed.** This covered the two parser mutants and the remaining `not broken` threshold.
-  - The mutants covered: each parser's pass-through; each loader check; edits by id and the copy of the base; unknown steps and tokens; each invariant; the exact match of step, code and findings; the pass-case conditions; and each threshold term.
-
-## Label review by the AI (owner request, 2026-12-07)
-- The owner answered decision 1 with "คุณดำเนินการตรวจสอบ" ("you carry out the review"). The record is `docs/evidence/P05/WP08_LABEL_REVIEW.md`.
-- **Result:** 39 labels were correct; 8 were reworded so that each explains every expected finding and claims no more than the case shows. No expected result changed, and the suite still matches 47/47.
-- **The review state stays PENDING.** The reviewer is the model that wrote the labels, so it is not the human review of MAC-APP-006 D. Accepting it in its place is an owner exception (as in MAC-APP-019), and has not been granted.
-- The suite output, review sheet and FULL output above were regenerated after the rewording.
+- **Mutation check** (`docs/evidence/P05/WP08_MUTATION_OUTPUT.txt`, SHA-256 `1e56606f…`). Scratch copy; warnings are errors.
+  - **Run 1: 27/30 killed** (the first corpus). There were 2 real gaps: the PRD and acceptance parser pass-through, and two cases were added. There was 1 repeated check, `detected == len(defects)`, which was removed together with `clean == len(passes)`.
+  - **Run 2: 3/3 killed.**
+  - **Run 3 (the rework): 16/17 killed.** The one mutant left did not apply: its pattern (the trace comparison in `matches`) was written wrongly. It is in run 4. It covered the refusal subject and its pattern check, the trace comparison, the clean reference (its stop, its step choice, its difference and its refusal check), the other project (setup, refusal check, change check and id tags), `retarget`, the manifest and agent extra steps, and the loader's new checks.
+  - **Run 4: 2/2 killed:** the trace comparison mutant with its pattern corrected, and the UTF-8 output fix.
 
 ## What this does not do
 - **No G05 decision.** The label review is pending (owner decision 1), and the decision packet is WP-09.
-- **The corpus is synthetic and small.** Two projects, 47 cases. It shows that each listed defect is stopped, not that every real-world defect would be.
+- **The corpus is synthetic and small.** Two projects and 61 cases show that each listed defect is stopped, not that every real-world defect would be.
+- **Not covered:** a requirement revised and re-frozen after a reopen (needs requirement revision steps in the harness); two recorded intent snapshots (`intent_model_changed` looks unreachable through the workflow, which looks the model up by the BRD's hash); `ambiguous_record`. These are listed for the review.
 - **Approval refs in the corpus are synthetic.** `TEST-G05` records no owner decision.
-- **Reviews:** AI self-review only (C-6).
+- **Reviews:** AI only (C-6). See `WP08_LABEL_REVIEW.md`.
