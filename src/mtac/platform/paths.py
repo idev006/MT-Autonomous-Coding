@@ -119,6 +119,20 @@ def native_tool(name):
     return None
 
 
+CLAUDE_NATIVE = ('.local', 'bin', 'claude.exe')   # official native installer target (Claude Code setup docs)
+
+
+def claude_executable(home=None):
+    """The native Claude CLI executable (CR-001 WP-P05A-01), or None. A native `claude.exe` on PATH wins; otherwise
+    the official native installer's location under the user profile. An npm `claude.cmd` shim is never used (it is a
+    shell launcher, see `native_tool`): without a native binary the answer is None (fail closed)."""
+    found = native_tool('claude')
+    if found is not None:
+        return found
+    native = Path(home if home is not None else Path.home()).joinpath(*CLAUDE_NATIVE)
+    return native if native.is_file() else None
+
+
 def trusted_interpreter():
     """The interpreter running MTAC itself: the trusted interpreter for the protected collector (WP-P03-09)."""
     return Path(sys.executable)

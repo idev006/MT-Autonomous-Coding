@@ -200,6 +200,51 @@ def tool_version(argv):
         return None
 
 
+def claude_version_text(exe):
+    """First output line of `<exe> --version` with the allowlisted child environment and the documented switches
+    that turn off update, telemetry and other non-essential traffic (local only: no session, no sign-in, no model)."""
+    from mtac.platform.paths import child_environment
+    from mtac.providers.claude_cli import PROBE_ENV
+    try:
+        r = subprocess.run([str(exe), '--version'], capture_output=True, text=True, timeout=30,
+                           env=child_environment(PROBE_ENV), stdin=subprocess.DEVNULL)
+        return (r.stdout or '').strip().splitlines()[0] if r.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, IndexError):
+        return None
+
+
+def claude_checks(environ=None, executable=None, version_text=None):
+    """Claude CLI checks (CR-001 WP-P05A-01). Never installs, signs in or opens a credential file. Every result is
+    a WARN at most: the CLI is needed only for live Claude runs, which stay closed until gate G05A."""
+    try:
+        from mtac.platform.paths import claude_executable, find_tool
+        from mtac.providers.claude_cli import InstallStatus, SUPPORTED_CLI, assess, credential_variables
+    except Exception as exc:                                    # noqa: BLE001
+        return [('WARN', 'claude: detection unavailable: %s' % type(exc).__name__)]
+    out = []
+    exe = executable if executable is not None else claude_executable()
+    text = version_text if version_text is not None else (claude_version_text(exe) if exe else None)
+    found = assess(exe is not None, text)
+    if found.status is InstallStatus.MISSING:
+        shim = find_tool('claude')
+        out.append(('WARN', 'claude: native executable not found%s (needed only for live Claude runs; MTAC never '
+                            'installs it)' % ('; a shell launcher on PATH is not used' if shim else '')))
+    elif found.status is InstallStatus.UNREADABLE:
+        out.append(('WARN', 'claude: version not readable from `claude --version`'))
+    elif found.status is InstallStatus.UNPINNED:
+        out.append(('WARN', 'claude: %s found; no supported range pinned yet (CR-001 open point 2)' % found.version))
+    elif found.status is InstallStatus.UNSUPPORTED:
+        out.append(('WARN', 'claude: %s is outside the supported range %s'
+                    % (found.version, ', '.join(sorted(SUPPORTED_CLI)))))
+    else:
+        out.append(('OK', 'claude: %s (supported)' % found.version))
+    names = credential_variables(os.environ if environ is None else environ)
+    out.append(('WARN', 'credential variables set: %s (the CLI would bill the API, not the subscription; MTAC never '
+                        'passes them to a child)' % ', '.join(names)) if names
+               else ('OK', 'no Anthropic credential variables set in this environment'))
+    return out
+
+
 def cmd_doctor(a):
     results = []
 
@@ -250,6 +295,8 @@ def cmd_doctor(a):
                                                                  'PRESENT' if auth_file else 'absent'))
     else:
         check('WARN', 'MTAC Codex home not set up (live runs only; see ADR-007 runbook; login is the owner\'s)')
+    for status, text in claude_checks():
+        check(status, text)
     m = MEMORYSTATUSEX()
     m.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
     if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):

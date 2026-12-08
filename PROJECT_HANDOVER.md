@@ -606,3 +606,24 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **The owner also said:** "สิ่งที่ผมอยากเห็นคือผลลัพธ์ของระบบนี้ เรายืดเยื้อมานานพอสมควรแล้ว" ("what I want to see is the result of this system; this has dragged on long enough").
 - **Next:** P05A (CR-001) is authorized from this candidate, starting with WP-P05A-00 (the owner reviews the Claude CLI terms) and WP-P05A-01 (install and doctor, offline). The owner chooses the order of work toward a visible result.
 
+
+## Update 2026-12-08 - P05A started: WP-P05A-00 terms summary, WP-P05A-01 doctor
+- **Asked by the owner:** "ทำ P05A ก่อน", in answer to "a live demo now, or P05A first?". Branch `phase/P05A-claude-cli` from `3033bd5`.
+- **WP-00:** `docs/handover/P05A_TERMS_SUMMARY_TH.md` summarizes nine official Anthropic pages, read through a web-fetch agent:
+  - the Consumer Terms ban scripted access except where Anthropic explicitly permits it;
+  - the Claude Code legal page permits an end user signing in to the unmodified binary with their own subscription;
+  - `-p` and `setup-token` are documented for scripts;
+  - the Usage Policy has an undefined clause on routing through consumer subscriptions;
+  - the competing-products clause needs a re-review before any distribution;
+  - the quota is shared with this development session;
+  - an API key variable switches the CLI to paid API billing.
+
+  The AI recommends accepting with conditions, as MAC-APP-007 did for Codex. **The owner's decision is pending.**
+- **WP-01:** detection only, offline (`docs/evidence/P05A/WP01_EVIDENCE.md`):
+  - `providers/claude_cli.py` holds the version shape, statuses and an empty pin set;
+  - `paths.claude_executable()` takes the native exe, never the npm shim;
+  - the doctor adds a Claude check and a credential-variable-names check.
+
+  Results: 21 new tests; product suite 964 run, 963 pass, 1 skip, exit 0; doctor exit 0, 11 checks, 1 WARN. The version probe on the target host found Claude CLI 2.1.332.
+- **Open:** the WP-00 terms decision; CR-001 open point 2, the supported range (the AI recommends `2.1`).
+- **Next:** on those decisions, pin the range. Then WP-02 (sign-in check with the owner present), which needs a live batch approval.
