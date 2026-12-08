@@ -652,3 +652,27 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - run 3: SIGNED_IN (claude.ai, firstParty, max), exit 0.
 - **Tests:** 39 Claude tests. The suite result is in `docs/evidence/P05A/WP02_EVIDENCE.md`.
 - **Next:** WP-P05A-03, isolation on Windows: offline probes first, then one owner-approved live batch.
+
+## Update 2026-12-08 - P05A WP-03 offline: Claude CLI is PROPOSAL-only on native Windows
+- **Asked by the owner:** "Start WP-03".
+- **Finding (official docs):** the Claude Code sandbox does not run on native Windows, and it never covers Read, Edit, Write or web tools. `--bare` would need an API key, so it is not used.
+- **Design:** PROPOSAL mode only (`docs/evidence/P05A/WP03_EVIDENCE.md`):
+  - `--tools ""`;
+  - no MCP, no slash commands;
+  - `--setting-sources user`, from an MTAC-owned `CLAUDE_CONFIG_DIR` (`%USERPROFILE%/.mtac/claude-home`);
+  - an empty start folder;
+  - the prompt after `--`;
+  - an allowlisted argv and environment;
+  - Job Object supervision.
+
+  AGENT mode is a typed refusal until there is WSL2, option B or E2 (a later owner decision).
+- **Built:**
+  - `paths.claude_home`;
+  - `claude_cli.check_mode` and `check_launch`;
+  - `claude-auth` moved to the MTAC Claude home;
+  - `tools/claude_probe.py`, the live probe, not run;
+  - 26 new tests.
+- **Live:** none. The proposed batch is:
+  1. the owner signs in to the MTAC Claude home;
+  2. `claude-auth`;
+  3. `claude_probe.py`, which makes two short model calls.

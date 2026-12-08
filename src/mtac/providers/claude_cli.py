@@ -15,6 +15,7 @@ session, signs in, installs, downloads or calls a model.
 """
 import json
 import re
+import sys
 from dataclasses import dataclass
 from enum import Enum
 
@@ -81,7 +82,7 @@ def credential_variables(environ):
 AUTH_STATUS_ARGS = ('auth', 'status', '--json')
 AUTH_FIELDS = ('loggedIn', 'authMethod', 'apiProvider', 'subscriptionType')
 SUBSCRIPTION_METHODS = frozenset({'claude.ai'})   # observed after the owner's sign-in (WP02_EVIDENCE.md, run 3)
-CREDENTIAL_FILE = ('.claude', '.credentials.json')
+CREDENTIAL_FILE = '.credentials.json'   # inside the config folder (CLAUDE_CONFIG_DIR, else ~/.claude)
 
 
 class AuthState(Enum):
@@ -125,3 +126,135 @@ def parse_auth_status(stdout, methods=None):
     if method in methods and provider == 'firstParty':
         return ClaudeAuth(AuthState.SIGNED_IN, method, provider, plan)
     return ClaudeAuth(AuthState.OTHER_METHOD, method, provider, plan)
+
+
+# --- WP-P05A-03: isolation on Windows and the launch policy ---------------------------------------------------------
+# Official docs (sandboxing): "The sandbox doesn't run on native Windows", and even where it runs it covers only the
+# shell tools; Read, Edit, Write, WebFetch and WebSearch follow permission rules only. So on native Windows a Claude
+# session with tools would act with the owner's full access, below the ADR-007 bar. MTAC therefore runs the Claude CLI
+# only in PROPOSAL mode: every built-in tool removed (`--tools ""`), no MCP, no slash commands or skills, settings
+# from the MTAC-owned config folder only, started in an EMPTY folder (no project settings, hooks, .mcp.json or
+# CLAUDE.md can load), the prompt as the one argument after `--` (as for Codex). The model can only return text;
+# MTAC's core applies and checks any change.
+# AGENT mode (tools) is a typed refusal until an OS-enforced boundary is proven (WSL2 sandbox, ADR-007 option B or E2).
+# `--bare` is not used: it ignores the subscription sign-in and needs an API key, which MAC-APP-025 forbids.
+class ClaudeMode(Enum):
+    PROPOSAL = 'PROPOSAL'               # no tools: text or structured output only
+    AGENT = 'AGENT'                     # tools (files, shell, web): refused on every platform for now
+
+
+def check_mode(mode, platform=None):
+    """Raise ContractError for a mode MTAC cannot isolate; PROPOSAL is the only mode allowed."""
+    from mtac.ports.messages import ContractError
+    platform = sys.platform if platform is None else platform
+    if mode is ClaudeMode.PROPOSAL:
+        return
+    if platform == 'win32':
+        raise ContractError('isolation_unavailable:claude_sandbox_not_on_native_windows', PROVIDER_ID)
+    raise ContractError('isolation_unavailable:claude_agent_isolation_not_verified', PROVIDER_ID)
+
+
+REQUIRED_SWITCHES = ('-p', '--verbose', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence')
+REQUIRED_VALUES = {'--output-format': 'stream-json', '--tools': '', '--setting-sources': 'user',
+                   '--permission-mode': 'dontAsk', '--max-turns': '1'}
+OPTIONAL_VALUES = ('--json-schema', '--system-prompt')              # values are MTAC's own, any text
+MAX_PROMPT = 24000                      # characters; well inside the Windows 32767-character command line
+LAUNCH_ENV = dict(PROBE_ENV, DISABLE_UPDATES='1', CLAUDE_CODE_USE_POWERSHELL_TOOL='0')
+
+
+def launch_argv(exe, prompt, json_schema=None, system_prompt=None):
+    """The PROPOSAL-mode command line; the prompt is the single argument after `--`, so it is never a flag."""
+    argv = [str(exe)] + list(REQUIRED_SWITCHES)
+    for flag, value in REQUIRED_VALUES.items():
+        argv += [flag, value]
+    if json_schema is not None:
+        argv += ['--json-schema', json_schema]
+    if system_prompt is not None:
+        argv += ['--system-prompt', system_prompt]
+    return argv + ['--', prompt]
+
+
+def launch_environment(base_env, claude_home):
+    """The child environment: the allowlisted base plus LAUNCH_ENV and the MTAC-owned CLAUDE_CONFIG_DIR."""
+    env = dict(base_env)
+    env.update(LAUNCH_ENV)
+    env['CLAUDE_CONFIG_DIR'] = str(claude_home)
+    return env
+
+
+def check_launch(argv, env, cwd, claude_home, default_home, allowed_env, protected=()):
+    """Fail-closed launch policy, checked before any spawn; raises ContractError('launch_policy:<first problem>').
+    argv: an allowlist of switches and value flags (anything else is refused, never ignored).
+    env: only `allowed_env` names plus LAUNCH_ENV and CLAUDE_CONFIG_DIR; no credential variable; CLAUDE_CONFIG_DIR is
+    the MTAC home, never the default ~/.claude. cwd: an existing, EMPTY folder outside `protected` folders."""
+    import os
+    from pathlib import Path
+    from mtac.ports.messages import ContractError
+    problems, seen_switches, seen_values, prompt = [], set(), {}, None
+    args = list(argv[1:])
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == '--':
+            rest = args[i + 1:]
+            if len(rest) != 1:
+                problems.append('prompt_not_single_argument')
+            else:
+                prompt = rest[0]
+            break
+        if a in REQUIRED_SWITCHES:
+            if a in seen_switches:
+                problems.append('duplicate_flag')
+            seen_switches.add(a)
+            i += 1
+        elif a in REQUIRED_VALUES or a in OPTIONAL_VALUES:
+            if a in seen_values:
+                problems.append('duplicate_flag')
+            if i + 1 >= len(args):
+                problems.append('flag_without_value')
+                break
+            seen_values[a] = args[i + 1]
+            i += 2
+        elif a.startswith('-'):
+            problems.append('flag_not_allowlisted')
+            i += 1
+        else:
+            problems.append('positional_argument')          # only the one argument after `--` is a prompt
+            i += 1
+    if prompt is None and 'prompt_not_single_argument' not in problems:
+        problems.append('prompt_missing')
+    elif prompt is not None and (not 0 < len(prompt) <= MAX_PROMPT or chr(0) in prompt):
+        problems.append('prompt_size')
+    problems += ['missing_required_flag' for f in REQUIRED_SWITCHES if f not in seen_switches]
+    for flag, value in REQUIRED_VALUES.items():
+        if flag not in seen_values:
+            problems.append('missing_required_flag')
+        elif seen_values[flag] != value:
+            problems.append('required_value_changed')
+    upper = {k.upper(): v for k, v in env.items()}
+    allowed = {n.upper() for n in allowed_env} | {n.upper() for n in LAUNCH_ENV} | {'CLAUDE_CONFIG_DIR'}
+    if any(k not in allowed for k in upper):
+        problems.append('environment_not_allowlisted')
+    if any(upper.get(n) for n in CREDENTIAL_ENV):
+        problems.append('credential_variable_set')
+    if any(upper.get(k.upper()) != v for k, v in LAUNCH_ENV.items()):
+        problems.append('launch_switch_missing')
+    norm = lambda p: os.path.normcase(os.path.abspath(str(p)))            # noqa: E731
+    home = upper.get('CLAUDE_CONFIG_DIR')
+    if not home:
+        problems.append('claude_home_unset')
+    elif norm(home) == norm(default_home):
+        problems.append('claude_home_is_default')
+    elif norm(home) != norm(claude_home):
+        problems.append('claude_home_not_mtac')
+    where = Path(cwd) if cwd else None
+    if where is None or not where.is_dir():
+        problems.append('cwd_missing')
+    else:
+        if any(where.iterdir()):
+            problems.append('cwd_not_empty')
+        inside = lambda a, b: norm(a) == norm(b) or norm(a).startswith(norm(b).rstrip(r'\/') + os.sep)  # noqa: E731
+        if any(inside(where, p) or inside(p, where) for p in list(protected) + [claude_home]):
+            problems.append('cwd_overlaps_protected')
+    if problems:
+        raise ContractError('launch_policy:' + problems[0], 'argv')

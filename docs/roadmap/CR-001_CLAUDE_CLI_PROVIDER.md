@@ -7,7 +7,7 @@
   - WP-00: **done**. The owner accepted the terms with conditions (MAC-APP-025, on `docs/handover/P05A_TERMS_SUMMARY_TH.md`).
   - WP-01: detection and doctor checks built and tested offline; the version probe on the target host found 2.1.332 (`docs/evidence/P05A/WP01_EVIDENCE.md`); **done**: the owner pinned major.minor `2.1` (MAC-APP-025).
   - WP-02: **done** (owner-approved batch). The owner signed in; MTAC reads SIGNED_IN through `claude auth status`, method `claude.ai`, with the credential isolation tests (`docs/evidence/P05A/WP02_EVIDENCE.md`).
-  - Next: WP-03 (isolation on Windows): offline probes first, then one owner-approved live batch.
+  - WP-03: offline part built (`docs/evidence/P05A/WP03_EVIDENCE.md`). The official docs say Claude's sandbox does not run on native Windows, so Claude CLI runs **only in PROPOSAL mode**: no tools, MTAC-owned config folder, empty start folder, Job Object supervision. AGENT mode (tools) is a typed refusal. **The live probe batch awaits owner approval.**
 
 ## What stays the same
 - **Gateway:** the provider-neutral Universal AI Gateway of blueprint §4.4. Every engine reaches a provider only through `EnginePort` and the gateway. The run contract names the provider by `ProviderRef` (id, version, capabilities hash), and a task never chooses one by itself.

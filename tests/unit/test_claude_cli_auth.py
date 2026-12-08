@@ -100,7 +100,7 @@ class CommandTests(unittest.TestCase):
         with mock.patch.dict(os.environ, environ or {}, clear=False), \
                 mock.patch.object(paths, 'claude_executable', return_value=exe), \
                 mock.patch.object(claude_cli, 'SUBSCRIPTION_METHODS', methods), \
-                mock.patch.object(self.dev.Path, 'home', return_value=self.home), \
+                mock.patch.object(paths, 'default_roots', return_value=mock.Mock(claude_home=self.home)), \
                 mock.patch.object(self.dev.subprocess, 'run') as run, contextlib.redirect_stdout(out):
             for name in claude_cli.CREDENTIAL_ENV:
                 if not environ or name not in environ:
@@ -127,7 +127,9 @@ class CommandTests(unittest.TestCase):
         code, out, run = self.run_cmd(status(loggedIn=False, authMethod='none'))
         self.assertEqual(code, 40)
         self.assertIn('SIGNED_OUT', out)
-        self.assertIn('`claude auth login` in your own terminal', out)
+        self.assertIn('CLAUDE_CONFIG_DIR', out)
+        self.assertIn('auth login', out)
+        self.assertIn('MTAC never does', out)
         self.assertEqual(run.call_count, 1)
         self.assertNotIn('login', run.call_args[0][0])
 
@@ -142,14 +144,14 @@ class CommandTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {'CLAUDE_CODE_OAUTH_TOKEN': 'tok-planted'}), \
                 mock.patch.object(self.dev.subprocess, 'run') as run:
             run.return_value = mock.Mock(returncode=0, stdout=status(), stderr='')
-            self.dev.claude_auth_status(Path('claude.exe'))
+            self.dev.claude_auth_status(Path('claude.exe'), self.home)
         env = run.call_args[1]['env']
+        self.assertEqual(env['CLAUDE_CONFIG_DIR'], str(self.home))
         self.assertFalse({k.upper() for k in env} & set(claude_cli.CREDENTIAL_ENV))
         self.assertNotIn('tok-planted', env.values())
 
     def test_credential_file_is_checked_for_existence_only(self):
-        cred = self.home.joinpath(*claude_cli.CREDENTIAL_FILE)
-        cred.parent.mkdir(parents=True)
+        cred = self.home / claude_cli.CREDENTIAL_FILE
         cred.write_text('{"secret": "must-not-be-read"}', encoding='utf-8')
         real_open = open
         opened = []
@@ -159,7 +161,7 @@ class CommandTests(unittest.TestCase):
             return real_open(file, *a, **k)
         with mock.patch('builtins.open', spy):
             code, out, _ = self.run_cmd(status())
-        self.assertIn('credentials.json: present (not opened)', out)
+        self.assertIn('claude-home: present; credential file present (not opened)', out)
         self.assertNotIn('must-not-be-read', out)
         self.assertFalse([f for f in opened if f.endswith('.credentials.json')])
 
@@ -170,7 +172,7 @@ class CommandTests(unittest.TestCase):
 
     def test_failed_run_is_unknown(self):
         with mock.patch.object(self.dev.subprocess, 'run', side_effect=OSError):
-            self.assertIs(self.dev.claude_auth_status(Path('claude.exe')).state, AuthState.UNKNOWN)
+            self.assertIs(self.dev.claude_auth_status(Path('claude.exe'), self.home).state, AuthState.UNKNOWN)
 
 
 if __name__ == '__main__':

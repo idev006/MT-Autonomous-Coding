@@ -49,6 +49,7 @@ class Roots:
     workspace_root: Path  # untrusted project workspaces (separated by ACL/identity, ADR-007)
     codex_home: Path = None   # MTAC-owned CODEX_HOME (ADR-007 / P01 T09); never the default ~/.codex
     trusted_root: Path = None  # one folder holding config/data/cache/logs/temp: it carries the sandbox Deny(R) (C-1)
+    claude_home: Path = None  # MTAC-owned CLAUDE_CONFIG_DIR (CR-001 WP-P05A-03); never the default ~/.claude
 
 
 TRUSTED_DIRS = ('config_dir', 'data_dir', 'cache_dir', 'logs_dir', 'temp_dir')
@@ -74,7 +75,13 @@ def default_roots(workspace_root=None):
                  data_dir=trusted / 'data', cache_dir=trusted / 'cache', logs_dir=trusted / 'logs',
                  temp_dir=trusted / 'tmp',
                  workspace_root=Path(workspace_root) if workspace_root else base / 'workspaces',
-                 codex_home=base / 'codex-home', trusted_root=trusted)
+                 codex_home=base / 'codex-home', trusted_root=trusted, claude_home=base / 'claude-home')
+
+
+def default_claude_home():
+    """The Claude CLI's default config folder (~/.claude). MTAC never uses it: it holds the owner's own hooks,
+    plugins, skills, MCP servers, CLAUDE.md and transcripts, which would all load into a provider run."""
+    return Path.home() / '.claude'
 
 
 def default_codex_home():
@@ -201,6 +208,10 @@ def _check_separation(roots):
     if roots.codex_home is not None and roots.trusted_root is not None and _overlap(roots.codex_home,
                                                                                     roots.trusted_root):
         raise PathError('codex_home_and_trusted_overlap', roots.codex_home)
+    if roots.claude_home is not None:
+        for name, other in (('trusted', roots.trusted_root), ('workspace', ws), ('codex_home', roots.codex_home)):
+            if other is not None and _overlap(roots.claude_home, other):
+                raise PathError('claude_home_and_%s_overlap' % name, roots.claude_home)
 
 
 class PathManager:
@@ -250,6 +261,15 @@ class PathManager:
             raise PathError('codex_home_not_configured')
         if os.path.normcase(str(home)) == os.path.normcase(str(default_codex_home())):
             raise PathError('default_codex_home_forbidden', home)
+        return home
+
+    def claude_home(self):
+        """MTAC-owned CLAUDE_CONFIG_DIR; refused when unset or equal to the CLI's default config folder."""
+        home = self._roots.claude_home
+        if home is None:
+            raise PathError('claude_home_not_configured')
+        if os.path.normcase(str(home)) == os.path.normcase(str(default_claude_home())):
+            raise PathError('default_claude_home_forbidden', home)
         return home
 
     def trusted_root(self):

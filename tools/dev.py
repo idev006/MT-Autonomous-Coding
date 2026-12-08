@@ -245,24 +245,31 @@ def claude_checks(environ=None, executable=None, version_text=None):
     return out
 
 
-def claude_auth_status(exe):
-    """ClaudeAuth from the CLI's own `auth status --json`, run with the allowlisted child environment. The raw
-    output is parsed in memory and dropped: only the fields kept by parse_auth_status leave this function."""
+CLAUDE_LOGIN_HINT = ('the owner signs in, in your own PowerShell: $env:CLAUDE_CONFIG_DIR = '
+                     r'"$env:USERPROFILE\.mtac\claude-home"; & "$env:USERPROFILE\.local\bin\claude.exe" auth login '
+                     '(MTAC never does)')
+
+
+def claude_auth_status(exe, claude_home):
+    """ClaudeAuth from the CLI's own `auth status --json` for the MTAC-owned config folder (CLAUDE_CONFIG_DIR), run
+    with the allowlisted child environment. The raw output is parsed in memory and dropped: only the fields kept by
+    parse_auth_status leave this function."""
     from mtac.platform.paths import child_environment
     from mtac.providers.claude_cli import AUTH_STATUS_ARGS, PROBE_ENV, AuthState, ClaudeAuth, parse_auth_status
     try:
         r = subprocess.run([str(exe)] + list(AUTH_STATUS_ARGS), capture_output=True, text=True, timeout=60,
-                           env=child_environment(PROBE_ENV), stdin=subprocess.DEVNULL)
+                           env=child_environment(dict(PROBE_ENV, CLAUDE_CONFIG_DIR=str(claude_home))),
+                           stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired):
         return ClaudeAuth(AuthState.UNKNOWN)
     return parse_auth_status(r.stdout)
 
 
 def cmd_claude_auth(a):
-    """WP-P05A-02 (live, owner-approved batches only): is the Claude CLI signed in, and with an accepted method?
-    Runs only `claude auth status`; never signs in or out, never opens the credential file (existence only) and
-    never prints the raw status output."""
-    from mtac.platform.paths import claude_executable
+    """WP-P05A-02/03 (live, owner-approved batches only): is the Claude CLI signed in, in the MTAC-owned config folder
+    %USERPROFILE%/.mtac/claude-home, with an accepted method? Runs only `claude auth status`; never signs in or out,
+    never opens the credential file (existence only) and never prints the raw status output."""
+    from mtac.platform.paths import claude_executable, default_roots
     from mtac.providers.claude_cli import CREDENTIAL_FILE, AuthState, credential_variables
     names = credential_variables(os.environ)
     if names:
@@ -272,14 +279,15 @@ def cmd_claude_auth(a):
     if exe is None:
         say('FAIL', 'claude: native executable not found')
         return 40
-    present = Path.home().joinpath(*CREDENTIAL_FILE).exists()             # existence only; never opened
-    say('OK', 'credential file %%USERPROFILE%%/.claude/.credentials.json: %s (not opened)'
-        % ('present' if present else 'absent'))
-    auth = claude_auth_status(exe)
+    home = default_roots().claude_home
+    present = (home / CREDENTIAL_FILE).exists()                           # existence only; never opened
+    say('OK', 'MTAC Claude home %%USERPROFILE%%/.mtac/claude-home: %s; credential file %s (not opened)'
+        % ('present' if home.is_dir() else 'absent', 'present' if present else 'absent'))
+    auth = claude_auth_status(exe, home)
     say('OK' if auth.usable else 'FAIL', 'claude auth: %s (method %s, provider %s, plan %s)'
         % (auth.state.value, auth.method or '-', auth.provider or '-', auth.plan or '-'))
     if auth.state is AuthState.SIGNED_OUT:
-        say('INFO', 'the owner signs in: run `claude auth login` in your own terminal; MTAC never does')
+        say('INFO', CLAUDE_LOGIN_HINT)
     return 0 if auth.usable else 40
 
 
