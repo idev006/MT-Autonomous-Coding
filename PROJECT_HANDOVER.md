@@ -627,3 +627,15 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   Results: 21 new tests; product suite 964 run, 963 pass, 1 skip, exit 0; doctor exit 0, 11 checks, 1 WARN. The version probe on the target host found Claude CLI 2.1.332.
 - **Open:** the WP-00 terms decision; CR-001 open point 2, the supported range (the AI recommends `2.1`).
 - **Next:** on those decisions, pin the range. Then WP-02 (sign-in check with the owner present), which needs a live batch approval.
+
+## Update 2026-12-08 - P05A owner decision: Claude CLI terms accepted with conditions, range 2.1 (MAC-APP-025)
+- **Owner's words:** "เลือก ยอมรับแบบมีเงื่อนไข และล็อกเวอร์ชัน 2.1" ("choose: accept with conditions, and pin version 2.1"), recorded as MAC-APP-025.
+- **WP-00 done:** the terms are accepted with the conditions of option 1 of the summary:
+  - personal, supervised use, with synthetic data;
+  - the official `claude.exe` only, with no API key;
+  - training off and a re-review before real code;
+  - stop at the quota limit;
+  - a re-review before distribution (G12), and again if the terms change.
+- **WP-01 done:** `SUPPORTED_CLI = {'2.1'}`. The doctor reports `claude: 2.1.332 (supported)`: 11 checks, 0 FAIL, 0 WARN, exit 0. There are 22 Claude detection tests. The suite result is in `docs/evidence/P05A/WP01_EVIDENCE.md`.
+- **Live:** none.
+- **Next:** WP-P05A-02, authentication and secret isolation: a sign-in check with the owner present. It is a live step and needs its own batch approval.

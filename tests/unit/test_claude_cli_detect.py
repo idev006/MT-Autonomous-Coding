@@ -44,9 +44,14 @@ class VersionTests(unittest.TestCase):
         self.assertIsNone(got.version)
         self.assertFalse(got.supported)
 
-    def test_nothing_is_supported_before_the_owner_pins_a_range(self):
-        self.assertEqual(claude_cli.SUPPORTED_CLI, frozenset())
-        got = assess(True, '2.1.211 (Claude Code)')
+    def test_owner_pin_is_2_1_only(self):
+        self.assertEqual(claude_cli.SUPPORTED_CLI, frozenset({'2.1'}))  # MAC-APP-025
+        got = assess(True, '2.1.332 (Claude Code)')
+        self.assertEqual((got.status, got.version), (InstallStatus.SUPPORTED, '2.1.332'))
+        self.assertIs(assess(True, '2.2.0 (Claude Code)').status, InstallStatus.UNSUPPORTED)
+
+    def test_empty_pin_set_is_unpinned(self):
+        got = assess(True, '2.1.211 (Claude Code)', frozenset())
         self.assertEqual((got.status, got.version), (InstallStatus.UNPINNED, '2.1.211'))
         self.assertFalse(got.supported)
 
@@ -131,7 +136,8 @@ class DoctorTests(unittest.TestCase):
         return self.dev.claude_checks(**kw)
 
     def test_unpinned_version_is_a_warning(self):
-        out = self.run_checks(executable=Path('claude.exe'), version_text='2.1.211 (Claude Code)')
+        with mock.patch.object(claude_cli, 'SUPPORTED_CLI', frozenset()):
+            out = self.run_checks(executable=Path('claude.exe'), version_text='2.1.211 (Claude Code)')
         self.assertEqual(out[0], ('WARN', 'claude: 2.1.211 found; no supported range pinned yet (CR-001 open '
                                           'point 2)'))
         self.assertEqual(out[1], ('OK', 'no Anthropic credential variables set in this environment'))
@@ -150,9 +156,8 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(out[0], ('WARN', 'claude: version not readable from `claude --version`'))
 
     def test_supported_and_unsupported(self):
-        with mock.patch.object(claude_cli, 'SUPPORTED_CLI', frozenset({'2.1'})):
-            ok = self.run_checks(executable=Path('claude.exe'), version_text='2.1.5 (Claude Code)')
-            bad = self.run_checks(executable=Path('claude.exe'), version_text='3.0.0 (Claude Code)')
+        ok = self.run_checks(executable=Path('claude.exe'), version_text='2.1.5 (Claude Code)')
+        bad = self.run_checks(executable=Path('claude.exe'), version_text='3.0.0 (Claude Code)')
         self.assertEqual(ok[0], ('OK', 'claude: 2.1.5 (supported)'))
         self.assertEqual(bad[0], ('WARN', 'claude: 3.0.0 is outside the supported range 2.1'))
 

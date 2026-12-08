@@ -43,7 +43,23 @@ The doctor's Claude lines on the target host (Windows 11, owner's machine):
 - The executable was found at the native installer location; `claude` is not on PATH in this shell.
 - The other doctor lines are unchanged from G05 (Python 3.13.5, git, `codex-cli 0.147.0`, the trusted root Deny(R), memory and disk). One of them prints the profile path, so the full output is not committed.
 
+## Owner decision and pin (MAC-APP-025)
+- The owner chose "เลือก ยอมรับแบบมีเงื่อนไข และล็อกเวอร์ชัน 2.1": WP-P05A-00 accepted with conditions, and CR-001 open point 2 decided as `2.1`.
+- `SUPPORTED_CLI = frozenset({'2.1'})`. The test for the empty pin set now passes the empty set explicitly, and a new test checks that the pin is exactly `2.1` (2.1.332 SUPPORTED, 2.2.0 UNSUPPORTED). That makes 22 tests.
+- Results after the pin:
+
+| Check | Command | Exit | Result |
+|---|---|---|---|
+| Claude detection tests | `.venv\Scripts\python.exe -m unittest discover -s tests -t . -p test_claude_cli_detect.py` | 0 | 22 run, OK |
+| Product suite | `.venv\Scripts\python.exe -I tools\dev.py test` | 0 | 965 run, 964 pass, 1 skip, 0 fail (310 s) |
+| Doctor on the target host | `.venv\Scripts\python.exe -I tools\dev.py doctor` | 0 | 11 checks, 0 FAIL, 0 WARN |
+
+  The doctor's Claude lines:
+  ```
+  [OK  ] claude: 2.1.332 (supported)
+  [OK  ] no Anthropic credential variables set in this environment
+  [OK  ] doctor: 11 checks, 0 FAIL, 0 WARN
+  ```
+
 ## Open
-- **CR-001 open point 2:** the owner pins the supported range. The AI recommends `2.1` (the observed 2.1.332), so that `SUPPORTED_CLI = {'2.1'}`. Until then the Claude CLI counts as not supported.
-- WP-P05A-00 (terms) is the owner's decision (`docs/handover/P05A_TERMS_SUMMARY_TH.md`).
-- WP-02 to WP-04 are live steps and each needs its own batch approval.
+- WP-02 to WP-04 are live steps, and each needs its own batch approval.

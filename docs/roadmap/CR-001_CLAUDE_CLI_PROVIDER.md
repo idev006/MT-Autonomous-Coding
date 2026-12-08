@@ -4,8 +4,9 @@
 - **Change:** MTAC supports both **Codex CLI** and **Claude CLI** as provider surfaces in v1.0. This moves the Claude CLI part of MAC-024 (multi-provider, §4.4) from P13 into v1.0. Gemini, Ollama, OpenAI-compatible and other providers stay in P13.
 - **When:** after P05 (G05). P05 continues unchanged and provider-neutral. The Claude CLI work runs as phase **P05A**, before any engine runs live in P06.
 - **Status:** IN PROGRESS on `phase/P05A-claude-cli` (G05 passed, MAC-APP-024; the owner chose "ทำ P05A ก่อน" on 2026-12-08).
-  - WP-00: the terms summary `docs/handover/P05A_TERMS_SUMMARY_TH.md` is ready; **the owner's decision is pending**.
-  - WP-01: detection and doctor checks built and tested offline; the version probe on the target host found 2.1.332 (`docs/evidence/P05A/WP01_EVIDENCE.md`); **the supported range (open point 2) is pending**.
+  - WP-00: **done**. The owner accepted the terms with conditions (MAC-APP-025, on `docs/handover/P05A_TERMS_SUMMARY_TH.md`).
+  - WP-01: detection and doctor checks built and tested offline; the version probe on the target host found 2.1.332 (`docs/evidence/P05A/WP01_EVIDENCE.md`); **done**: the owner pinned major.minor `2.1` (MAC-APP-025).
+  - Next: WP-02 (authentication and secret isolation), a live step that needs its own batch approval.
 
 ## What stays the same
 - **Gateway:** the provider-neutral Universal AI Gateway of blueprint §4.4. Every engine reaches a provider only through `EnginePort` and the gateway. The run contract names the provider by `ProviderRef` (id, version, capabilities hash), and a task never chooses one by itself.
@@ -28,7 +29,7 @@
 **Order:** WP-00 → 01 → 02 → 03 → 04 → 05. WP-00 and WP-01 can start once G05 passes. Live steps (WP-02 to WP-04) each need their own batch approval.
 
 ## Open points for the owner (asked when reached)
-1. The Claude CLI terms and data-control review (WP-00).
-2. The supported Claude CLI version range, once the version probe has run (WP-01).
+1. The Claude CLI terms and data-control review (WP-00). **Decided:** MAC-APP-025, accepted with conditions.
+2. The supported Claude CLI version range, once the version probe has run (WP-01). **Decided:** MAC-APP-025, `2.1`.
 3. Each live batch (WP-02 to WP-04).
 4. The G05A gate decision (WP-05).

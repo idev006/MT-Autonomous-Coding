@@ -328,3 +328,17 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - starting P05A (Claude CLI as a second provider, CR-001, MAC-APP-021) on a new phase branch from this candidate: WP-P05A-00 and WP-P05A-01 first;
   - each live batch and any download, only with explicit owner approval.
 - **This does not authorize:** live Claude CLI or Codex runs without a batch approval, real data, unattended runs, merge to main, release, deployment, purchases, or gate bypasses.
+
+## MAC-APP-025 — 2026-12-08 — P05A owner decision: Claude CLI terms accepted with conditions; version range 2.1
+- **Question:** the AI sent `docs/handover/P05A_TERMS_SUMMARY_TH.md` (commit `f904846`, SHA-256 `230cf0c571165deca35c82feee8ccf0c5c3a3d29be685e188fb489e3109a5195` as stored in Git, LF) and the WP-P05A-01 probe result (Claude CLI `2.1.332` on the target host), and asked how to decide the Claude CLI terms, with four choices: (1) accept with conditions and pin version 2.1 (recommended); (2) accept as is; (3) read the summary first; (4) do not accept.
+- **Owner's words:** "เลือก ยอมรับแบบมีเงื่อนไข และล็อกเวอร์ชัน 2.1" ("choose: accept with conditions, and pin version 2.1").
+- **Recorded as:**
+  - **WP-P05A-00 (CR-001 open point 1):** the Claude CLI terms are accepted **with the conditions of option 1** of the summary, on top of MAC-APP-007:
+    - personal use, on the owner's machine, with the owner's account, supervised, with synthetic data or personal work only;
+    - the official, unmodified `claude.exe` only; no API key (an `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` or `CLAUDE_CODE_OAUTH_TOKEN` in MTAC's environment is a stop, since it changes billing or the credential path);
+    - before any real or confidential code: model training off and a new terms review;
+    - stop when the plan quota is exhausted; no paid fallback;
+    - before any distribution, a new review before G12, including Consumer Terms §3(2) (competing products) and the Usage Policy clause on routing requests through consumer subscriptions;
+    - a new review if Anthropic's terms change.
+  - **CR-001 open point 2:** the supported Claude CLI range is **major.minor `2.1`** (`SUPPORTED_CLI = {'2.1'}` in `src/mtac/providers/claude_cli.py`). Another major.minor is UNSUPPORTED until a new owner decision.
+- **This does not authorize:** any live Claude CLI run, sign-in or sign-in check, download, install or update; real data; automatic fallback between providers; paid API use; merge, release or deployment. WP-P05A-02 onward still needs explicit batch approval per CR-001.

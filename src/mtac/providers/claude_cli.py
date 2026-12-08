@@ -2,9 +2,9 @@
 against the pinned supported range. There is no adapter here yet (WP-P05A-04); nothing in this module starts a
 session, signs in, installs, downloads or calls a model.
 
-- Supported range: `SUPPORTED_CLI` holds major.minor pins, like the Codex adapter. It stays EMPTY until the owner
-  pins a range after the version probe on the target host (CR-001 open point 2). Until then every installed version
-  is UNPINNED, which is not supported: a provider is never registered on a guess.
+- Supported range: `SUPPORTED_CLI` holds major.minor pins, like the Codex adapter. The owner pinned `2.1` after the
+  version probe on the target host (CR-001 open point 2, MAC-APP-025). Another major.minor is UNSUPPORTED until a new
+  owner decision; an empty pin set means UNPINNED, which is not supported: a provider is never registered on a guess.
 - Version text: the CLI prints e.g. `2.1.211 (Claude Code)` (Claude Code setup docs). Any other shape is UNREADABLE,
   never parsed by guess.
 - Probe environment: the version probe runs with the allowlisted child environment plus the documented switches
@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 PROVIDER_ID = 'claude-cli'
-SUPPORTED_CLI = frozenset()             # owner pins after the probe (CR-001 open point 2); empty = nothing supported
+SUPPORTED_CLI = frozenset({'2.1'})      # owner pin after the probe (CR-001 open point 2, MAC-APP-025)
 VERSION = re.compile(r'^(\d+)\.(\d+)\.(\d+) \(Claude Code\)$')
 PROBE_ENV = {'DISABLE_AUTOUPDATER': '1', 'DISABLE_TELEMETRY': '1', 'DISABLE_ERROR_REPORTING': '1',
              'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC': '1'}
