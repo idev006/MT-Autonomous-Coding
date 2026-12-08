@@ -245,6 +245,44 @@ def claude_checks(environ=None, executable=None, version_text=None):
     return out
 
 
+def claude_auth_status(exe):
+    """ClaudeAuth from the CLI's own `auth status --json`, run with the allowlisted child environment. The raw
+    output is parsed in memory and dropped: only the fields kept by parse_auth_status leave this function."""
+    from mtac.platform.paths import child_environment
+    from mtac.providers.claude_cli import AUTH_STATUS_ARGS, PROBE_ENV, AuthState, ClaudeAuth, parse_auth_status
+    try:
+        r = subprocess.run([str(exe)] + list(AUTH_STATUS_ARGS), capture_output=True, text=True, timeout=60,
+                           env=child_environment(PROBE_ENV), stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        return ClaudeAuth(AuthState.UNKNOWN)
+    return parse_auth_status(r.stdout)
+
+
+def cmd_claude_auth(a):
+    """WP-P05A-02 (live, owner-approved batches only): is the Claude CLI signed in, and with an accepted method?
+    Runs only `claude auth status`; never signs in or out, never opens the credential file (existence only) and
+    never prints the raw status output."""
+    from mtac.platform.paths import claude_executable
+    from mtac.providers.claude_cli import CREDENTIAL_FILE, AuthState, credential_variables
+    names = credential_variables(os.environ)
+    if names:
+        say('FAIL', 'credential variables set: %s; refused (MAC-APP-025: no API key)' % ', '.join(names))
+        return 40
+    exe = claude_executable()
+    if exe is None:
+        say('FAIL', 'claude: native executable not found')
+        return 40
+    present = Path.home().joinpath(*CREDENTIAL_FILE).exists()             # existence only; never opened
+    say('OK', 'credential file %%USERPROFILE%%/.claude/.credentials.json: %s (not opened)'
+        % ('present' if present else 'absent'))
+    auth = claude_auth_status(exe)
+    say('OK' if auth.usable else 'FAIL', 'claude auth: %s (method %s, provider %s)'
+        % (auth.state.value, auth.method or '-', auth.provider or '-'))
+    if auth.state is AuthState.SIGNED_OUT:
+        say('INFO', 'the owner signs in: run `claude auth login` in your own terminal; MTAC never does')
+    return 0 if auth.usable else 40
+
+
 def cmd_doctor(a):
     results = []
 
@@ -483,6 +521,7 @@ def main(argv=None):
     s.add_argument('--no-test', action='store_true')
     sub.add_parser('doctor')
     sub.add_parser('preflight')
+    sub.add_parser('claude-auth')
     t = sub.add_parser('test')
     t.add_argument('rest', nargs=argparse.REMAINDER)
     c = sub.add_parser('clean')
@@ -498,7 +537,7 @@ def main(argv=None):
         return 2 if exc.code else 0
     try:
         return {'setup': cmd_setup, 'doctor': cmd_doctor, 'preflight': cmd_preflight, 'test': cmd_test, 'clean': cmd_clean,
-                'package': cmd_package, 'verify': cmd_verify}[a.command](a)
+                'package': cmd_package, 'verify': cmd_verify, 'claude-auth': cmd_claude_auth}[a.command](a)
     except Fail as exc:
         say('FAIL', str(exc))
         return exc.code

@@ -13,6 +13,7 @@ session, signs in, installs, downloads or calls a model.
   owner's subscription (Claude Code authentication docs). Only the NAMES that are set are reported, never a value;
   the child environment allowlist never passes them on (paths.child_environment).
 """
+import json
 import re
 from dataclasses import dataclass
 from enum import Enum
@@ -69,3 +70,55 @@ def credential_variables(environ):
     """Sorted names of credential variables that are set (non-empty) in `environ`. Values are never read out."""
     upper = {k.upper(): k for k in environ}
     return tuple(sorted(name for name in CREDENTIAL_ENV if name in upper and environ[upper[name]]))
+
+
+# --- WP-P05A-02: authenticated state, read only through the CLI's own `claude auth status --json` -------------------
+# The owner signs in; MTAC never runs `auth login`/`logout` and never opens the credential file (existence only).
+# The status JSON also carries account details (e.g. directories, the e-mail on other versions); only the fields in
+# AUTH_FIELDS are kept, so nothing else can reach a log or evidence file. A method is accepted only when it is in
+# SUBSCRIPTION_METHODS: the owner's conditions (MAC-APP-025) forbid an API key, so an unknown method fails closed.
+AUTH_STATUS_ARGS = ('auth', 'status', '--json')
+AUTH_FIELDS = ('loggedIn', 'authMethod', 'apiProvider')
+SUBSCRIPTION_METHODS = frozenset()      # filled from the observed sign-in on the target host (WP-P05A-02 evidence)
+CREDENTIAL_FILE = ('.claude', '.credentials.json')
+
+
+class AuthState(Enum):
+    SIGNED_IN = 'SIGNED_IN'             # signed in with a subscription method in SUBSCRIPTION_METHODS
+    SIGNED_OUT = 'SIGNED_OUT'           # the CLI reports no sign-in
+    OTHER_METHOD = 'OTHER_METHOD'       # signed in, but not with an accepted subscription method: refused
+    UNKNOWN = 'UNKNOWN'                 # no readable status: never treated as signed in
+
+
+@dataclass(frozen=True)
+class ClaudeAuth:
+    state: AuthState
+    method: str = None                  # authMethod as reported (a method name, never a credential)
+    provider: str = None                # apiProvider as reported
+
+    @property
+    def usable(self):
+        return self.state is AuthState.SIGNED_IN
+
+
+def _name(value):
+    """A short identifier-like string, or None: anything else is not copied out of the status output."""
+    return value if isinstance(value, str) and re.fullmatch(r'[A-Za-z0-9_.:-]{1,40}', value) else None
+
+
+def parse_auth_status(stdout, methods=None):
+    """ClaudeAuth from `claude auth status --json` output. Keeps only AUTH_FIELDS; `methods` defaults to
+    SUBSCRIPTION_METHODS, read at call time. The exit code is not trusted on its own: the JSON decides."""
+    methods = SUBSCRIPTION_METHODS if methods is None else methods
+    try:
+        data = json.loads(stdout or '')
+    except ValueError:
+        return ClaudeAuth(AuthState.UNKNOWN)
+    if not isinstance(data, dict) or not isinstance(data.get('loggedIn'), bool):
+        return ClaudeAuth(AuthState.UNKNOWN)
+    method, provider = _name(data.get('authMethod')), _name(data.get('apiProvider'))
+    if not data['loggedIn']:
+        return ClaudeAuth(AuthState.SIGNED_OUT, method, provider)
+    if method in methods and provider == 'firstParty':
+        return ClaudeAuth(AuthState.SIGNED_IN, method, provider)
+    return ClaudeAuth(AuthState.OTHER_METHOD, method, provider)
