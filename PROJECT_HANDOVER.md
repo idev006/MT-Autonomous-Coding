@@ -592,3 +592,11 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Open:** review 4's six concerns and its ranked gaps (`docs/evidence/P05/WP08_LABEL_REVIEW.md`); any change to a case, label or expectation needs a new review or owner decision.
 - **Next:** WP-P05-09, the G05 decision packet. The G05 gate decision is the owner's.
 
+## Update 2026-12-08 - WP-P05-09 G05 decision packet ready (owner decisions pending)
+- **Asked by the owner:** "Start WP-09".
+- **Built:** `tests/g05/design_g05.py` builds the design offered for "G05 design accepted": a synthetic room-booking project through the real facade, traced to the P03 oracle (`test_no_double_booking.py`, owner-reviewed under MAC-APP-013): 6 criteria cite all 9 tests; APPROVED, clean trace. Document `docs/evidence/P05/G05_DESIGN.md`; 9 tests; mutation 7/7.
+- **Candidate:** `3d3a08e39e07be1f9d0db0279355198779dbcd67` (tree `462da72…`), on the remote. FULL on a clean tree: product 943/942/1, lab 102/84/18, specs 24/24, known gap exit 1 (`docs/evidence/P05/G05_FULL_OUTPUT.txt`). G05 suite 67/67, identical to the WP-08 run.
+- **Packet:** `docs/handover/G05_DECISION_PACKET.md`. The AI recommends: if the owner accepts the design (decision 3), G05 = PASS (synthetic) with S-1..S-5 (label exception; synthetic records, no live drafting; the owner rule at the facade; coverage outside the labelled corpus; links, not quality).
+- **Open:** owner decision 3 (accept the design) and the G05 gate decision. Decision 2 (live drafting) was not used.
+- **Next:** on the owner's decisions, record them in the approval register and write `docs/handover/G05_RECEIPT.md`; if G05 passes, P05A may start (CR-001).
+
