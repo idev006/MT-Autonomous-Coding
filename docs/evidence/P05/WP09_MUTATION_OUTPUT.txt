@@ -1,0 +1,35 @@
+# WP-P05-09 mutation check: the G05 design offered for acceptance (tests/g05/design_g05.py)
+Scratch copy; warnings are errors; tests: tests.unit.test_g05_design.
+
+## Run 1: mutate_p05_wp09.py
+BASELINE exit 0
+KILLED   "docs['manifest'] = {ORACLE_PATH: oracle_text()}"
+SURVIVED ".decode('utf-8').replace("
+SURVIVED "'clean' if trace['ok'] and not trace['findings'] else"
+KILLED   'rec.approval.ref if rec.approval is not None else None'
+KILLED   "if line.startswith('    def test_')]"
+KILLED   "['ac-unchanged', REQ, ['t-overlap'],"
+KILLED   "out += [demote(build.query('design.view', kind=kind, record_id=rid)['m"
+5/7 killed
+
+## Run 2 (after two tests were added for the run-1 survivors)
+BASELINE exit 0
+KILLED   "docs['manifest'] = {ORACLE_PATH: oracle_text()}"
+SURVIVED ".decode('utf-8').replace("
+KILLED   "'clean' if trace['ok'] and not trace['findings'] else"
+KILLED   'rec.approval.ref if rec.approval is not None else None'
+KILLED   "if line.startswith('    def test_')]"
+KILLED   "['ac-unchanged', REQ, ['t-overlap'],"
+KILLED   "out += [demote(build.query('design.view', kind=kind, record_id=rid)['m"
+6/7 killed
+
+## Run 3 (the line-end mutant rewritten: its run-1 and run-2 form inserted a no-op replace before the real one, so it changed nothing)
+BASELINE exit 0
+KILLED   "docs['manifest'] = {ORACLE_PATH: oracle_text()}"
+KILLED   'def oracle_text():'
+KILLED   "'clean' if trace['ok'] and not trace['findings'] else"
+KILLED   'rec.approval.ref if rec.approval is not None else None'
+KILLED   "if line.startswith('    def test_')]"
+KILLED   "['ac-unchanged', REQ, ['t-overlap'],"
+KILLED   "out += [demote(build.query('design.view', kind=kind, record_id=rid)['m"
+7/7 killed
