@@ -74,12 +74,13 @@ def credential_variables(environ):
 
 # --- WP-P05A-02: authenticated state, read only through the CLI's own `claude auth status --json` -------------------
 # The owner signs in; MTAC never runs `auth login`/`logout` and never opens the credential file (existence only).
-# The status JSON also carries account details (e.g. directories, the e-mail on other versions); only the fields in
-# AUTH_FIELDS are kept, so nothing else can reach a log or evidence file. A method is accepted only when it is in
-# SUBSCRIPTION_METHODS: the owner's conditions (MAC-APP-025) forbid an API key, so an unknown method fails closed.
+# The status JSON also carries account details (directories, e-mail, organization id and name on 2.1.332); only
+# the fields in AUTH_FIELDS are kept, so nothing else can reach a log or evidence file. A method is accepted only
+# when it is in SUBSCRIPTION_METHODS: the owner's conditions (MAC-APP-025) forbid an API key, so an unknown method
+# fails closed.
 AUTH_STATUS_ARGS = ('auth', 'status', '--json')
-AUTH_FIELDS = ('loggedIn', 'authMethod', 'apiProvider')
-SUBSCRIPTION_METHODS = frozenset()      # filled from the observed sign-in on the target host (WP-P05A-02 evidence)
+AUTH_FIELDS = ('loggedIn', 'authMethod', 'apiProvider', 'subscriptionType')
+SUBSCRIPTION_METHODS = frozenset({'claude.ai'})   # observed after the owner's sign-in (WP02_EVIDENCE.md, run 3)
 CREDENTIAL_FILE = ('.claude', '.credentials.json')
 
 
@@ -95,6 +96,7 @@ class ClaudeAuth:
     state: AuthState
     method: str = None                  # authMethod as reported (a method name, never a credential)
     provider: str = None                # apiProvider as reported
+    plan: str = None                    # subscriptionType as reported (e.g. pro, max); display only
 
     @property
     def usable(self):
@@ -117,8 +119,9 @@ def parse_auth_status(stdout, methods=None):
     if not isinstance(data, dict) or not isinstance(data.get('loggedIn'), bool):
         return ClaudeAuth(AuthState.UNKNOWN)
     method, provider = _name(data.get('authMethod')), _name(data.get('apiProvider'))
+    plan = _name(data.get('subscriptionType'))
     if not data['loggedIn']:
         return ClaudeAuth(AuthState.SIGNED_OUT, method, provider)
     if method in methods and provider == 'firstParty':
-        return ClaudeAuth(AuthState.SIGNED_IN, method, provider)
-    return ClaudeAuth(AuthState.OTHER_METHOD, method, provider)
+        return ClaudeAuth(AuthState.SIGNED_IN, method, provider, plan)
+    return ClaudeAuth(AuthState.OTHER_METHOD, method, provider, plan)

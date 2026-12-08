@@ -276,8 +276,8 @@ def cmd_claude_auth(a):
     say('OK', 'credential file %%USERPROFILE%%/.claude/.credentials.json: %s (not opened)'
         % ('present' if present else 'absent'))
     auth = claude_auth_status(exe)
-    say('OK' if auth.usable else 'FAIL', 'claude auth: %s (method %s, provider %s)'
-        % (auth.state.value, auth.method or '-', auth.provider or '-'))
+    say('OK' if auth.usable else 'FAIL', 'claude auth: %s (method %s, provider %s, plan %s)'
+        % (auth.state.value, auth.method or '-', auth.provider or '-', auth.plan or '-'))
     if auth.state is AuthState.SIGNED_OUT:
         say('INFO', 'the owner signs in: run `claude auth login` in your own terminal; MTAC never does')
     return 0 if auth.usable else 40

@@ -639,3 +639,16 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **WP-01 done:** `SUPPORTED_CLI = {'2.1'}`. The doctor reports `claude: 2.1.332 (supported)`: 11 checks, 0 FAIL, 0 WARN, exit 0. There are 22 Claude detection tests. The suite result is in `docs/evidence/P05A/WP01_EVIDENCE.md`.
 - **Live:** none.
 - **Next:** WP-P05A-02, authentication and secret isolation: a sign-in check with the owner present. It is a live step and needs its own batch approval.
+
+## Update 2026-12-08 - P05A WP-02 done: Claude CLI sign-in checked through the CLI's own status
+- **Batch:** the owner approved it ("Approve WP-02") and signed in personally with `claude auth login`. The batch made no model call and opened no session.
+- **Built:** `tools/dev.py claude-auth`:
+  - it reads `claude auth status --json` and keeps only `loggedIn`, `authMethod`, `apiProvider` and `subscriptionType`, dropping the e-mail and organization;
+  - it checks the credential file for existence only, and stops if a credential variable is set.
+- **Accepted method:** `claude.ai` only. Anything else fails closed.
+- **Live runs:**
+  - run 1: SIGNED_OUT;
+  - run 2: still signed out, since the sign-in had not reached the standalone CLI;
+  - run 3: SIGNED_IN (claude.ai, firstParty, max), exit 0.
+- **Tests:** 39 Claude tests. The suite result is in `docs/evidence/P05A/WP02_EVIDENCE.md`.
+- **Next:** WP-P05A-03, isolation on Windows: offline probes first, then one owner-approved live batch.

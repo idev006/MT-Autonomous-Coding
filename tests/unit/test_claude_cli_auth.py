@@ -58,7 +58,13 @@ class ParseTests(unittest.TestCase):
     def test_third_party_provider_is_refused(self):
         self.assertIs(parse_auth_status(status(apiProvider='bedrock'), self.METHODS).state, AuthState.OTHER_METHOD)
 
-    def test_nothing_is_accepted_before_a_method_is_pinned(self):
+    def test_pinned_method_is_claude_ai_only(self):
+        self.assertEqual(claude_cli.SUBSCRIPTION_METHODS, frozenset({'claude.ai'}))     # WP02 evidence, run 3
+        got = parse_auth_status(status(authMethod='claude.ai', subscriptionType='max'))
+        self.assertEqual((got.state, got.method, got.plan), (AuthState.SIGNED_IN, 'claude.ai', 'max'))
+        self.assertIs(parse_auth_status(status(authMethod='api_key')).state, AuthState.OTHER_METHOD)
+
+    def test_empty_method_pin_accepts_nothing(self):
         self.assertIs(parse_auth_status(status(), frozenset()).state, AuthState.OTHER_METHOD)
 
     def test_unreadable_output_is_unknown(self):
@@ -106,7 +112,7 @@ class CommandTests(unittest.TestCase):
     def test_signed_in(self):
         code, out, run = self.run_cmd(status())
         self.assertEqual(code, 0)
-        self.assertIn('claude auth: SIGNED_IN (method subscription_x, provider firstParty)', out)
+        self.assertIn('claude auth: SIGNED_IN (method subscription_x, provider firstParty, plan -)', out)
         args, kwargs = run.call_args
         self.assertEqual(args[0], ['claude.exe', 'auth', 'status', '--json'])
         self.assertIs(kwargs['stdin'], self.dev.subprocess.DEVNULL)

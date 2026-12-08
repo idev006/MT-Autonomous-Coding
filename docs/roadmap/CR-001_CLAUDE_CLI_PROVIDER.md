@@ -6,7 +6,8 @@
 - **Status:** IN PROGRESS on `phase/P05A-claude-cli` (G05 passed, MAC-APP-024; the owner chose "ทำ P05A ก่อน" on 2026-12-08).
   - WP-00: **done**. The owner accepted the terms with conditions (MAC-APP-025, on `docs/handover/P05A_TERMS_SUMMARY_TH.md`).
   - WP-01: detection and doctor checks built and tested offline; the version probe on the target host found 2.1.332 (`docs/evidence/P05A/WP01_EVIDENCE.md`); **done**: the owner pinned major.minor `2.1` (MAC-APP-025).
-  - Next: WP-02 (authentication and secret isolation), a live step that needs its own batch approval.
+  - WP-02: **done** (owner-approved batch). The owner signed in; MTAC reads SIGNED_IN through `claude auth status`, method `claude.ai`, with the credential isolation tests (`docs/evidence/P05A/WP02_EVIDENCE.md`).
+  - Next: WP-03 (isolation on Windows): offline probes first, then one owner-approved live batch.
 
 ## What stays the same
 - **Gateway:** the provider-neutral Universal AI Gateway of blueprint §4.4. Every engine reaches a provider only through `EnginePort` and the gateway. The run contract names the provider by `ProviderRef` (id, version, capabilities hash), and a task never chooses one by itself.
