@@ -600,3 +600,9 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Open:** owner decision 3 (accept the design) and the G05 gate decision. Decision 2 (live drafting) was not used.
 - **Next:** on the owner's decisions, record them in the approval register and write `docs/handover/G05_RECEIPT.md`; if G05 passes, P05A may start (CR-001).
 
+## Update 2026-12-08 - G05 = PASS (synthetic) with S-1..S-5
+- **Owner's words:** "คุณยอมรับแบบนี้และตัดสิน G05 = PASS", in answer to "Do you accept the design and decide G05 = PASS with S-1..S-5?".
+- **Recorded:** MAC-APP-023 (decision 3: the room-booking design of `docs/evidence/P05/G05_DESIGN.md` is accepted, bound to its record hashes) and MAC-APP-024 (G05 = PASS (synthetic) on candidate `3d3a08e`, with S-1..S-5). Receipt `docs/handover/G05_RECEIPT.md`.
+- **The owner also said:** "สิ่งที่ผมอยากเห็นคือผลลัพธ์ของระบบนี้ เรายืดเยื้อมานานพอสมควรแล้ว" ("what I want to see is the result of this system; this has dragged on long enough").
+- **Next:** P05A (CR-001) is authorized from this candidate, starting with WP-P05A-00 (the owner reviews the Claude CLI terms) and WP-P05A-01 (install and doctor, offline). The owner chooses the order of work toward a visible result.
+

@@ -293,3 +293,38 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - decide G05, which still needs the WP-P05-09 decision packet and the owner's gate decision;
   - authorize live Codex or Claude runs, live network fetching, real data, merge, release or deployment.
 
+## MAC-APP-023 — 2026-12-08 — P05 owner decision 3: the G05 design is accepted
+- **Question:** the AI sent `docs/handover/G05_DECISION_PACKET.md` and `docs/evidence/P05/G05_DESIGN.md` (commit `3817c0b`) and asked: "Do you accept the design and decide G05 = PASS with S-1..S-5?" (in Thai: "คุณยอมรับแบบนี้และตัดสิน G05 = PASS พร้อม S-1..S-5 เลย หรือจะดูแบบก่อนครับ").
+- **Owner's words:** "คุณยอมรับแบบนี้และตัดสิน G05 = PASS" ("accept this design and decide G05 = PASS").
+- **Recorded as:** the owner accepts the synthetic room-booking design of `docs/evidence/P05/G05_DESIGN.md` (SHA-256 `0c52fda17cd640ca645512443393c0d13262b19511fe04d762d3555dd0435f3b` as stored in Git, LF) as **"G05 design accepted"** (MASTER_BLUEPRINT §10). The acceptance binds:
+  - the active baseline: HG-02 freeze 1, content hash `3be42bd946b0564f731e4b907153f5f02e6fc3a4304d7d9a77d4f1947853f9ff`;
+  - the records:
+    - brd `brd-main` version 1: `b67947ac665cba5e51277678307567ab4926cde48aef19488f75fc8f720f00c4`;
+    - prd `prd-main` version 1: `4a5aacf7d1b89857a168cbdd3dd9960651caac22b8051e62b6ab5ef6a9c496a9`;
+    - adr `adr-slots` version 1: `fb81f12b758746ce824573d48ff392d8d4741e21afe71f67ff2f323596946fab`;
+    - design `design-main` version 1: `3eecd4c132d309af570c79e52f2dc7ad05aa8612d255c38db8d31a1bc3e209d4`;
+    - plan `plan-main` version 1: `1e7cee18b3d3b20b8d5d5ce1df0ade72a4e829906506397f1217d3751fea3568`;
+    - acceptance `acc-main` version 1: `8bb489ffee454856d093a4a3c0d98990ebc38f9856b337e18e6f6cc415b7d436`;
+  - the protected oracle `test_no_double_booking.py`, SHA-256 `ac11d03461721be5865afa9f2e97ddd84035e0e6f82b7f1769947a478dc29cc8` (MAC-APP-013 option ก), whose 9 tests the 6 criteria cite.
+- **Scope:** this design at these hashes. The approvals inside the build remain the synthetic `TEST-G05`; this record is the owner's acceptance. A change to any of these records needs a new acceptance.
+- **This does not** authorize implementing the design live, real data, or any live run.
+
+## MAC-APP-024 — 2026-12-08 — G05 gate decision
+- **Question and words:** as MAC-APP-023. The question named S-1..S-5; the owner decided G05 = PASS in answer to it.
+- **Recorded as:** **G05 = PASS (synthetic)**, on the evidence in `docs/handover/G05_DECISION_PACKET.md`:
+  - **candidate:** commit `3d3a08e39e07be1f9d0db0279355198779dbcd67` (tree `462da7231e6db4205239d27d7f0f67c49f5da681`) on `phase/P05-design`, confirmed on the remote branch;
+  - **FULL** on this tree (`docs/evidence/P05/G05_FULL_OUTPUT.txt`): product 943 run / 942 pass / 1 skip / 0 fail; lab 102 run / 84 pass / 18 skip; specs 24/24;
+  - **G05 suite** (`docs/evidence/P05/G05_SUITE_OUTPUT.txt`): corpus `258e1041…`, 67/67 (BA-01 16, PLAN-01 23, TRACE-01 28); 62/62 defects stopped; 5/5 passes with trace 8/8; 0 invariant violations;
+  - **design accepted:** MAC-APP-023;
+  - **live:** none. No provider call and no network request was made in P05.
+- **G05 constraints carried forward**, binding on P05A and later:
+- **S-1, label review exception (MAC-APP-022):** no person reviewed the G05 labels; review 4's six concerns and its gaps are open; any change to a case, label or expectation needs a new review or owner decision.
+- **S-2, synthetic records, no live drafting:** every P05 record was written by the AI in the session as a synthetic fixture; live drafting (P05 decision 2) was not used; a live Architecture or Planning engine is untested and stays a proposal source only.
+- **S-3, owner rule at the facade:** design and intake commands need the APPROVER role, and an APPROVER caller acts as the owner; the domain's own owner checks are not reached through the facade; caller identity over IPC comes with the transport (G07/G10, with R-5).
+- **S-4, coverage outside the labelled corpus:** baseline immutability without a reopen, freeze preconditions, forged bindings, `ambiguous_record`, two intent snapshots and smaller BA and PLAN rules are refused by the code and partly unit-tested, but not seeded in the corpus.
+- **S-5, links, not quality:** the trace shows that records are linked and current, not that a design is adequate; the owner's acceptance (MAC-APP-023) is the quality check for that design only.
+- **G04 constraints R-1..R-6 (MAC-APP-020) still apply. G03 constraints C-2..C-7 (MAC-APP-017) still apply;** C-1 is met (MAC-APP-018); the TRACE-01 part of C-4 is met by WP-P05-00; C-6 now also covers P05. **G01 (MAC-APP-008) and G02 (MAC-APP-012) constraints still apply.**
+- **This authorizes:**
+  - starting P05A (Claude CLI as a second provider, CR-001, MAC-APP-021) on a new phase branch from this candidate: WP-P05A-00 and WP-P05A-01 first;
+  - each live batch and any download, only with explicit owner approval.
+- **This does not authorize:** live Claude CLI or Codex runs without a batch approval, real data, unattended runs, merge to main, release, deployment, purchases, or gate bypasses.

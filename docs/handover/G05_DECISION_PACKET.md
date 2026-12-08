@@ -1,5 +1,7 @@
 # G05 decision packet — P05 Product and architecture (Windows target host)
 
+> **Decided 2026-12-08: G05 = PASS (synthetic) with S-1..S-5** by the owner (MAC-APP-024) on candidate `3d3a08e`; the design is accepted (MAC-APP-023). See `docs/handover/G05_RECEIPT.md`.
+
 **Prepared:** 2026-12-08 by Claude Code. This is AI self-review and AI review, not an independent human review.
 **Decision owner:** the Product Owner. Every mandatory G05 check must pass on its own; there is no averaging. This packet recommends; it does not decide.
 
