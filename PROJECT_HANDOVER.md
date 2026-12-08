@@ -676,3 +676,14 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   1. the owner signs in to the MTAC Claude home;
   2. `claude-auth`;
   3. `claude_probe.py`, which makes two short model calls.
+
+## Update 2026-12-08 - P05A WP-03 live batch: 13 of 14 checks OK; gaps G-1 and G-2, WP-03 not passed
+- **Owner approval:** "Approve WP-03 batch".
+- **Sign-in:** the owner signed in to the MTAC Claude home on the third attempt (`claude-auth`: SIGNED_IN, claude.ai, max).
+- **Probe:** two short model calls, in PROPOSAL mode.
+  - **Held:** no tools; no MCP; no canary file; the planted token was not read; the start folder stayed empty; `apiKeySource` none; cancellation left 0 processes.
+  - **G-1 (FAIL):** after a normal exit, 1 process was still in the Job Object. It was killed on close, so nothing escaped, but it is not identified.
+  - **G-2 (found):** three plugins load even in the fresh MTAC folder; plugin hooks would run outside any sandbox.
+- **Next:**
+  - offline: research the documented way to disable plugins, and make the probe identify the leftover process and the plugin hooks;
+  - then one owner-approved diagnostic run.
