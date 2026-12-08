@@ -171,8 +171,71 @@ With every tool removed:
   - an unlisted event type, `rate_limit_event`, appeared once;
   - the default model was `claude-opus-5-5`.
 
+## Fixes for G-1 and G-2 (offline, 2026-12-09)
+Asked by the owner: "Fix G-1 and G-2".
+
+### What the MTAC Claude home showed after the batch
+Names only were listed; the credential file and the `.key` file were not opened.
+- `plugins/store/cc-plugin-agents-md_builtin-<hash>.json`: the plugins are **built-in**, shipped with the CLI. The only key in that file is `usage-rows-queued`.
+- `projects/<probe folder>/memory`: an auto-memory folder was created, despite `--no-session-persistence`.
+- `sessions/8884.json` plus a `.key` file. The JSON key names were `pid`, `sessionId`, `cwd`, `startedAt`, `procStart`, `version`, `peerProtocol`, `peerFeatures`, `kind` (`interactive`), `entrypoint` (`sdk-cli`), `pidDomain`, `messagingSocketPath` and `name`.
+  - So each run registers itself for messaging between local sessions.
+  - PID 8884 was no longer running. It was most likely run B, which was killed before it could clean up.
+
+### Official docs read for the fix
+The pages were read through the web-fetch agent on 2026-12-09: plugins, plugins-reference, discover-plugins, settings, env-vars, hooks, memory, cli-reference, agent-view.
+- **Built-in plugins:**
+  - `cc-plugin-agents-md@builtin` is the ID of the built-in plugin that reads `AGENTS.md`;
+  - the `cc-plugin-` prefix is reserved for Anthropic's own plugins;
+  - `enabledPlugins` turns individual plugins on or off;
+  - plugins already installed do load in `claude -p`;
+  - no environment variable or flag turns off all plugins at once.
+- **Hooks:**
+  - `"disableAllHooks": true` turns off all hooks;
+  - `--settings '{"disableAllHooks": true}'` "takes precedence over project and local settings";
+  - `--settings` accepts inline JSON at command-line precedence, below managed settings only.
+- **Auto memory:** `autoMemoryEnabled: false`, and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`.
+- **Messages from other sessions:** `crossSessionInbound` takes `accept`, `hold` or `refuse`.
+- **Other switches:** `CLAUDE_CODE_DISABLE_AGENT_VIEW`, `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`, `CLAUDE_CODE_DISABLE_CLAUDE_MDS`, `CLAUDE_CODE_DISABLE_BUNDLED_SKILLS` and `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL` were seen only in the fetch tool's summary. They are harmless if unknown, and the probe checks their effect.
+- **Not confirmed:** the exact `"name@builtin": false` syntax for `enabledPlugins`. The diagnostic run must show `plugins: []`; otherwise G-2 stays open.
+
+### G-2 fix
+- **MTAC's own settings** are passed inline with `--settings`, for this process only. Nothing is written to any settings file, and the owner's own Claude setup is not touched:
+  ```json
+  {"autoMemoryEnabled":false,"crossSessionInbound":"refuse","disableAllHooks":true,"enabledPlugins":{"cc-plugin-agents-md@builtin":false,"cc-plugin-plugin-authoring@builtin":false,"cc-plugin-privacy@builtin":false}}
+  ```
+  `--settings` is a **required fixed value**: any other value is `required_value_changed`, and a second `--settings` is `duplicate_flag`.
+- **New `LAUNCH_ENV` entries:** `CLAUDE_CODE_DISABLE_AUTO_MEMORY`, `_CLAUDE_MDS`, `_AGENT_VIEW`, `_BACKGROUND_TASKS`, `_BUNDLED_SKILLS` and `_OFFICIAL_MARKETPLACE_AUTOINSTALL`, all set to `1`.
+- **New probe checks:**
+  - init lists **no plugins**;
+  - init lists no skills or slash commands;
+  - no `projects/` entry (memory or transcript) is created in the MTAC home. The probe lists the home's entries by name before and after the run.
+
+### G-1 tooling
+- **New in the probe:**
+  - `job_process_names` lists the image base names (no paths) of the processes still in the Job Object;
+  - `linger` polls the job for up to 10 s after the root process exits.
+- **New checks:**
+  - the probe prints which processes were left and how long it waited;
+  - "no process left" now means the job is empty within 10 s of exit.
+- **Lead from an offline test** with a harmless local Python process in a real Job Object: the job held `python.exe`, **`conhost.exe`** and `python.exe`. Windows adds a console host to the job of a console program started with `CREATE_NO_WINDOW`. So G-1's leftover is probably `conhost.exe`, which exits a moment after its console program. **This is a hypothesis**, and the diagnostic run must confirm it.
+
+### Tests and results (offline)
+- **New tests:**
+  - `test_claude_cli_launch.py`: MTAC settings values, the `--settings` fixed value and duplicate, and the new environment switches;
+  - `test_claude_probe.py`: a real Job Object naming test and the `home_entries` names-only test.
+- **Results:**
+  - Claude tests: `.venv\Scripts\python.exe -m unittest discover -s tests -t . -p "test_claude_*.py"`, exit 0, **68 run, OK**;
+  - Product suite: `.venv\Scripts\python.exe -I tools\dev.py test`, exit 0, **1011 run, 1010 pass, 1 skip, 0 fail** (340 s).
+
+### Proposed diagnostic run (needs the owner's approval)
+Run `.venv\Scripts\python.exe -I tools\claude_probe.py` once more: two short model calls, with the MTAC home already signed in. WP-03 passes only if every check is OK, including:
+- `plugins: []`;
+- no `projects/` entry;
+- the job is empty within 10 s.
+
 ## Open
-- **G-1 and G-2 need work before WP-03 can pass.**
+- **G-1 and G-2: fixes and tooling are built offline; the diagnostic run is pending.**
   - Offline: read the docs on loading and disabling plugins, then make the probe record the leftover process's image name and each plugin's hooks.
   - Then one more owner-approved diagnostic run.
 - **Owner decision, later:** an AGENT mode for Claude would need an OS-enforced boundary, from one of:

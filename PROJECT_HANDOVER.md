@@ -687,3 +687,13 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Next:**
   - offline: research the documented way to disable plugins, and make the probe identify the leftover process and the plugin hooks;
   - then one owner-approved diagnostic run.
+
+## Update 2026-12-09 - P05A WP-03: G-1 and G-2 fixed or instrumented offline; diagnostic run pending
+- **Asked by the owner:** "Fix G-1 and G-2".
+- **G-2:** the plugins are built-in (`cc-plugin-*@builtin`).
+  - MTAC now passes its own inline `--settings`, for that process only: `disableAllHooks`, built-in plugins off, `autoMemoryEnabled` false, `crossSessionInbound` refuse.
+  - It also sets six documented `CLAUDE_CODE_DISABLE_*` switches.
+  - The probe now requires `plugins: []` and no `projects/` entry.
+- **G-1:** the probe now names the processes still in the job after exit, and waits up to 10 s for the job to empty.
+  - Offline lead: a console program's job also holds `conhost.exe`. This is unconfirmed for Claude.
+- **Live:** none. Next is one owner-approved diagnostic run of `tools/claude_probe.py`.

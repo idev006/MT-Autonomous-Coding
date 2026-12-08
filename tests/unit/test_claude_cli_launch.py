@@ -1,5 +1,6 @@
 """CR-001 WP-P05A-03: Claude CLI isolation on Windows (offline). PROPOSAL mode only; AGENT mode is a typed refusal.
 The launch policy is an allowlist checked before any spawn; nothing here starts the CLI."""
+import json
 import shutil
 import sys
 import tempfile
@@ -84,14 +85,15 @@ class LaunchTests(unittest.TestCase):
     def test_dangerous_or_unknown_flags_are_refused(self):
         for extra in (['--dangerously-skip-permissions'], ['--allow-dangerously-skip-permissions'],
                       ['--add-dir', 'C:/'], ['--fallback-model', 'x'], ['--bare'], ['--mcp-config', 'm.json'],
-                      ['--settings', 's.json'], ['--plugin-dir', 'p'], ['--continue'], ['--resume', 'x'],
+                      ['--plugin-dir', 'p'], ['--continue'], ['--resume', 'x'], ['--safe-mode'],
                       ['--allowedTools', 'Bash'], ['--model', 'x'], ['--some-future-flag']):
             self.refused('flag_not_allowlisted', argv=with_extra(extra))
 
     def test_required_values_cannot_change(self):
         for flag, value in (('--tools', 'default'), ('--tools', 'Bash'), ('--permission-mode', 'bypassPermissions'),
                             ('--permission-mode', 'acceptEdits'), ('--setting-sources', 'user,project'),
-                            ('--output-format', 'text'), ('--max-turns', '5')):
+                            ('--output-format', 'text'), ('--max-turns', '5'), ('--settings', 's.json'),
+                            ('--settings', '{"disableAllHooks":false}')):
             argv = launch_argv('claude.exe', PROMPT)
             argv[argv.index(flag) + 1] = value
             self.refused('required_value_changed', argv=argv)
@@ -143,9 +145,20 @@ class LaunchTests(unittest.TestCase):
         self.refused('cwd_overlaps_protected', cwd=inner)
         self.refused('cwd_overlaps_protected', cwd=self.home)
 
+    def test_mtac_settings_turn_off_hooks_plugins_memory_and_inbound(self):
+        argv = launch_argv('claude.exe', PROMPT)
+        settings = json.loads(argv[argv.index('--settings') + 1])
+        self.assertIs(settings['disableAllHooks'], True)
+        self.assertIs(settings['autoMemoryEnabled'], False)
+        self.assertEqual(settings['crossSessionInbound'], 'refuse')
+        self.assertEqual(settings['enabledPlugins'], {p: False for p in claude_cli.BUILTIN_PLUGINS})
+        self.assertEqual(len(claude_cli.BUILTIN_PLUGINS), 3)
+        self.refused('duplicate_flag', argv=with_extra(['--settings', claude_cli.MTAC_SETTINGS_JSON]))
+
     def test_launch_environment_carries_the_switches(self):
         env = launch_environment(self.base, self.home)
         for k in ('DISABLE_AUTOUPDATER', 'DISABLE_UPDATES', 'DISABLE_TELEMETRY', 'DISABLE_ERROR_REPORTING',
+                  'CLAUDE_CODE_DISABLE_AUTO_MEMORY', 'CLAUDE_CODE_DISABLE_AGENT_VIEW', 'CLAUDE_CODE_DISABLE_CLAUDE_MDS',
                   'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC'):
             self.assertEqual(env[k], '1')
         self.assertEqual(env['CLAUDE_CODE_USE_POWERSHELL_TOOL'], '0')

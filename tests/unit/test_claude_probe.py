@@ -130,5 +130,45 @@ class RunTests(unittest.TestCase):
             self.assertIn(part, text)
 
 
+class JobTests(unittest.TestCase):
+    """G-1 tooling on a real Job Object with a harmless local process (no CLI, no network)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = load_probe()
+
+    def test_names_the_process_left_in_the_job_and_linger_stops_when_empty(self):
+        from mtac.infrastructure.job_runner import JobObjectRunner
+        from mtac.platform.paths import child_environment
+        exe = sys.executable
+        h = JobObjectRunner().start([exe, '-I', '-c', 'import time; time.sleep(30)'], child_environment(),
+                                    Path(exe).parent)
+        try:
+            names = [n.lower() for n in self.p.job_process_names(h)]   # venv launcher, base python, conhost
+            self.assertIn(Path(exe).name.lower(), names)
+            self.assertNotIn('<unknown>', names)
+            left, seen, waited = self.p.linger(h, seconds=0.3)
+            self.assertGreaterEqual(left, 1)
+            self.assertEqual(left, len(self.p.job_process_names(h)))
+            self.assertIn(Path(exe).name.lower(), [n.lower() for n in seen])
+            self.assertTrue(all('\\' not in n and '/' not in n for n in seen))      # base names only, no path
+            self.assertTrue(h.terminate())
+            self.assertEqual(self.p.linger(h, seconds=1.0)[0], 0)
+            self.assertEqual(self.p.job_process_names(h), [])
+        finally:
+            h.close()
+
+    def test_home_entries_lists_names_only(self):
+        import shutil
+        import tempfile
+        home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home, True)
+        (home / 'projects' / 'x').mkdir(parents=True)
+        (home / '.credentials.json').write_text('{"secret": "never-read"}', encoding='utf-8')
+        got = self.p.home_entries(home)
+        self.assertEqual(got, ['.credentials.json', 'projects', 'projects/x'])
+        self.assertNotIn('never-read', repr(got))
+
+
 if __name__ == '__main__':
     unittest.main()

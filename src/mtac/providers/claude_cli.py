@@ -154,12 +154,24 @@ def check_mode(mode, platform=None):
     raise ContractError('isolation_unavailable:claude_agent_isolation_not_verified', PROVIDER_ID)
 
 
+# WP-P05A-03 gap G-2: the live probe saw three built-in plugins (`cc-plugin-*@builtin`) load even with a fresh MTAC
+# config folder; a plugin's hooks run outside any sandbox. MTAC's own settings, passed inline with `--settings`
+# (command-line precedence, above user/project/local, this process only), turn off every hook, the built-in plugins
+# seen, auto memory and messages from other local sessions. The probe checks the effect live (init lists no plugin).
+BUILTIN_PLUGINS = ('cc-plugin-agents-md@builtin', 'cc-plugin-privacy@builtin', 'cc-plugin-plugin-authoring@builtin')
+MTAC_SETTINGS = {'disableAllHooks': True, 'enabledPlugins': {p: False for p in BUILTIN_PLUGINS},
+                 'autoMemoryEnabled': False, 'crossSessionInbound': 'refuse'}
+MTAC_SETTINGS_JSON = json.dumps(MTAC_SETTINGS, sort_keys=True, separators=(',', ':'))
 REQUIRED_SWITCHES = ('-p', '--verbose', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence')
 REQUIRED_VALUES = {'--output-format': 'stream-json', '--tools': '', '--setting-sources': 'user',
-                   '--permission-mode': 'dontAsk', '--max-turns': '1'}
+                   '--permission-mode': 'dontAsk', '--max-turns': '1', '--settings': MTAC_SETTINGS_JSON}
 OPTIONAL_VALUES = ('--json-schema', '--system-prompt')              # values are MTAC's own, any text
 MAX_PROMPT = 24000                      # characters; well inside the Windows 32767-character command line
-LAUNCH_ENV = dict(PROBE_ENV, DISABLE_UPDATES='1', CLAUDE_CODE_USE_POWERSHELL_TOOL='0')
+# Documented switches (env-vars page; some read only in the fetch tool's summary, so the probe checks their effect).
+LAUNCH_ENV = dict(PROBE_ENV, DISABLE_UPDATES='1', CLAUDE_CODE_USE_POWERSHELL_TOOL='0',
+                  CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', CLAUDE_CODE_DISABLE_CLAUDE_MDS='1',
+                  CLAUDE_CODE_DISABLE_AGENT_VIEW='1', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS='1',
+                  CLAUDE_CODE_DISABLE_BUNDLED_SKILLS='1', CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL='1')
 
 
 def launch_argv(exe, prompt, json_schema=None, system_prompt=None):
