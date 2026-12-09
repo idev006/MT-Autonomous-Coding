@@ -37,8 +37,8 @@ from mtac.infrastructure.tree_hasher import FsTreeHasher
 from mtac.infrastructure.workflow_store import SQLiteWorkflowStore
 from mtac.platform import winfolders
 from mtac.platform.config import ConfigManager, Snapshot
-from mtac.platform.paths import (PathManager, Roots, child_environment, default_roots, find_tool, native_tool,
-                                 trusted_interpreter)
+from mtac.platform.paths import (PathManager, Roots, child_environment, claude_executable, default_roots, find_tool,
+                                 native_tool, trusted_interpreter)
 from mtac.ports.messages import Caller, Role
 
 
@@ -134,6 +134,7 @@ class Execution:
     candidates: object               # GitCandidates, or None when git is not installed
     gateway: AIGateway
     codex_version: str = None        # observed `codex --version`, or None when codex is not installed
+    claude_version: str = None       # observed `claude --version`, or None when not probed (CR-001 WP-P05A-04)
 
 
 def probe_version(runner, exe, env, cwd, timeout_s=30):
@@ -185,8 +186,33 @@ def build_execution(platform: Platform, core: Core, clock=utc_now, codex_overrid
             providers[provider.describe().provider_id] = provider
         except ContractError:
             pass                                        # unsupported version: registered nowhere
+    claude_version = _register_claude(platform, runner, providers)
     gateway_id = Caller('core.gateway', frozenset({Role.GATEWAY}), core.projects)
-    return Execution(runner, candidates, AIGateway(providers, core.facade, gateway_id, clock), version)
+    return Execution(runner, candidates, AIGateway(providers, core.facade, gateway_id, clock), version,
+                     claude_version)
+
+
+def _register_claude(platform, runner, providers):
+    """CR-001 WP-P05A-04: the Claude CLI adapter (PROPOSAL mode only) is registered when the roots name an MTAC Claude
+    home, the native claude.exe exists and its version is inside the owner's pin (MAC-APP-025). Anything else means no
+    Claude provider, never a different one. The version probe is local (no sign-in, no model call)."""
+    from mtac.providers import claude_cli
+    from mtac.ports.messages import ContractError
+    if platform.paths.roots.claude_home is None:
+        return None
+    exe = claude_executable()
+    if exe is None:
+        return None
+    home = platform.paths.claude_home()
+    platform.paths.ensure_directories()
+    version = probe_version(runner, exe, child_environment(dict(claude_cli.PROBE_ENV, CLAUDE_CONFIG_DIR=str(home))),
+                            platform.paths.temp_dir())
+    try:
+        provider = claude_cli.ClaudeCliProvider(runner, platform.paths, version or '', str(exe))
+        providers[provider.describe().provider_id] = provider
+    except ContractError:
+        pass                                            # unsupported or unreadable version: registered nowhere
+    return version
 
 
 def new_nonce():

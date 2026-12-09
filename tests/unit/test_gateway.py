@@ -197,7 +197,11 @@ class CodexAdapterTests(AdapterBase):                                         # 
 
 
 class GatewayBase:
-    """Gateway scenarios run against a provider factory; subclasses supply the fake or the Codex adapter."""
+    """Gateway scenarios run against a provider factory; subclasses supply the fake, the Codex adapter or the Claude
+    adapter (WP-P05A-04). REQUIRED and TOOLS are what each provider is asked for: a PROPOSAL-mode provider gets text
+    generation and no tools."""
+    REQUIRED = (Capability.CODING_AGENT,)
+    TOOLS = ('workspace.write',)
 
     def contract_for(self, provider):
         d = provider.describe()
@@ -208,10 +212,11 @@ class GatewayBase:
         return AIGateway({provider.describe().provider_id: provider}, self.rig.core, GATEWAY, self.rig.clock,
                          poll_s=0.01)
 
-    def run_gw(self, provider, req=None, required=(Capability.CODING_AGENT,), token=None, contract=None):
+    def run_gw(self, provider, req=None, required=None, token=None, contract=None):
         gw = self.gateway(provider)
-        return gw.run(contract or self.contract_for(provider), 'run-1', req or request(), self.workspace_dir(),
-                      frozenset(required), token or CancellationToken(), CORR)
+        return gw.run(contract or self.contract_for(provider), 'run-1', req or request(tools=self.TOOLS),
+                      self.workspace_dir(), frozenset(self.REQUIRED if required is None else required),
+                      token or CancellationToken(), CORR)
 
     def test_completed(self):                                               # AI-01 parity
         out = self.run_gw(self.make('completed'))
@@ -245,9 +250,9 @@ class GatewayBase:
         prov = self.make('hang')
         gw = self.gateway(prov)                                     # the rig clock is fixed at 09:00 UTC ...
         self.rig.clock.now = datetime(2026, 12, 1, 9, 0, 2, tzinfo=timezone.utc)   # ... and now past the deadline
-        out = gw.run(self.contract_for(prov), 'run-1', request(deadline=datetime(2026, 12, 1, 9, 0, 1,
-                                                                                 tzinfo=timezone.utc)),
-                     self.workspace_dir(), frozenset({Capability.CODING_AGENT}), CancellationToken(), CORR)
+        out = gw.run(self.contract_for(prov), 'run-1', request(tools=self.TOOLS, deadline=datetime(
+                         2026, 12, 1, 9, 0, 1, tzinfo=timezone.utc)),
+                     self.workspace_dir(), frozenset(self.REQUIRED), CancellationToken(), CORR)
         self.assertEqual(out.result.status, ProviderStatus.TIMED_OUT)
         self.assertTrue(self.terminated(prov))
 

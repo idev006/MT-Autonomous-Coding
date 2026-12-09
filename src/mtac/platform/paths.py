@@ -272,6 +272,16 @@ class PathManager:
             raise PathError('default_claude_home_forbidden', home)
         return home
 
+    def claude_start_root(self):
+        """Parent of the EMPTY start folders of Claude CLI PROPOSAL runs (CR-001 WP-P05A-04): beside the MTAC Claude
+        home, never inside trusted state, a workspace, the Codex home or the Claude home itself."""
+        root = self.claude_home().parent / 'claude-start'
+        others = [self._roots.trusted_root, self._roots.workspace_root, self._roots.codex_home,
+                  self._roots.claude_home] + [getattr(self._roots, n) for n in TRUSTED_DIRS]
+        if any(o is not None and _overlap(root, o) for o in others):
+            raise PathError('claude_start_root_overlap', root)
+        return root
+
     def trusted_root(self):
         """The folder that must carry the sandbox read deny (None for ad-hoc roots, e.g. tests)."""
         return self._roots.trusted_root

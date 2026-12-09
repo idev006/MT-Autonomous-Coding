@@ -706,3 +706,13 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **CLI version:** 2.1.332, inside the `2.1` pin.
 - **Evidence:** `docs/evidence/P05A/WP03_EVIDENCE.md`, "Diagnostic run".
 - **Next:** WP-P05A-04 (adapter and conformance on PROPOSAL mode). An AGENT mode for Claude still needs a later owner decision (WSL2, option B or E2).
+
+## Update 2026-12-09 - P05A WP-04 offline: Claude adapter and conformance; AI-07 live pending
+- **Owner instruction:** "เริ่ม WP-04" ("start WP-04").
+- **Adapter:** `ClaudeCliProvider` in `src/mtac/providers/claude_cli.py`. It runs in PROPOSAL mode only and sits behind the gateway.
+  - **Capabilities:** text, cancellation and usage are SUPPORTED. `coding_agent`, tools and sandbox are UNSUPPORTED. `structured_output` is UNKNOWN, so a request with a schema is refused.
+  - **Run-time isolation check:** a run ends as FAILED with `provider.isolation_breach` if the init event lists any tool, MCP server, plugin, skill or slash command, or reports an API key source, a different permission mode or a different version. A tool_use or tool_result block, or a non-empty start folder, has the same result.
+  - **Stops:** an auth failure or quota stop ends the run on the first signal, with no retry.
+- **Composition root:** `claude-cli` is registered only when the roots name an MTAC Claude home, `claude.exe` exists and its version is inside the `2.1` pin.
+- **Conformance:** AI-01..06 pass offline for Codex and Claude, through the same gateway scenarios. The mutation check killed 30 of 30. Details are in `docs/evidence/P05A/WP04_EVIDENCE.md`.
+- **Live:** none. `tools/claude_ai07.py` is ready, and the next step is the owner-approved batch `WP04-AI07`: two short model calls.

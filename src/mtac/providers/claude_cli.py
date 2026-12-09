@@ -1,6 +1,7 @@
-"""Claude CLI detection (CR-001 WP-P05A-01, MAC-APP-021): find the installed CLI, read its version and judge it
-against the pinned supported range. There is no adapter here yet (WP-P05A-04); nothing in this module starts a
-session, signs in, installs, downloads or calls a model.
+"""Claude CLI provider (CR-001, MAC-APP-021): detection and version pin (WP-P05A-01), sanitized sign-in state
+(WP-P05A-02), the PROPOSAL-mode launch policy (WP-P05A-03) and the ProviderPort adapter behind the gateway
+(WP-P05A-04, at the end of this module). Nothing here signs in, installs or downloads; only the adapter's `start`
+launches the CLI, and only through the runner the composition root gives it.
 
 - Supported range: `SUPPORTED_CLI` holds major.minor pins, like the Codex adapter. The owner pinned `2.1` after the
   version probe on the target host (CR-001 open point 2, MAC-APP-025). Another major.minor is UNSUPPORTED until a new
@@ -13,11 +14,20 @@ session, signs in, installs, downloads or calls a model.
   owner's subscription (Claude Code authentication docs). Only the NAMES that are set are reported, never a value;
   the child environment allowlist never passes them on (paths.child_environment).
 """
+import hashlib
 import json
 import re
 import sys
-from dataclasses import dataclass
+import threading
+import uuid
+from dataclasses import dataclass, field
 from enum import Enum
+
+from mtac.platform.paths import CHILD_ENV_ALLOW, child_environment, default_claude_home
+from mtac.ports.engine import HealthStatus
+from mtac.ports.messages import ContractError, ErrorClass, ErrorInfo
+from mtac.ports.provider import (Capability, ProviderDescriptor, ProviderEvent, ProviderEventType, ProviderResult,
+                                 ProviderStatus, Support, UsageStatus)
 
 PROVIDER_ID = 'claude-cli'
 SUPPORTED_CLI = frozenset({'2.1'})      # owner pin after the probe (CR-001 open point 2, MAC-APP-025)
@@ -145,7 +155,6 @@ class ClaudeMode(Enum):
 
 def check_mode(mode, platform=None):
     """Raise ContractError for a mode MTAC cannot isolate; PROPOSAL is the only mode allowed."""
-    from mtac.ports.messages import ContractError
     platform = sys.platform if platform is None else platform
     if mode is ClaudeMode.PROPOSAL:
         return
@@ -201,7 +210,6 @@ def check_launch(argv, env, cwd, claude_home, default_home, allowed_env, protect
     the MTAC home, never the default ~/.claude. cwd: an existing, EMPTY folder outside `protected` folders."""
     import os
     from pathlib import Path
-    from mtac.ports.messages import ContractError
     problems, seen_switches, seen_values, prompt = [], set(), {}, None
     args = list(argv[1:])
     i = 0
@@ -270,3 +278,339 @@ def check_launch(argv, env, cwd, claude_home, default_home, allowed_env, protect
             problems.append('cwd_overlaps_protected')
     if problems:
         raise ContractError('launch_policy:' + problems[0], 'argv')
+
+
+# --- WP-P05A-04: the PROPOSAL-mode adapter behind the gateway (ProviderPort) ----------------------------------------
+# Stream shapes: the top-level types and fields in the official docs (headless, Agent SDK TypeScript reference, read
+# 2026-12-09) and the events seen live in WP-03 (system/init, assistant, rate_limit_event, result/success). Only
+# what is mapped below is interpreted; anything else is UNMAPPED (type, subtype, key names, SHA-256 of the raw line),
+# never dropped or guessed. `rate_limit_event` stays UNMAPPED: its fields were not documented in what was read.
+# Run-time isolation check: the init event must list no tools, MCP servers, plugins, skills or slash commands, no API
+# key and permission mode dontAsk, and report the pinned version; a tool_use or tool_result block, or anything left
+# in the start folder, is an isolation breach: the tree is terminated and the run FAILS (FATAL), never accepted.
+# Auth failure and quota are matched on the documented assistant `error` values, `api_error_status` and the documented
+# message texts (errors page); the texts are NOT live-verified. `total_cost_usd` is never read as spend: the owner's
+# subscription is used and paid spend is refused (MAC-APP-025, AI-06).
+AUTH_MODE = 'claude.ai-subscription'
+CAPABILITIES = {
+    Capability.TEXT_GENERATION: Support.SUPPORTED,      # WP-03 live run A: a text reply
+    Capability.CANCELLATION: Support.SUPPORTED,         # WP-03 live run B: tree terminated, 0 left
+    Capability.USAGE: Support.SUPPORTED,                # WP-03 live: numeric usage on the result event
+    Capability.CODING_AGENT: Support.UNSUPPORTED,       # PROPOSAL mode only (WP-03): no tools on this host
+    Capability.TOOL_CALLING: Support.UNSUPPORTED,
+    Capability.SANDBOX: Support.UNSUPPORTED,            # the Claude sandbox does not run on native Windows
+    Capability.SESSION: Support.UNSUPPORTED,            # --no-session-persistence
+    Capability.RESUME: Support.UNSUPPORTED,
+    Capability.EMBEDDING: Support.UNSUPPORTED,
+}       # STRUCTURED_OUTPUT, VISION: UNKNOWN. --json-schema works through a `StructuredOutput` tool (docs), which
+#         PROPOSAL mode removes; not verified live, so a request with an output schema is refused.
+KNOWN_TYPES = frozenset({'system', 'assistant', 'user', 'result'})
+INIT_EMPTY = ('tools', 'mcp_servers', 'plugins', 'skills', 'slash_commands')
+INIT_NAMES = ('model', 'permissionMode', 'apiKeySource', 'claude_code_version')
+USAGE_REQUIRED = ('input_tokens', 'output_tokens')
+USAGE_OPTIONAL = ('cache_creation_input_tokens', 'cache_read_input_tokens')
+TOOL_BLOCKS = frozenset({'tool_use', 'server_tool_use', 'mcp_tool_use'})
+AUTH_ERRORS = frozenset({'authentication_failed', 'oauth_org_not_allowed', 'account_on_hold',
+                         'cloud_credential_error'})
+QUOTA_ERRORS = frozenset({'rate_limit', 'billing_error'})
+AUTH_TEXT = re.compile(r'not logged in|please run /login|login expired|authentication required|invalid api key|'
+                       r'\b401\b.*unauthori[sz]ed|authentication_error', re.IGNORECASE)
+QUOTA_TEXT = re.compile(r"hit your (?:session |weekly |opus |sonnet |usage )?limit|usage limit reached|"
+                        r'rate_limit_error', re.IGNORECASE)
+MAX_TEXT = 4000
+PENDING = 'pending'
+
+
+def _short(text):
+    return text if len(text) <= MAX_TEXT else text[:MAX_TEXT] + '...[truncated]'
+
+
+def _classify(text):
+    marks = {}
+    if AUTH_TEXT.search(text or ''):
+        marks['auth'] = True
+    if QUOTA_TEXT.search(text or ''):
+        marks['quota'] = True
+    return marks
+
+
+def _unmapped(ev, raw_sha):
+    sub = ev.get('subtype')
+    return ProviderEventType.UNMAPPED, {'type': str(ev.get('type'))[:100],
+                                        'subtype': sub[:100] if isinstance(sub, str) else None,
+                                        'keys': sorted(str(k)[:50] for k in ev)[:50], 'raw_sha256': raw_sha}, {}
+
+
+def map_line(line):
+    """One stream-json line -> (ProviderEventType, payload, marks). marks: invalid, terminal (completed|failed),
+    usage, auth, quota, breach (a reason code), init (the allowlisted init fields, for the version check)."""
+    raw_sha = hashlib.sha256(line.encode('utf-8', 'replace')).hexdigest()
+    try:
+        ev = json.loads(line)
+        if not isinstance(ev, dict):
+            raise ValueError
+    except ValueError:
+        return ProviderEventType.UNMAPPED, {'invalid_json': True, 'raw_sha256': raw_sha}, {'invalid': True}
+    typ, sub = ev.get('type'), ev.get('subtype')
+    if typ not in KNOWN_TYPES or (typ == 'system' and sub != 'init'):
+        return _unmapped(ev, raw_sha)
+    if typ == 'system':
+        return _map_init(ev)
+    content = ev.get('message', {}).get('content') if isinstance(ev.get('message'), dict) else None
+    blocks = [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
+    kinds = [str(b.get('type'))[:40] for b in blocks][:20]
+    if typ == 'user':
+        etype, payload, marks = _unmapped(ev, raw_sha)
+        if 'tool_result' in kinds:
+            marks['breach'] = 'tool_result'
+        return etype, payload, marks
+    if typ == 'assistant':
+        tools = [b for b in blocks if b.get('type') in TOOL_BLOCKS]
+        if tools:
+            return ProviderEventType.TOOL_CALL, {'names': [_name(b.get('name')) for b in tools][:20],
+                                                 'blocks': kinds}, {'breach': 'tool_use'}
+        text = ''.join(str(b.get('text', '')) for b in blocks if b.get('type') == 'text')
+        error = ev.get('error')
+        if isinstance(error, str):
+            marks = {'auth': True} if error in AUTH_ERRORS else {'quota': True} if error in QUOTA_ERRORS else {}
+            marks.update({k: v for k, v in _classify(text).items() if k not in marks})
+            return ProviderEventType.ERROR, {'error': _name(error), 'text': _short(text)}, marks
+        return ProviderEventType.MESSAGE, {'text': _short(text), 'blocks': kinds}, {}
+    return _map_result(ev)
+
+
+def _map_init(ev):
+    payload, marks = {'subtype': 'init'}, {}
+    for k in INIT_NAMES:
+        payload[k] = _name(ev.get(k))
+    for k in INIT_EMPTY:
+        v = ev.get(k)
+        payload[k] = len(v) if isinstance(v, list) else None
+        if v != []:
+            marks.setdefault('breach', 'init_' + k)
+    if 'breach' not in marks and payload['apiKeySource'] != 'none':
+        marks['breach'] = 'init_api_key_source'
+    if 'breach' not in marks and payload['permissionMode'] != 'dontAsk':
+        marks['breach'] = 'init_permission_mode'
+    marks['init'] = payload
+    return ProviderEventType.STARTED, payload, marks
+
+
+def _map_result(ev):
+    usage = ev.get('usage') if isinstance(ev.get('usage'), dict) else {}
+    ok = lambda v: type(v) is int and v >= 0                                             # noqa: E731
+    verified = all(ok(usage.get(f)) for f in USAGE_REQUIRED)
+    counted = {f: usage[f] for f in USAGE_REQUIRED + USAGE_OPTIONAL if ok(usage.get(f))} if verified else None
+    sub = _name(ev.get('subtype'))
+    if sub == 'success' and ev.get('is_error') is False:
+        text = ev.get('result') if isinstance(ev.get('result'), str) else ''
+        return ProviderEventType.COMPLETED, {'usage_verified': verified, 'text': _short(text),
+                                             'num_turns': ev.get('num_turns') if ok(ev.get('num_turns')) else None},\
+            {'terminal': 'completed', 'usage': counted}
+    texts = [ev.get('result')] if isinstance(ev.get('result'), str) else []
+    texts += [e for e in ev.get('errors', []) if isinstance(e, str)] if isinstance(ev.get('errors'), list) else []
+    marks = _classify(' '.join(texts))
+    status = ev.get('api_error_status')
+    if status == 401:
+        marks['auth'] = True
+    elif status == 429:
+        marks['quota'] = True
+    marks.update({'terminal': 'failed', 'usage': counted})
+    return ProviderEventType.FAILED, {'subtype': sub, 'message': _short(' | '.join(texts))}, marks
+
+
+@dataclass
+class _Session:
+    handle: object
+    cwd: object
+    events: list = field(default_factory=list)
+    status: ProviderStatus = None
+    error: ErrorInfo = None
+    usage: dict = None
+    invalid: bool = False
+    terminal: str = None
+    exit_code: int = None
+    stderr_lines: int = 0             # counted, never stored
+    lock: object = field(default_factory=threading.Lock)
+    done: object = field(default_factory=threading.Event)
+
+
+def _err(code, cls, msg, reason=None):
+    return ErrorInfo(code, cls, msg, ((PROVIDER_ID, reason),) if reason else ())
+
+
+class ClaudeCliProvider:
+    """ProviderPort over `claude -p --output-format stream-json`, PROPOSAL mode only. `runner` is a
+    ProcessRunnerPort; `paths` is the PathManager; `exe` is the native claude.exe path."""
+
+    def __init__(self, runner, paths, version_text, exe, default_home=None, poll_s=0.05):
+        if not isinstance(exe, str) or not exe:
+            raise ContractError('invalid_executable', 'claude_exe')
+        install = assess(True, version_text)
+        if not install.supported:
+            raise ContractError('provider_version_unsupported', PROVIDER_ID)
+        self._runner, self._paths, self._exe, self._poll = runner, paths, exe, poll_s
+        self._version, self._default_home = install.version, default_home
+        self._sessions, self._lock = {}, threading.Lock()
+
+    def describe(self):
+        return ProviderDescriptor(PROVIDER_ID, self._version, AUTH_MODE, (), CAPABILITIES)
+
+    def health_check(self):
+        """READY only when the MTAC Claude home holds a sign-in (existence check; the file is never opened)."""
+        try:
+            signed = (self._paths.claude_home() / CREDENTIAL_FILE).is_file()
+        except (ValueError, OSError):
+            return HealthStatus.UNAVAILABLE
+        return HealthStatus.READY if signed else HealthStatus.UNAVAILABLE
+
+    def protected(self):
+        r = self._paths.roots
+        return [p for p in (r.trusted_root, r.workspace_root, r.codex_home, r.config_dir, r.data_dir, r.cache_dir,
+                            r.logs_dir, r.temp_dir) if p is not None]
+
+    def start(self, request, workspace=None):
+        """`workspace` is not used: in PROPOSAL mode the CLI never sees a workspace; the core puts what the model
+        needs into the task text and applies any change itself."""
+        if request.budget.paid_spend_allowed:
+            raise ContractError('paid_spend_not_supported', 'budget')          # subscription only (MAC-APP-025)
+        if request.permitted_tools:
+            check_mode(ClaudeMode.AGENT)                                         # typed refusal: tools need AGENT
+        if request.output_schema is not None:
+            raise ContractError('capability_unknown', Capability.STRUCTURED_OUTPUT.value)
+        if request.model_preference is not None:
+            raise ContractError('model_choice_not_allowlisted', 'model_preference')
+        home = self._paths.claude_home()
+        session_id = 'claude-' + uuid.uuid4().hex[:12]
+        cwd = self._paths.claude_start_root() / session_id
+        cwd.mkdir(parents=True)
+        try:
+            env = launch_environment(child_environment(), home)
+            argv = launch_argv(self._exe, request.task)
+            check_launch(argv, env, cwd, home, self._default_home or default_claude_home(), CHILD_ENV_ALLOW,
+                         self.protected())
+            handle = self._runner.start(tuple(argv), env, cwd)
+        except BaseException:
+            _remove_if_empty(cwd)
+            raise
+        s = _Session(handle, cwd)
+        with self._lock:
+            self._sessions[session_id] = s
+        threading.Thread(target=self._pump, args=(s,), daemon=True).start()
+        return session_id
+
+    def _pump(self, s):
+        seq = 0
+        try:
+            while True:
+                item = s.handle.read(self._poll)
+                if item is None:
+                    continue
+                stream, line = item
+                if stream == 'eof':
+                    break
+                if stream == 'stderr':
+                    s.stderr_lines += 1
+                    marks = _classify(line)
+                else:
+                    if not line.strip():
+                        continue
+                    etype, payload, marks = map_line(line)
+                    seq += 1
+                    with s.lock:
+                        s.events.append(ProviderEvent(PENDING, seq, etype, payload))
+                        s.invalid |= bool(marks.get('invalid'))
+                        if marks.get('terminal'):
+                            s.terminal, s.usage = marks['terminal'], marks.get('usage')
+                    init = marks.get('init')
+                    if init is not None and init.get('claude_code_version') != self._version \
+                            and 'breach' not in marks:
+                        marks['breach'] = 'init_version_changed'
+                if marks.get('breach'):
+                    self._stop(s, ProviderStatus.FAILED, _err('provider.isolation_breach', ErrorClass.FATAL,
+                                                              'The provider went outside PROPOSAL mode; run stopped.',
+                                                              marks['breach']))
+                    break
+                if marks.get('auth'):                                           # stop on the first auth failure
+                    self._stop(s, ProviderStatus.AUTH_FAILED, _err('provider.auth_failed', ErrorClass.BLOCKED,
+                                                                  'Provider login is not valid; run stopped.'))
+                    break
+                if marks.get('quota'):
+                    self._stop(s, ProviderStatus.QUOTA_EXHAUSTED, _err('provider.quota_exhausted',
+                                                                       ErrorClass.BLOCKED,
+                                                                       'Provider usage limit reached; run stopped.'))
+                    break
+            s.exit_code = s.handle.wait(10)
+        finally:
+            try:
+                s.handle.close()                                    # releases the job; kills any leftover
+            finally:
+                if not _remove_if_empty(s.cwd):                     # something was written: a breach, kept as is
+                    with s.lock:
+                        if s.status is None or s.status is ProviderStatus.CANCELLED:
+                            s.status, s.error = ProviderStatus.FAILED, _err(
+                                'provider.isolation_breach', ErrorClass.FATAL,
+                                'The provider wrote into its start folder; run failed.', 'start_folder_not_empty')
+                s.done.set()
+
+    def _stop(self, s, status, error):
+        with s.lock:
+            if s.status is None:
+                s.status, s.error = status, error
+        s.handle.terminate()
+
+    def _get(self, session_id):
+        s = self._sessions.get(session_id)
+        if s is None:
+            raise ContractError('unknown_session', 'session_id')
+        return s
+
+    def events(self, session_id, after):
+        s = self._get(session_id)
+        with s.lock:
+            return tuple(ProviderEvent(session_id, e.sequence, e.type, dict(e.payload)) for e in s.events
+                         if e.sequence > after)
+
+    def cancel(self, session_id):
+        self._stop(self._get(session_id), ProviderStatus.CANCELLED,
+                   _err('provider.cancelled', ErrorClass.BLOCKED, 'Cancelled.'))
+
+    def wait(self, session_id, timeout_s):
+        return self._get(session_id).done.wait(timeout_s)
+
+    def result(self, session_id):
+        s = self._get(session_id)
+        if not s.done.is_set():
+            raise ContractError('still_running', 'session_id')
+        with s.lock:
+            if s.status is not None:
+                exhausted = s.status is ProviderStatus.QUOTA_EXHAUSTED
+                return ProviderResult(session_id, s.status, UsageStatus.EXHAUSTED if exhausted
+                                      else UsageStatus.UNKNOWN, error=s.error)
+            if s.invalid:
+                return ProviderResult(session_id, ProviderStatus.FAILED, UsageStatus.UNKNOWN,
+                                      error=_err('provider.invalid_output', ErrorClass.FATAL,
+                                                 'The provider produced output that is not valid JSON lines.'))
+            if s.terminal == 'completed' and s.exit_code == 0:
+                return ProviderResult(session_id, ProviderStatus.COMPLETED,
+                                      UsageStatus.VERIFIED if s.usage else UsageStatus.UNKNOWN,
+                                      usage=s.usage or None)
+            if s.terminal == 'failed':
+                return ProviderResult(session_id, ProviderStatus.FAILED, UsageStatus.UNKNOWN,
+                                      error=_err('provider.turn_failed', ErrorClass.RETRYABLE,
+                                                 'The provider turn failed.'))
+            return ProviderResult(session_id, ProviderStatus.FAILED, UsageStatus.UNKNOWN,
+                                  error=_err('provider.truncated', ErrorClass.RETRYABLE,
+                                             'The provider stream ended without a final event (exit code %s, %d '
+                                             'stderr lines).' % (s.exit_code, s.stderr_lines)))
+
+
+def _remove_if_empty(folder):
+    """Remove the run's start folder when it is still empty; False when anything is in it (kept as evidence)."""
+    try:
+        if any(folder.iterdir()):
+            return False
+        folder.rmdir()
+    except FileNotFoundError:
+        pass
+    return True

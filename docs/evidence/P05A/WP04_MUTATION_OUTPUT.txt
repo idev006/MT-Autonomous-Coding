@@ -1,0 +1,31 @@
+﻿KILLED   paid spend accepted
+KILLED   tools accepted (AGENT mode)
+KILLED   output schema accepted
+KILLED   model choice accepted
+KILLED   launch policy skipped
+KILLED   version pin ignored
+KILLED   init lists ignored
+KILLED   API key source ignored
+KILLED   permission mode ignored
+KILLED   init version ignored
+KILLED   tool_use accepted
+KILLED   tool_result accepted
+KILLED   breach does not stop
+KILLED   auth failure does not stop
+KILLED   quota does not stop
+KILLED   auth error field ignored
+KILLED   quota error field ignored
+KILLED   api status 401 ignored
+KILLED   api status 429 ignored
+KILLED   is_error ignored
+KILLED   other system events read as init
+KILLED   start folder not checked
+KILLED   usage always verified
+KILLED   negative usage accepted
+KILLED   invalid JSON ignored
+KILLED   non-zero exit accepted
+KILLED   health ignores sign-in
+KILLED   start root overlap accepted
+KILLED   registered without an MTAC Claude home
+KILLED   Claude never registered
+EXIT=0
