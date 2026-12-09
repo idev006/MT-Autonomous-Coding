@@ -697,3 +697,12 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **G-1:** the probe now names the processes still in the job after exit, and waits up to 10 s for the job to empty.
   - Offline lead: a console program's job also holds `conhost.exe`. This is unconfirmed for Claude.
 - **Live:** none. Next is one owner-approved diagnostic run of `tools/claude_probe.py`.
+
+## Update 2026-12-09 - P05A WP-03 done: diagnostic run 17 of 17 checks OK
+- **Owner approval:** "Approve diagnostic run".
+- **Command:** `.venv\Scripts\python.exe -I tools\claude_probe.py`, exit 0, two short model calls. Result: **17 checks, 0 FAIL**.
+- **G-2 closed:** init listed `plugins: []`, `skills: []`, `slash_commands: []`, `tools: []` and `mcp_servers: []`. No memory or transcript folder was created in the MTAC home.
+- **G-1 closed, cause unconfirmed:** the job was empty when the root exited (waited 0.0 s). The `conhost.exe` hypothesis was not confirmed, because nothing was left to name. The 10 s check stays as a guard.
+- **CLI version:** 2.1.332, inside the `2.1` pin.
+- **Evidence:** `docs/evidence/P05A/WP03_EVIDENCE.md`, "Diagnostic run".
+- **Next:** WP-P05A-04 (adapter and conformance on PROPOSAL mode). An AGENT mode for Claude still needs a later owner decision (WSL2, option B or E2).

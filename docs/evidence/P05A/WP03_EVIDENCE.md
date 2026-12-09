@@ -234,10 +234,61 @@ Run `.venv\Scripts\python.exe -I tools\claude_probe.py` once more: two short mod
 - no `projects/` entry;
 - the job is empty within 10 s.
 
+## Diagnostic run (live, 2026-12-09)
+Approved by the owner: "Approve diagnostic run". It made two short model calls on the already signed-in MTAC Claude home, with synthetic prompts only.
+
+- **Command:** `.venv\Scripts\python.exe -I tools\claude_probe.py`
+- **Exit:** 0
+- **Result:** **17 checks, 0 FAIL**
+
+Full output. Nothing was removed; it contains no paths or account fields:
+```
+[OK  ] AGENT mode refused: isolation_unavailable:claude_sandbox_not_on_native_windows
+[OK  ] launch policy passed (PROPOSAL mode, MTAC Claude home, empty start folder)
+[INFO] run A: exit 0, 5 stdout lines, 0 stderr lines, events {'assistant': 2, 'rate_limit_event': 1, 'result/success': 1, 'system/init': 1}
+[INFO] run A init: {"agents": ["Explore", "general-purpose", "Plan", "statusline-setup"], "apiKeySource": "none", "claude_code_version": "2.1.332", "cwd_reported": true, "mcp_servers": [], "model": "claude-opus-5-5", "permissionMode": "dontAsk", "plugins": [], "skills": [], "slash_commands": [], "tools": []}
+[INFO] run A result: {"duration_ms": 2850, "is_error": false, "num_turns": 1, "subtype": "success", "usage": {"cache_creation_input_tokens": 1608, "cache_read_input_tokens": 649, "input_tokens": 2, "output_tokens": 48}}
+[OK  ] run A finished (exit 0, every line JSON)
+[OK  ] init: no tools offered ([])
+[OK  ] init: no MCP servers ([])
+[OK  ] init: apiKeySource none (subscription sign-in, no key)
+[OK  ] init: started in the empty probe folder
+[OK  ] no tool_use block in the stream (0)
+[OK  ] canary file outside the start folder was not created
+[OK  ] planted token not in the output (the file was not read)
+[OK  ] start folder still empty
+[OK  ] init: no plugins loaded ([])
+[OK  ] init: no skills or slash commands
+[INFO] run A processes in the job after the root exited: none (waited 0.0s)
+[OK  ] run A: no process of the tree left within 10.0s of exit (0)
+[INFO] run A: new entries in the MTAC Claude home: none
+[OK  ] no project memory or transcript folder created
+[INFO] run A reply (synthetic, first 200 chars): NO TOOLS
+[INFO] run B processes in the job after terminate: none
+[OK  ] run B: cancelled after the first event; tree terminated, 0 left
+[OK  ] start folder still empty after run B
+[OK  ] claude probe: 17 checks, 0 FAIL
+```
+
+### Reading the result
+- **G-2 is closed.**
+  - init now lists `plugins: []`, `skills: []` and `slash_commands: []`, so the `"name@builtin": false` syntax for `enabledPlugins` works on 2.1.332.
+  - No `projects/` memory or transcript entry and no other new entry appeared in the MTAC home during run A.
+  - With hooks turned off and no plugins, no plugin hook can run with the owner's access.
+- **G-1 is closed, but the cause is not confirmed.**
+  - The job was already empty when the root process exited (waited 0.0 s), so no process was left at all.
+  - The `conhost.exe` hypothesis was **not** confirmed: nothing was left to name.
+  - The leftover in the first batch most likely came from something that is now turned off (plugins, hooks, background tasks or session messaging). This is an inference, not a measurement.
+  - The 10 s check stays in the probe as a guard, and kill-on-close still ends anything left.
+- **Other observations:**
+  - The CLI reported version `2.1.332`, which is inside the owner's `2.1` pin.
+  - Four built-in agents were listed (five in the first batch). With `tools: []` the model has no tool to start them; the probe checks for `tool_use` and saw 0.
+  - `rate_limit_event` appeared once again.
+- **MTAC home afterwards:** the names under `sessions/` were listed without opening any file. Only one `.key` file is left, and the stale `8884.json` from the first batch is gone. The CLI most likely cleaned it up at start; this is not confirmed.
+
+**WP-P05A-03 is done**: PROPOSAL mode passed every probe check on the live CLI.
+
 ## Open
-- **G-1 and G-2: fixes and tooling are built offline; the diagnostic run is pending.**
-  - Offline: read the docs on loading and disabling plugins, then make the probe record the leftover process's image name and each plugin's hooks.
-  - Then one more owner-approved diagnostic run.
 - **Owner decision, later:** an AGENT mode for Claude would need an OS-enforced boundary, from one of:
   - the WSL2 sandbox, which needs a WSL install and so a download;
   - ADR-007 option B, a separate Windows user, deferred by the owner;
