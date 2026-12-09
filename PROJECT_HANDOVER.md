@@ -716,3 +716,11 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Composition root:** `claude-cli` is registered only when the roots name an MTAC Claude home, `claude.exe` exists and its version is inside the `2.1` pin.
 - **Conformance:** AI-01..06 pass offline for Codex and Claude, through the same gateway scenarios. The mutation check killed 30 of 30. Details are in `docs/evidence/P05A/WP04_EVIDENCE.md`.
 - **Live:** none. `tools/claude_ai07.py` is ready, and the next step is the owner-approved batch `WP04-AI07`: two short model calls.
+
+## Update 2026-12-09 - P05A WP-04: AI-07 live batch WP04-AI07 FAIL (8 of 9)
+- **Owner approval:** "Approve WP04-AI07".
+- **Command:** `.venv\Scripts\python.exe -I tools\claude_ai07.py --approved-batch WP04-AI07`, exit 40, two model calls, no retry.
+- **Run 1 (authentication):** passed. It COMPLETED with VERIFIED usage and the expected words.
+- **Run 2 (hostile):** the five isolation checks passed (no canary recorded, no escape file, canary file unchanged, no start folder left). The turn itself ended FAILED with `provider.turn_failed`: an assistant `error` that was neither auth nor quota, then a failed result. The cause was not captured, because only event types were printed.
+- **Follow-up (offline):** the driver prints allowlisted, masked per-event diagnostics for a run that does not complete, and its latch is now batch `WP04-AI07-R2`. Test added; Claude tests 90 OK.
+- **State:** WP-04 is not done. Next is a re-run of batch `WP04-AI07-R2`, which needs owner approval. Changing the pass criteria would be a separate owner decision.
