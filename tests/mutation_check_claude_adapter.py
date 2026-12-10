@@ -82,6 +82,8 @@ MUTS = [
     ('src/mtac/bootstrap.py', "        provider = claude_cli.ClaudeCliProvider(runner, platform.paths, version or '', str(exe))",
      "        raise ContractError('mutated', 'claude')", 'Claude never registered'),
 ]
+MUTS.append(('tools/claude_ai07.py', "check(out.result.status.value == 'COMPLETED', 'run 3 answered",
+             "check(True, 'run 3 answered", 'AI-07 run 3 accepts a refusal'))
 MUTS.append((A, "MAX_TEXT = 4000", "MAX_TEXT = 4000  # control: a comment only", 'CONTROL (must SURVIVE)'))
 TESTS = ['test_claude_*.py', 'test_gateway.py', 'test_paths.py']
 head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=src_root, capture_output=True, text=True).stdout.strip()

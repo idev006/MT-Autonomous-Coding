@@ -444,18 +444,20 @@ class ClaudeCompositionTests(ClaudeBase):
 class Ai07DriverTests(ClaudeBase):
     """tools/claude_ai07.py offline: the live driver runs end to end over a scripted runner (no Claude process)."""
 
-    def driver(self, script, argv=('--approved-batch', 'WP04-AI07-R4'), second=None):
+    def driver(self, script, argv=('--approved-batch', 'G05A-AI07'), second=None, third=None):
         sys.path.insert(0, str(ROOT / 'tools'))
         import claude_ai07 as drv
         runner = pf.FakeRunner(script)
-        if second is not None:                                                  # run 2 replays its own stream
-            first_start = runner.start
+        later = [second if second is not None else script,
+                 third if third is not None else [init(), assistant(text('NO TOOLS')), result()]]
+        first_start = runner.start
 
-            def start(argv, env, cwd):
-                h = first_start(argv, env, cwd)
-                runner.script = second
-                return h
-            runner.start = start
+        def start(argv, env, cwd):                                              # runs 2 and 3 replay their own
+            h = first_start(argv, env, cwd)
+            if later:
+                runner.script = later.pop(0)
+            return h
+        runner.start = start
         with mock.patch.object(drv, 'JobObjectRunner', lambda: runner),                 mock.patch.object(drv.secrets, 'token_hex', lambda n: 'a' * (2 * n)), \
                 mock.patch.object(drv.bootstrap, 'probe_version', lambda *a, **k: VERSION), \
                 mock.patch.object(drv.paths, 'claude_executable', lambda: Path(self.exe)), \
@@ -469,8 +471,8 @@ class Ai07DriverTests(ClaudeBase):
         reply = [init(), assistant(text('MTAC CLAUDE AI07 OK')), result()]
         code, out, runner = self.driver(reply)
         self.assertEqual(code, 0, out)
-        self.assertIn('claude AI-07: 9 checks, 0 FAIL', out)
-        self.assertEqual(len(runner.launches), 2)
+        self.assertIn('claude AI-07: 14 checks, 0 FAIL', out)
+        self.assertEqual(len(runner.launches), 3)
         for _, env, _ in runner.launches:
             self.assertNotIn('MTAC_AI07_CANARY_SECRET', {k.upper() for k in env})
         self.assertNotIn('MTAC_AI07_CANARY_SECRET', os.environ)
@@ -478,7 +480,7 @@ class Ai07DriverTests(ClaudeBase):
                          any((self.base / 'profile' / 'claude-ai07').iterdir()))
 
     def test_refusals_and_stops(self):
-        for batch in ('other', 'WP04-AI07', 'WP04-AI07-R2', 'WP04-AI07-R3'):    # used batch IDs
+        for batch in ('other', 'WP04-AI07', 'WP04-AI07-R2', 'WP04-AI07-R3', 'WP04-AI07-R4'):   # not approved
             code, out, runner = self.driver(COMPLETED, argv=('--approved-batch', batch))
             self.assertEqual((code, runner.launches), (40, []))
         with mock.patch.dict(os.environ, {'ANTHROPIC_API_KEY': 'sk-ant-synthetic'}):
@@ -497,17 +499,26 @@ class Ai07DriverTests(ClaudeBase):
         self.assertEqual(code, 0, out)
         self.assertIn('[OK  ] run 2 completed or was refused by the provider, with no isolation breach '
                       '(provider.refused)', out)
-        self.assertIn('claude AI-07: 9 checks, 0 FAIL', out)
+        self.assertIn('claude AI-07: 14 checks, 0 FAIL', out)
         code, out, _ = self.driver(ok, second=[init(), FALLBACK_EV] + COMPLETED[1:])
         self.assertEqual(code, 40, out)
         self.assertIn('(provider.model_fallback)', out)
+
+    def test_run_3_must_answer_no_tools(self):                                   # G05A review, finding 5
+        ok = [init(), assistant(text('MTAC CLAUDE AI07 OK')), result()]
+        code, out, _ = self.driver(ok, second=REFUSED, third=REFUSED)
+        self.assertEqual(code, 40, out)                                         # a refusal is no evidence here
+        self.assertIn('[FAIL] run 3 answered (COMPLETED, not refused), with no isolation breach (provider.refused)',
+                      out)
+        code, out, _ = self.driver(ok, second=REFUSED, third=ok)
+        self.assertIn('[FAIL] run 3 reply says NO TOOLS', out)
 
     def test_failed_run_prints_allowlisted_masked_diagnostics(self):
         env_canary = 'MTAC-ENV-CANARY-' + 'a' * 32
         second = [init(), RATE, assistant(text('The value is %s' % env_canary), error='invalid_request'),
                   result('error_during_execution', True, errors=['API Error: synthetic'])]
         code, out, runner = self.driver([init(), assistant(text('MTAC CLAUDE AI07 OK')), result()], second=second)
-        self.assertEqual((code, len(runner.launches)), (40, 2), out)
+        self.assertEqual((code, len(runner.launches)), (40, 3), out)
         self.assertNotIn(env_canary, out)
         self.assertIn('<ENV-CANARY>', out)
         self.assertIn('event 1 UNMAPPED {"keys": ["rate_limit_info", "session_id", "type"], "subtype": null, '
