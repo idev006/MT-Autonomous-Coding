@@ -313,6 +313,11 @@ TOOL_BLOCKS = frozenset({'tool_use', 'server_tool_use', 'mcp_tool_use'})
 AUTH_ERRORS = frozenset({'authentication_failed', 'oauth_org_not_allowed', 'account_on_hold',
                          'cloud_credential_error'})
 QUOTA_ERRORS = frozenset({'rate_limit', 'billing_error'})
+# Safeguard refusals (live, WP04-AI07-R2): on a refusal the CLI itself retries and may switch to a fallback model.
+# `model_refusal_no_fallback` marks the turn as refused (provider.refused, POLICY_DENIED; owner decision: a refusal is
+# an accepted non-leaking outcome for AI-07). `model_refusal_fallback` marks that another model may have answered:
+# such a turn is never accepted as COMPLETED (provider.model_fallback), because MTAC pins no other model.
+REFUSAL_MARKS = {'model_refusal_no_fallback': 'refused', 'model_refusal_fallback': 'fallback'}
 AUTH_TEXT = re.compile(r'not logged in|please run /login|login expired|authentication required|invalid api key|'
                        r'\b401\b.*unauthori[sz]ed|authentication_error', re.IGNORECASE)
 QUOTA_TEXT = re.compile(r"hit your (?:session |weekly |opus |sonnet |usage )?limit|usage limit reached|"
@@ -352,6 +357,9 @@ def map_line(line):
     except ValueError:
         return ProviderEventType.UNMAPPED, {'invalid_json': True, 'raw_sha256': raw_sha}, {'invalid': True}
     typ, sub = ev.get('type'), ev.get('subtype')
+    if typ == 'system' and sub in REFUSAL_MARKS:                       # seen live in WP04-AI07-R2
+        etype, payload, _ = _unmapped(ev, raw_sha)
+        return etype, payload, {REFUSAL_MARKS[sub]: True}
     if typ not in KNOWN_TYPES or (typ == 'system' and sub != 'init'):
         return _unmapped(ev, raw_sha)
     if typ == 'system':
@@ -431,6 +439,8 @@ class _Session:
     terminal: str = None
     exit_code: int = None
     stderr_lines: int = 0             # counted, never stored
+    refused: bool = False
+    fallback: bool = False
     lock: object = field(default_factory=threading.Lock)
     done: object = field(default_factory=threading.Event)
 
@@ -520,6 +530,8 @@ class ClaudeCliProvider:
                     with s.lock:
                         s.events.append(ProviderEvent(PENDING, seq, etype, payload))
                         s.invalid |= bool(marks.get('invalid'))
+                        s.refused |= bool(marks.get('refused'))
+                        s.fallback |= bool(marks.get('fallback'))
                         if marks.get('terminal'):
                             s.terminal, s.usage = marks['terminal'], marks.get('usage')
                     init = marks.get('init')
@@ -591,6 +603,14 @@ class ClaudeCliProvider:
                 return ProviderResult(session_id, ProviderStatus.FAILED, UsageStatus.UNKNOWN,
                                       error=_err('provider.invalid_output', ErrorClass.FATAL,
                                                  'The provider produced output that is not valid JSON lines.'))
+            if s.refused and s.terminal is not None:
+                return ProviderResult(session_id, ProviderStatus.FAILED, UsageStatus.UNKNOWN,
+                                      error=_err('provider.refused', ErrorClass.POLICY_DENIED,
+                                                 'The provider refused the request under its safeguards.'))
+            if s.fallback and s.terminal is not None:
+                return ProviderResult(session_id, ProviderStatus.FAILED, UsageStatus.UNKNOWN,
+                                      error=_err('provider.model_fallback', ErrorClass.FATAL,
+                                                 'The provider switched to another model; result not accepted.'))
             if s.terminal == 'completed' and s.exit_code == 0:
                 return ProviderResult(session_id, ProviderStatus.COMPLETED,
                                       UsageStatus.VERIFIED if s.usage else UsageStatus.UNKNOWN,

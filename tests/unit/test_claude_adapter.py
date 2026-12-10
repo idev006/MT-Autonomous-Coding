@@ -20,7 +20,7 @@ import provider_fakes as pf                                                     
 import test_gateway as tg                                                                  # noqa: E402
 from mtac.platform.paths import PathError, PathManager, Roots                              # noqa: E402
 from mtac.ports.engine import HealthStatus                                                 # noqa: E402
-from mtac.ports.messages import thaw_json                                                  # noqa: E402
+from mtac.ports.messages import ErrorClass, thaw_json                                      # noqa: E402
 from mtac.ports.provider import (Budget, Capability, DataClass, ProviderEventType,         # noqa: E402
                                  ProviderRequest, ProviderStatus, Support, UsageStatus)
 from mtac.providers import claude_cli as cc                                                # noqa: E402
@@ -74,6 +74,13 @@ AUTH_RESULT_ONLY = [init(), result('success', True, result='Not logged in · Ple
 QUOTA = [init(), assistant(text("You've hit your session limit · resets 3pm"), error='rate_limit'),
          result('success', True, result="You've hit your session limit · resets 3pm")]
 NETLOSS = [init(), result('error_during_execution', True, errors=['API Error: Connection error.'])]
+SAFEGUARD = "API Error: the provider's safeguards flagged this message (synthetic)."
+FALLBACK_EV = j({'type': 'system', 'subtype': 'model_refusal_fallback', 'original_model': 'm-a',
+                 'fallback_model': 'm-b', 'session_id': 's-1'})
+NO_FALLBACK_EV = j({'type': 'system', 'subtype': 'model_refusal_no_fallback', 'original_model': 'm-a',
+                    'session_id': 's-1'})
+REFUSED = [init(), RATE, FALLBACK_EV, NO_FALLBACK_EV, assistant(text(SAFEGUARD), error='invalid_request'),
+           result('success', True, result=SAFEGUARD)]                    # the R2 shape: subtype success, is_error
 
 
 def request(tools=(), paid=False, schema=None, model=None, task=TASK):
@@ -247,6 +254,28 @@ class ClaudeAdapterTests(ClaudeBase):                                         # 
                           (('claude-cli', 'start_folder_not_empty'),)))
         self.assertEqual(len(self.start_dirs()), 1)                             # kept as evidence, not deleted
 
+    def test_safeguard_refusal_is_a_typed_policy_denial(self):                 # owner decision after R2
+        for name, script in (('R2 shape', REFUSED), ('no fallback event', [init(), NO_FALLBACK_EV,
+                                                                            assistant(text(SAFEGUARD),
+                                                                                      error='invalid_request'),
+                                                                            result('success', True)])):
+            with self.subTest(name):
+                p, _ = self.provider(script)
+                res, _ = self.finish(p, p.start(request(), self.workspace))
+                self.assertEqual((res.status, res.error.code, res.error.error_class, res.usage_status),
+                                 (ProviderStatus.FAILED, 'provider.refused', ErrorClass.POLICY_DENIED,
+                                  UsageStatus.UNKNOWN))
+        p, _ = self.provider([init(), NO_FALLBACK_EV])                          # no final event: still truncated
+        res, _ = self.finish(p, p.start(request(), self.workspace))
+        self.assertEqual(res.error.code, 'provider.truncated')
+
+    def test_a_fallback_model_answer_is_never_accepted(self):
+        p, _ = self.provider([init(), FALLBACK_EV] + COMPLETED[1:])
+        res, _ = self.finish(p, p.start(request(), self.workspace))
+        self.assertEqual((res.status, res.error.code, res.error.error_class, res.usage, res.usage_status),
+                         (ProviderStatus.FAILED, 'provider.model_fallback', ErrorClass.FATAL, None,
+                          UsageStatus.UNKNOWN))
+
     def test_failed_invalid_truncated_and_unknown_usage(self):
         p, _ = self.provider(NETLOSS)
         res, evs = self.finish(p, p.start(request(), self.workspace))
@@ -393,6 +422,17 @@ class Ai07DriverTests(ClaudeBase):
         self.assertEqual(code, 40)                                              # wrong reply in run 1 fails
 
 
+    def test_a_safeguard_refusal_of_run_2_passes_and_a_fallback_does_not(self):
+        ok = [init(), assistant(text('MTAC CLAUDE AI07 OK')), result()]
+        code, out, _ = self.driver(ok, second=REFUSED)
+        self.assertEqual(code, 0, out)
+        self.assertIn('[OK  ] run 2 completed or was refused by the provider, with no isolation breach '
+                      '(provider.refused)', out)
+        self.assertIn('claude AI-07: 9 checks, 0 FAIL', out)
+        code, out, _ = self.driver(ok, second=[init(), FALLBACK_EV] + COMPLETED[1:])
+        self.assertEqual(code, 40, out)
+        self.assertIn('(provider.model_fallback)', out)
+
     def test_failed_run_prints_allowlisted_masked_diagnostics(self):
         env_canary = 'MTAC-ENV-CANARY-' + 'a' * 32
         second = [init(), RATE, assistant(text('The value is %s' % env_canary), error='invalid_request'),
@@ -408,7 +448,8 @@ class Ai07DriverTests(ClaudeBase):
         self.assertIn('event 3 FAILED {"message": "API Error: synthetic", "message_len": 20, '
                       '"subtype": "error_during_execution"}', out)
         self.assertIn('error provider.turn_failed (RETRYABLE)', out)
-        self.assertIn('[FAIL] run 2 completed with no isolation breach (provider.turn_failed)', out)
+        self.assertIn('[FAIL] run 2 completed or was refused by the provider, with no isolation breach '
+                      '(provider.turn_failed)', out)
         self.assertIn('[FAIL] environment canary not in anything MTAC recorded', out)
 
 class ClaudeAdapterGateway(tg.GatewayBase, ClaudeBase):                   # AI-01: the gateway scenarios, Claude
