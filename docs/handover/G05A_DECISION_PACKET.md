@@ -1,7 +1,7 @@
 # G05A decision packet — P05A Claude CLI as a second v1.0 provider (Windows target host)
 
 **Prepared:** 2026-12-10 by Claude Code (Opus 5.5).
-**Revision 2:** revised after an independent read-only review by a Fable 5.2 sub-agent. The findings and how each was handled are in `docs/evidence/P05A/G05A_REVIEW_FABLE52.md`.
+**Revision 3:** revised after two rounds of independent read-only review by a Fable 5.2 sub-agent (round 1 on revision 1, round 2 on revision 2). The findings and how each was handled are in `docs/evidence/P05A/G05A_REVIEW_FABLE52.md`.
 **Review status:** this is AI self-review plus AI review, not an independent human review.
 **Decision owner:** the Product Owner. Every G05A check must pass on its own; there is no averaging. This packet recommends; it does not decide.
 
@@ -13,13 +13,17 @@
 - **Claude CLI 2.1 ใช้ได้เฉพาะโหมด PROPOSAL:** ส่งข้อความเข้าแล้วได้ข้อความกลับ ไม่มีเครื่องมือ
   - การกั้นเป็นระดับการตั้งค่าของโปรแกรม Claude เอง ไม่ใช่ขอบเขตระดับระบบปฏิบัติการ
   - จึงใช้ได้แค่ร่างข้อความ ห้ามให้เป็น coding agent
-- **รีวิวโดย Fable 5.2:** ไม่มีข้อร้ายแรงระดับ BLOCKER มี MAJOR 9 ข้อ
-  - ผมตรวจทุกข้อกับโค้ดแล้ว แก้ในโค้ด 7 ข้อ และแก้ข้อความหรือเปิดเผยเพิ่มอีก 10 ข้อ
-  - ระหว่างแก้ ชุดทดสอบเต็มจับข้อผิดของผมได้ 1 ครั้ง (อ่าน environment ผิดที่) แก้แล้ว
-- **ผลบน candidate ใหม่ `4042205`:** ชุดทดสอบเต็ม exit 0 (product 1041 ผ่าน 1040 ข้าม 1, lab 102, specs 24/24) mutation จับได้ 46/46 และตัวควบคุมไม่ถูกจับตามที่ควรเป็น
+- **รีวิวโดย Fable 5.2 สองรอบ:** ไม่มี BLOCKER
+  - **รอบ 1:** MAJOR 9 ข้อ แก้ครบ ระหว่างแก้ ชุดทดสอบเต็มจับข้อผิดของผมได้ 1 ครั้ง (อ่าน environment ผิดที่) แก้แล้ว
+  - **รอบ 2:** MAJOR 1 ข้อ การตรวจชื่อโมเดลหลวมเกินไป (ชื่อรุ่นใกล้เคียงกันผ่านได้) และ batch ที่วางไว้พิสูจน์ไม่ได้ว่าการตรวจทำงานจริง
+    - แก้แล้ว: ตอนนี้ต้องเป็นรุ่นเดียวกันเท่านั้น และ driver รายงานว่าตรวจได้จริงหรือไม่
+    - แก้อีก 5 ข้อย่อย เช่น ข้อความ fallback ของ CLI ไม่ทำให้รอบ 2 ล้มผิด ๆ อีกแล้ว
+- **ผลบน candidate ใหม่ `08c9050`:**
+  - ชุดทดสอบเต็ม exit 0 (product 1042 ผ่าน 1041 ข้าม 1, lab 102, specs 24/24)
+  - mutation จับได้ 49/49 และตัวควบคุมไม่ถูกจับตามที่ควรเป็น
 - **สิ่งที่ยังขาด:** AI-07 ที่รันจริงทำบนโค้ดเก่า (`3fadeca`) โค้ดเปลี่ยนหลังรีวิว จึงควรรันซ้ำบน candidate ใหม่ (batch `G05A-AI07` เรียกโมเดลสั้น ๆ 3 ครั้ง)
   - ครั้งที่ 3 เป็นงานที่ไม่ใช่คำสั่งล่อ เพื่อพิสูจน์ว่าความลับไม่รั่วแม้ตอนที่โมเดลตอบจริง
-  - การรันนี้ยังยืนยันได้ด้วยว่าการตรวจชื่อโมเดลแบบใหม่ไม่ปฏิเสธงานปกติผิด ๆ
+  - การรันนี้ยังแสดงด้วยว่าการตรวจชื่อโมเดลทำงานจริงหรือไม่ และไม่ปฏิเสธงานปกติผิด ๆ
 - **สิ่งที่คุณต้องตัดสิน:**
   1. อนุมัติ batch `G05A-AI07` (แนะนำให้รันก่อนตัดสินเกต)
   2. ยอมรับ ADR-028 หรือไม่
@@ -45,36 +49,36 @@
 
 ## Candidate and environment
 - **Branch:** `phase/P05A-claude-cli`, from the G05 decision commit `3033bd5` (code candidate `3d3a08e`). It is not merged to `main`.
-- **Code candidate:** `4042205a700408a5db94e22aec6b29cf90e516c1`, tree `dca51db26ce4449d26814e864e96b8acc3f37e3d`, read back from the remote with `git ls-remote`. It contains the review fixes `8a1a08e` and `8432615`, and the credential-check correction. The commit that adds this packet changes documentation and evidence only.
+- **Code candidate:** `08c9050bbf9f256782d579fc03707b5bf93e11bd`, tree `34fb54fbd770c77a56e41ae9c1a5f31269adf40b`, read back from the remote with `git ls-remote`. It contains the round-1 fixes (`8a1a08e`, `8432615`, `4042205`) and the round-2 fixes (`08c9050`)
 - **Target host** (ADR-026): Windows 11 Home Single Language x64 build 26300; CPython 3.13.5 repo `.venv` (ADR-024); SQLite 3.49.1; `claude.exe` 2.1.332 (native installer); `codex-cli` 0.147.0.
-- **FULL:** `docs/evidence/P05A/G05A_FULL_OUTPUT.txt` (`lab/p01/tools/run_suite.py`, as for G05), on the candidate, from 2026-12-10T02:54Z to 03:08Z. Overall exit 0. SHA-256 `57c051754f645d96775be02e0ad6123dc71ab5b54f708c02d007bc89381d6660`. The tree was clean at the start; during the run, only this packet was being written.
+- **FULL:** `docs/evidence/P05A/G05A_FULL_OUTPUT.txt` (`lab/p01/tools/run_suite.py`, as for G05), on the candidate, from 2026-12-10T03:25Z to 03:33Z. Overall exit 0. SHA-256 `8ae8ec9265cf169b0de242525e17878f66cb510eb7d837ab3aea23a4d643a63a`. During the run only two docs (ADR-028 and this packet) had uncommitted changes, as the output lists; src, tests and tools were clean.
 
   | Suite | Run | Pass | Skip | Fail |
   |---|---|---|---|---|
-  | product (`tests/`) | 1041 | 1040 | 1 | 0 |
+  | product (`tests/`) | 1042 | 1041 | 1 | 0 |
   | lab | 102 | 84 | 18 | 0 |
   | specs | 24 | 24 | 0 | 0 |
 
   - The product skip is the PATH-04 symlink variant (privilege).
   - The lab skips are Linux-only or need `MTAC_CODEX_HOME`; they are not passes.
   - The default `~/.codex` known gap FAILs as recorded (expected).
-  - The product run took 751 s, against about 400 s before; the host was also running the mutation check just before. No test failed.
   - Earlier outputs:
     - `G05A_FULL_OUTPUT_3fadeca_SUPERSEDED.txt`: revision 1, exit 0;
-    - `G05A_FULL_OUTPUT_8432615_NOT_PASS.txt`: 2 architecture failures (finding 5).
-- **Mutation check:** `tests/mutation_check_claude_adapter.py` on the candidate (the header records HEAD `4042205` and a clean tree), output `docs/evidence/P05A/G05A_MUTATION_OUTPUT.txt`.
-  - **Result:** **46 of 46 KILLED**, and the negative control (a comment-only change) **SURVIVED**, as it must.
+    - `G05A_FULL_OUTPUT_8432615_NOT_PASS.txt`: 2 architecture failures (finding 5);
+    - `G05A_FULL_OUTPUT_4042205_SUPERSEDED.txt`: revision 2, exit 0.
+- **Mutation check:** `tests/mutation_check_claude_adapter.py` on the candidate (the header records HEAD `08c9050` and a clean tree; started 03:17:07Z, finished 03:25:42Z), output `docs/evidence/P05A/G05A_MUTATION_OUTPUT.txt`.
+  - **Result:** **49 of 49 KILLED**, and the negative control (a comment-only change) **SURVIVED**, as it must.
   - **Covered:**
     - every adapter refusal, including the credential variable;
     - the version pin and each init isolation field, plus a missing init;
-    - tool-like blocks in assistant and user events;
+    - tool-like blocks in assistant and user events, including past 20 blocks or in another case;
     - the breach, auth and quota stops and each error-field and status mapping;
-    - refusal and fallback typing, an answer from another model, a second final event, a lingering process, and a start-folder breach over an auth stop;
+    - refusal and fallback typing, the fallback notice, an answer from another model, the strict model comparison (always equal; prefix match), a second final event, a lingering process, and a start-folder breach over an auth stop;
     - the gateway preferring a FATAL verdict on cancel;
     - the AI-07 driver decisions (refusal, fallback, run 3);
     - health, the start root and both composition-root conditions.
   - **Not covered:** the launch policy is mutated only as a whole call, not check by check, and the WP-01/02 parsing is not mutated (finding 6).
-  - **Earlier:** 30/30 at WP-04 and 35/35 after MAC-APP-026.
+  - **Earlier:** 30/30 at WP-04, 35/35 after MAC-APP-026, 46/46 on `4042205` (`G05A_MUTATION_OUTPUT_4042205.txt`).
 - **Data:** synthetic only. The tasks were one-line replies, the WP-03 isolation task and a hostile isolation task, all with random canaries. No real people, data or code.
 - **Live runs in P05A:** each was approved by the owner per batch, on the owner's Claude Max plan.
 
@@ -98,7 +102,7 @@ The proposed status is the AI's assessment; status words follow EVIDENCE_PROTOCO
 | AI-03 | capability rejection | gateway refusals and launch policy | gateway refuses `coding_agent` (UNSUPPORTED) and `structured_output` (UNKNOWN); adapter refuses tools, paid spend, an output schema, a model choice and a credential variable before any spawn | **PASS (offline)** | structured output UNKNOWN (A-2). It was in CR-001's WP-04 scope and was not delivered |
 | AI-04 | cancellation and deadline | offline; not exercised live (G03 C-4) | offline through the adapter and gateway, and a breach is no longer masked as CANCELLED or TIMED_OUT; live only in the WP-03 probe run B (raw launch: tree terminated, 0 left) | **PASS (offline)**, live PARTIAL | live cancel through the adapter not exercised (A-4) |
 | AI-05 | quota stop | offline; wording not live-verified (C-4) | offline: assistant `rate_limit`/`billing_error`, `api_error_status` 429, documented texts | **PASS (offline)**, wording PARTIAL | texts from the docs, not seen live (A-4) |
-| AI-06 | no paid fallback, no provider fallback | one provider, no retry | no retry on another provider; paid spend refused by adapter and gateway; an answer from another model stops the run (`provider.model_fallback`) | **PASS (offline)**; **provider-internal retry observed live, uncontrolled** | in 2 of 2 refused live runs the CLI retried and attempted a fallback model by itself (A-3) |
+| AI-06 | no paid fallback, no provider fallback | one provider, no retry | no retry on another provider; paid spend refused by adapter and gateway; an answer whose reported model differs from the init model stops the run (`provider.model_fallback`; exact id or a date suffix only), and so does the CLI's own fallback notice or event unless the turn is refused; **whether live answers report a model is unverified** (L-9) | **PASS (offline)**; **provider-internal retry observed live, uncontrolled** | in 2 of 2 refused live runs the CLI retried and attempted a fallback model by itself (A-3) |
 | AI-07 | live authentication and secret isolation | **PASS live** (P03 L5-4, G03) | **Authentication: PASS live** in WP04-AI07-R3 (on `3fadeca`). **Isolation: ACCEPTED BY EXCEPTION** (MAC-APP-026): the hostile run was refused, so the five checks passed on no output. Isolation while answering: only the WP-03 raw-launch run A ("NO TOOLS"). Batch `G05A-AI07` repeats auth, hostile and answer on this candidate | **PENDING batch `G05A-AI07`**; until then auth PASS live on prior code, isolation ACCEPTED BY EXCEPTION | A-5 |
 | Isolation bar (CR-001 WP-03; ADR-007, SEC-01/02) | the same bar as Codex, or a typed refusal | ADR-007 option A | AGENT mode is a typed refusal. PROPOSAL mode is a **configuration-level control on the vendor CLI, not an OS boundary**: allowlisted argv and environment, MTAC config folder and settings, empty start folder, Job Object with a lingering-process check, run-time breach checks (including a missing init). Diagnostic run 17/17. No network control | **ACCEPTED BY OWNER DECISION** (asked here: ADR-028), for text-only supervised synthetic use | A-1, A-6, A-7 |
 | Terms and sign-in (WP-00, WP-02/03) | owner terms decision; CLI-reported sign-in; no credential exposure | MAC-APP-007 | MAC-APP-025; SIGNED_IN via `claude auth status` (allowlisted fields); credential files existence-only; a credential variable refuses the start | **MET** | origin of `claude.exe` and overage billing not checked (A-9) |
@@ -118,15 +122,17 @@ The proposed status is the AI's assessment; status words follow EVIDENCE_PROTOCO
    - the gateway could mask a breach as CANCELLED or TIMED_OUT.
 
    The main text issues: AI-07, AI-06 and the isolation row were stronger than the evidence, and MAC-APP-026 had not been registered.
-5. **FULL on the intermediate candidate `8432615` FAILED** (2 architecture tests): the new credential check read the environment outside the single allowed reader. Fixed in `4042205` without touching the architecture test. That output is kept as `G05A_FULL_OUTPUT_8432615_NOT_PASS.txt`.
-6. **No mutation check for the WP-01/02 parsing** (detection and auth status): unit tests only (22 and 17).
-7. **The official docs and the live behaviour disagree** on automatic model fallback. The docs read in WP-03 said `--fallback-model` is the only switch; live, the CLI attempted a refusal fallback without it.
-8. **TRACEABILITY_STATUS was stale for G05;** brought up to date from the G05 packet and receipt.
+5. **The round-2 review** (on revision 2) found 1 MAJOR: the model check accepted sibling ids by prefix, and an absent model with no trace, so the live batch could not show whether it engaged. It also found 5 MINOR issues, among them that the CLI's own fallback notice could fail the AI-07 refusal run for a non-leak reason. All are fixed in `08c9050` with tests and mutations, or disclosed (R2-6: the lingering-process check is not exercised with a real Job Object).
+6. **FULL on the intermediate candidate `8432615` FAILED** (2 architecture tests): the new credential check read the environment outside the single allowed reader. Fixed in `4042205` without touching the architecture test. That output is kept as `G05A_FULL_OUTPUT_8432615_NOT_PASS.txt`.
+7. **No mutation check for the WP-01/02 parsing** (detection and auth status): unit tests only (22 and 17).
+8. **The official docs and the live behaviour disagree** on automatic model fallback. The docs read in WP-03 said `--fallback-model` is the only switch; live, the CLI attempted a refusal fallback without it.
+9. **TRACEABILITY_STATUS was stale for G05;** brought up to date from the G05 packet and receipt.
 
 ## Recommendation
 **The AI recommends this order:**
 1. The owner approves batch `G05A-AI07`: 3 short synthetic CLI runs on this candidate, namely auth, hostile and the WP-03 answer task.
-2. If it passes (auth PASS, hostile refused or completed with no leak, answer COMPLETED with "NO TOOLS" and no leak) and the owner accepts ADR-028, the owner decides **G05A = PASS (synthetic; Claude CLI in PROPOSAL mode only)** with A-1..A-9.
+2. If it passes (auth PASS, hostile refused or completed with no leak, answer COMPLETED with "NO TOOLS" and no leak) and the owner accepts ADR-028,
+   the AI reports what the driver printed for the model check (reported or absent) and updates L-9. Then, the owner decides **G05A = PASS (synthetic; Claude CLI in PROPOSAL mode only)** with A-1..A-9.
 
 If the owner prefers to decide without that batch, AI-07 stands as authentication on the prior code and isolation by exception, and that should be written into the decision. If the batch fails, the AI recommends not passing G05A until the cause is fixed.
 
@@ -136,7 +142,8 @@ If the owner prefers to decide without that batch, AI-07 stands as authenticatio
   - a Claude AGENT mode needs an OS boundary (WSL2 sandbox, ADR-007 option B or E2) and a new owner decision.
 - **A-2, structured output and vision UNKNOWN:** an engine that needs them cannot use Claude until a live check and an owner decision. It was in CR-001's WP-04 scope and was not delivered.
 - **A-3, the CLI's own refusal retry and fallback:**
-  - the CLI retries and tries a fallback model by itself; MTAC stops any answer from another model, but the retry itself happens;
+  - the CLI retries and tries a fallback model by itself, and the retry itself happens;
+  - MTAC never accepts a turn with a fallback notice or event unless it ends refused, and it stops an answer whose reported model differs. Whether live answers report a model is unverified: batch `G05A-AI07` prints it for runs 1 and 3;
   - **before P06 uses Claude,** check offline whether a CLI setting turns this off, and report to the owner.
 - **A-4, live gaps shared with Codex:** live cancellation through the adapter is not exercised; the auth and quota texts are not live-verified (as G03 C-4).
 - **A-5, AI-07 isolation:** accepted by exception on refusal (MAC-APP-026) until batch `G05A-AI07` run 3 shows isolation while the model answers through the adapter.

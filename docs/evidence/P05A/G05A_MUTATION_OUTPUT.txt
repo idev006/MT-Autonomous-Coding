@@ -1,4 +1,4 @@
-﻿Candidate HEAD 4042205a700408a5db94e22aec6b29cf90e516c1; working tree clean; started 2026-12-10T02:46:48Z UTC
+﻿Candidate HEAD 08c9050bbf9f256782d579fc03707b5bf93e11bd; working tree clean; started 2026-12-10T03:17:07Z UTC
 KILLED   paid spend accepted
 KILLED   tools accepted (AGENT mode)
 KILLED   output schema accepted
@@ -12,10 +12,13 @@ KILLED   init version ignored
 KILLED   tool_use accepted
 KILLED   tool_result accepted
 KILLED   tool-like user block accepted
-KILLED   tool-like assistant block accepted
+KILLED   tool-like block accepted
+KILLED   tool block after 20 or in another case accepted
 KILLED   missing init accepted
 KILLED   answer from another model accepted
 KILLED   model comparison always equal
+KILLED   sibling model id accepted (prefix match)
+KILLED   fallback notice treated as an answer
 KILLED   second final event accepted
 KILLED   process left after exit accepted
 KILLED   start folder breach loses to an auth stop
@@ -46,4 +49,5 @@ KILLED   registered without an MTAC Claude home
 KILLED   Claude never registered
 KILLED   AI-07 run 3 accepts a refusal
 SURVIVED CONTROL (must SURVIVE)
+Finished 2026-12-10T03:25:42Z UTC
 EXIT=0

@@ -777,3 +777,15 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Correction to the earlier handover entries:** "AI-07 PASS for Claude" means authentication PASS live on `3fadeca`, with isolation accepted by exception on a refusal (MAC-APP-026). Isolation while the model answers is still to be shown through the adapter (batch `G05A-AI07`, run 3).
 - **Candidate `4042205`:** FULL exit 0 (product 1041 run, 1040 pass, 1 skip; lab 102; specs 24/24); mutation 46/46 killed, with the control surviving.
 - **Next:** the owner decides on batch `G05A-AI07` (3 short runs on this candidate, recommended before the gate), ADR-028 and G05A.
+
+## Update 2026-12-10 - P05A WP-05: Fable 5.2 round-2 review; packet revision 3; candidate 08c9050
+- **Round 2** (on `eb8e1d1`): 0 BLOCKER, 1 MAJOR, 5 MINOR. The model check was prefix-loose, and the live batch could not show whether it engaged. The CLI's own fallback notice could fail the refusal run for a non-leak reason.
+- **Fixed in `08c9050`:**
+  - the model check now requires the exact id or a date suffix;
+  - each answer records whether a model was reported, and the AI-07 driver prints it;
+  - the fallback notice is typed;
+  - tool-like blocks are checked on every block, case-insensitive;
+  - the mutation script prints a finish time;
+  - MAC-APP-026's author note is separated from the owner's decision.
+- **Candidate `08c9050`:** FULL exit 0 (product 1042 run, 1041 pass, 1 skip; lab 102; specs 24/24); mutation 49/49, with the control surviving.
+- **Next:** the Fable round-3 check, then the owner decides batch `G05A-AI07`, ADR-028 and G05A.

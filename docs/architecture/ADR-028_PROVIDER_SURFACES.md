@@ -45,7 +45,10 @@ It is a configuration-level control, which the owner is asked to accept for text
   Init `agents` (built-in subagents) is listed live but not checked: with no tools, it cannot be invoked.
 - **Typed outcomes:**
   - `provider.auth_failed` and `provider.quota_exhausted` stop on the first signal, with no retry;
-  - `provider.model_fallback` (FATAL): a real answer, meaning an assistant message that is not an error and not `<synthetic>`, came from a model other than the one the init event named. The run stops at that message. The same code is used when the CLI reports `model_refusal_fallback` and the turn ends without a refusal verdict;
+  - `provider.model_fallback` (FATAL): a real answer, meaning an assistant message that is not an error and not `<synthetic>`, reported a model other than the one the init event named. "The same model" means the same id, or the same id with a `-YYYYMMDD` suffix on either side; a sibling id that only shares a prefix is another model. An init model that is missing or unreadable fails every answer (`init_model_unknown`). The run stops at that message.
+    - An answer with no model id is accepted without comparison, and the adapter records it as `absent` (never the id).
+    - A message with a `fallback` block is the CLI's own refusal-retry notice. It is not treated as an answer; it marks the turn as fallback.
+    - The same code is used when the CLI reports `model_refusal_fallback`, or sends a fallback notice, and the turn ends without a refusal verdict;
   - `provider.refused` (POLICY_DENIED): the CLI reported `model_refusal_no_fallback`, meaning the safeguards refused and no fallback answer was used. It takes precedence over a `model_refusal_fallback` event in the same turn, as seen live in R2 and R3;
   - `provider.turn_failed`, `provider.truncated` and `provider.invalid_output` cover other failures. A second final event is invalid output.
 
@@ -94,4 +97,4 @@ It is a configuration-level control, which the owner is asked to accept for text
 - **L-6:** live cancellation through the adapter and gateway was not exercised. Live cancellation was shown by the WP-03 probe, which was a raw launch.
 - **L-7:** the Claude credential file lies in the MTAC Claude home, outside the Deny-protected trusted root. Whether the Codex sandbox can read it was not tested (Codex reads are unconfined, SEC-01).
 - **L-8:** all live evidence is on 2.1.332. The pin admits any 2.1.x, so a different patch needs a re-probe before live use.
-- **L-9:** the model check assumes live assistant messages carry `message.model` equal to, or extending, the init model. That is not live-verified.
+- **L-9:** whether live assistant messages carry `message.model` is not live-verified. If they do not, the model check never engages, and an answer from another model is stopped only through the CLI's own fallback events. The AI-07 driver prints, per answer, whether a model was reported, so batch `G05A-AI07` shows which case holds.
