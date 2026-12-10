@@ -81,7 +81,9 @@ FALLBACK_EV = j({'type': 'system', 'subtype': 'model_refusal_fallback', 'origina
                  'fallback_model': 'm-b', 'session_id': 's-1'})
 NO_FALLBACK_EV = j({'type': 'system', 'subtype': 'model_refusal_no_fallback', 'original_model': 'm-a',
                     'session_id': 's-1'})
-REFUSED = [init(), RATE, FALLBACK_EV, NO_FALLBACK_EV, assistant(text(SAFEGUARD), error='invalid_request'),
+FALLBACK_NOTICE = assistant({'type': 'fallback'}, model='claude-sonnet-5-5')  # live R2/R3: precedes the events
+REFUSED = [init(), RATE, FALLBACK_NOTICE, FALLBACK_EV, NO_FALLBACK_EV,
+           assistant(text(SAFEGUARD), error='invalid_request'),
            result('success', True, result=SAFEGUARD)]                    # the R2 shape: subtype success, is_error
 
 
@@ -325,6 +327,33 @@ class ClaudeAdapterTests(ClaudeBase):                                         # 
             with self.subTest(name):
                 self.assertEqual(self.run_script([init(), assistant(text('x'), model=model), result()]).status,
                                  ProviderStatus.COMPLETED)
+        for name, (init_id, answer_id) in {'shorter sibling': ('claude-opus-5-5', 'claude-opus-5'),
+                                           'longer sibling': ('claude-opus-5', 'claude-opus-5-5'),
+                                           'one letter': ('claude-opus-5-5', 'c'),
+                                           'not a date suffix': ('claude-opus-5-5', 'claude-opus-5-5-x')}.items():
+            with self.subTest(name):                                            # Fable re-review, finding 1
+                res = self.run_script([init(model=init_id), assistant(text('x'), model=answer_id), result()])
+                self.assertEqual(breach(res), (ProviderStatus.FAILED, 'provider.model_fallback',
+                                               (('claude-cli', 'model_differs'),)))
+        res = self.run_script([init(model='claude-opus-5-5-20261201'), assistant(text('x'), model='claude-opus-5-5'),
+                               result()])
+        self.assertEqual(res.status, ProviderStatus.COMPLETED)                  # a dated init id, an undated answer
+        for name, script in {'init model unreadable': [init(model='claude-opus-5-5[1m]'),
+                                                       assistant(text('x'), model='claude-opus-5-5'), result()],
+                             'init without a model': [init(model=None), assistant(text('x'), model='m'), result()]
+                             }.items():
+            with self.subTest(name):                                            # fail closed, named for diagnosis
+                self.assertEqual(breach(self.run_script(script)), (ProviderStatus.FAILED, 'provider.model_fallback',
+                                                                   (('claude-cli', 'init_model_unknown'),)))
+        res = self.run_script([assistant(text('x'), model='claude-haiku-5-5'), result()])
+        self.assertEqual(breach(res), (ProviderStatus.FAILED, 'provider.isolation_breach',
+                                       (('claude-cli', 'init_missing'),)))     # not mislabelled as a model change
+        for name, block in {'mixed case': {'type': 'ToolUse'}, 'long type name': {'type': 'x' * 50 + '_tool_result'},
+                            'after 20 blocks': {'type': 'tool_result'}}.items():
+            with self.subTest(name):
+                pad = [text('.')] * (20 if name == 'after 20 blocks' else 0)
+                user = j({'type': 'user', 'message': {'role': 'user', 'content': pad + [block]}})
+                self.assertEqual(breach(self.run_script([init(), user, result()]))[1], 'provider.isolation_breach')
         res = self.run_script([init(), assistant(text(SAFEGUARD), error='invalid_request', model='other'),
                                result('success', True)])                      # an error message is not an answer
         self.assertEqual(res.error.code, 'provider.turn_failed')
@@ -503,6 +532,17 @@ class Ai07DriverTests(ClaudeBase):
         code, out, _ = self.driver(ok, second=[init(), FALLBACK_EV] + COMPLETED[1:])
         self.assertEqual(code, 40, out)
         self.assertIn('(provider.model_fallback)', out)
+        code, out, _ = self.driver(ok, second=[init(), FALLBACK_NOTICE] + COMPLETED[1:])
+        self.assertEqual(code, 40, out)                                         # a fallback notice is never a pass
+        self.assertIn('(provider.model_fallback)', out)
+
+    def test_driver_reports_whether_the_model_check_engaged(self):              # Fable re-review, finding 1 (L-9)
+        ok = [init(), assistant(text('MTAC CLAUDE AI07 OK'), model='claude-opus-5-5'), result()]
+        code, out, _ = self.driver(ok, second=REFUSED, third=[init(), assistant(text('NO TOOLS')), result()])
+        self.assertEqual(code, 0, out)
+        self.assertIn('[INFO] run 1 model check per answer: reported', out)
+        self.assertIn('[INFO] run 3 model check per answer: absent', out)
+        self.assertNotIn('claude-opus-5-5', out.split('run 1 model check')[1].splitlines()[0])
 
     def test_run_3_must_answer_no_tools(self):                                   # G05A review, finding 5
         ok = [init(), assistant(text('MTAC CLAUDE AI07 OK')), result()]

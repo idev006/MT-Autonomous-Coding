@@ -764,7 +764,7 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Next:** the owner decides ADR-028 and G05A. Nothing is merged.
 
 ## Update 2026-12-10 - P05A WP-05: Fable 5.2 review of the G05A packet; fixes; packet revision 2
-- **Owner instruction:** "ในทีมงานของคุณควรมี sub agent ที่คอยทำหน้าที่ตรวจสอบ และ รีวิว ใช้ Fable 5.2" (the team should have a sub-agent that checks and reviews, using Fable 5.2). From now on, a read-only Fable 5.2 reviewer checks every gate packet, ADR and evidence claim before the owner sees it.
+- **Owner instruction:** "ในทีมงานของคุณควรมี sub agent ที่คอยทำหน้าที่ตรวจสอบ และ รีวิว ใช้ Fable 5.2" (the team should have a sub-agent that checks and reviews, using Fable 5.2). The AI team's working practice from now on: a read-only Fable 5.2 reviewer checks every gate packet, ADR and evidence claim before the owner sees it. This is a process practice adopted on the owner's instruction, not an approval-register entry, and a review is never a gate decision.
 - **First review** (of `297a15e`): 0 BLOCKER, 9 MAJOR, 7 MINOR; "accept after fixes". Every finding was checked in the code. See `docs/evidence/P05A/G05A_REVIEW_FABLE52.md`.
 - **Code fixes** (`8a1a08e`, `8432615`, `4042205`):
   - a missing init, an answer from another model, a lingering process and a credential variable now fail closed;

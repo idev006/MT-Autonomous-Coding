@@ -28,7 +28,7 @@
 | 3 | MAJOR | "Fallback answer never accepted" rests on one event subtype; the init model is never compared; ADR wording on precedence is wrong; the WP-03 doc fact on `--fallback-model` was contradicted live | yes | **Fixed** in `8a1a08e`: a real (non-error, non-`<synthetic>`) assistant message from a model other than the init model stops the run as `provider.model_fallback`. Precedence stated in ADR-028. The doc contradiction is recorded in ADR-028 and the packet. **Not live-verified:** whether live assistant messages carry `message.model` equal to the init model. Batch `G05A-AI07` would show it |
 | 4 | MAJOR | The owner decision "Count refusal as pass" is not in the approval register | yes | **Fixed:** registered as **MAC-APP-026**, with the question, options, words and scope |
 | 5 | MAJOR | The AI-07 and AI-06 labels are stronger than the evidence; the isolation checks were vacuous on a refusal; the call counts are wrong | yes | **Fixed in text:** AI-07 is "auth PASS live; isolation ACCEPTED BY EXCEPTION (refusal, MAC-APP-026)", and AI-06 is "PASS offline; provider-internal retry observed live, uncontrolled". **Code:** the AI-07 driver gained run 3 (the WP-03 task, which was answered, not refused) in `8432615`. Running it needs owner approval of batch `G05A-AI07` |
-| 6 | MAJOR | A credential variable is only stripped, not a stop, in the adapter | yes | **Fixed** in `8a1a08e`: `start()` refuses with `credential_variable_set`. Test and mutation added |
+| 6 | MAJOR | A credential variable is only stripped, not a stop, in the adapter | yes | **Fixed** in `8a1a08e`: `start()` refuses with `credential_variable_set`. Test and mutation added. That version read `os.environ` directly and failed 2 architecture tests in FULL on `8432615`; corrected in `4042205` to go through `child_environment` |
 | 7 | MAJOR | The gateway masks a FATAL breach as CANCELLED or TIMED_OUT; a start-folder breach loses to an auth stop | yes | **Fixed** in `8a1a08e`: the gateway returns a FATAL provider verdict, and a breach beats any non-FATAL status. Tests and mutations added. The ADR now says start-folder writes are detected at the end of the run |
 | 8 | MAJOR | Risk not analysed: the Claude credential file is outside the Deny-protected trusted root, and could be readable by the Codex sandbox (reads unconfined, SEC-01) | not tested (an ACL or sandbox read test was not run) | **Disclosed** as constraint **A-7**, with an offline existence or ACL probe proposed before P06 uses both providers. Accepting it is the owner's decision |
 | 9 | MAJOR | "MET" for the isolation bar overstates it: PROPOSAL mode is a configuration-level control on a vendor CLI with no OS boundary | yes | **Fixed in text:** the row is "ACCEPTED BY OWNER DECISION (configuration-level)", and ADR-028 states its relation to ADR-007. The network is not controlled; that is stated |
@@ -43,6 +43,27 @@
 
 ## Candidate after the fixes
 - `8a1a08e`: adapter and gateway fixes.
-- `8432615`: the AI-07 driver run 3.
+- `8432615`: the AI-07 driver run 3. FULL on it **failed** (2 architecture tests; see row 6).
+- `4042205`: the credential check through `child_environment`. FULL exit 0 and mutation 46/46 on it.
 
-The mutation check and FULL were re-run on `8432615`. See the G05A packet.
+## Re-review (round 2) of revision 2 (`eb8e1d1`, code candidate `4042205`)
+- **Reviewer:** the same read-only sub-agent, Fable 5.2 (claude-fable-5-2), under the same rules. It re-ran the offline tests and in-memory probes; no CLI, model or network call.
+- **Result:** 0 BLOCKER, 1 MAJOR, 5 MINOR, 1 NIT group.
+- **Overall view:** "Accept after one more small fix round; do not run batch `G05A-AI07` on 4042205 as is." It found all 17 round-1 dispositions true, except as noted in R2-1 and R2-4.
+- **Verified correct by the reviewer:**
+  - candidate, tree, FULL hash and counts, and all 221 source hashes;
+  - the `8432615` failure;
+  - the mutation output;
+  - the fixes and their tests;
+  - the revision 2 labels;
+  - the ADR additions and the TRACEABILITY changes.
+
+| # | Sev. | Finding (short) | Confirmed | Disposition |
+|---|---|---|---|---|
+| R2-1 | MAJOR | The model comparison accepts a prefix either way, so sibling ids such as `claude-opus-5` against `claude-opus-5-5` pass. An absent `message.model` passes with no comparison. The live batch could not show whether the check engaged | yes (code read; the prefix rule was in `_same_model`) | **Fixed:** the same id, or the same id plus a strict `-YYYYMMDD` suffix. Each MESSAGE event now records `model` as `reported`, `absent` or `fallback_notice` (never the id), and the driver prints it for runs 1 and 3. An absent model is still accepted, but now visibly; the batch shows which case holds live. Tests for sibling ids and a non-date suffix, and mutations (prefix match, always equal) |
+| R2-2 | MINOR | The live R2/R3 refusal stream has a non-error assistant message with a `fallback` block before the refusal events. If it carries another model, the new check would end run 2 as `provider.model_fallback` instead of `provider.refused` | yes (`WP04_EVIDENCE.md`: R2 event 5, R3 event 4, `blocks: ["fallback"]`) | **Fixed:** a message with a `fallback` block is the CLI's retry notice, not an answer. It is not model-checked and marks the turn as fallback. A refusal in the same turn still takes precedence (`provider.refused`); without one the turn ends `provider.model_fallback`. The test stream `REFUSED` now includes that message with another model, and a mutation covers it |
+| R2-3 | MINOR | Edge cases that fail closed but are mislabelled: an unreadable init model, an init without a model, no init plus a model | yes | **Fixed:** an init model that is unreadable or missing ends as `provider.model_fallback` with reason `init_model_unknown` (otherwise `model_differs`). A breach on the same event (for example `init_missing`) is reported instead of a model change. Tests added |
+| R2-4 | MINOR | This record was stale: "re-run on `8432615`" and row 6 | yes | **Fixed** in this file (row 6 and the candidate list above) |
+| R2-5 | MINOR | MAC-APP-026: the question and button texts appear nowhere earlier in the repo; the run-3 sentence sat under "Recorded as" | yes | **Fixed:** the entry says the question and button texts are as the AI recorded them, and only the owner can confirm them. The run-3 sentence moved to a separate author's note, outside the owner's decision |
+| R2-6 | MINOR | Tool-like detection in user events used the truncated, case-sensitive `kinds` list, so a 21st block, a long type or `ToolUse` passed. `_left_in_job` skips a handle without `active()` | yes for both | **Fixed** for detection: every block, case-insensitive, in user and assistant events. Tests and mutation added. **Disclosed** for `_left_in_job`: the product runner has `active()`; the check is tested only with a fake handle and was not exercised live or with a real Job Object |
+| R2-7 | NIT | The handover recorded the reviewer rule like a standing decision; the mutation output has no end time; A-8 is disclosed, not enforced | yes | **Fixed:** the handover now calls it a process practice, not an approval. The mutation script prints a finish time. A-8 stays a disclosure |

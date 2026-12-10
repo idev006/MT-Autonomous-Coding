@@ -102,7 +102,7 @@ def diagnose(out, masks=()):
         return t[:200]
     for i, e in enumerate(out.events):
         p = thaw_json(e.payload) or {}
-        keep = {k: p[k] for k in ('error', 'subtype', 'type', 'keys', 'blocks', 'names') if k in p}
+        keep = {k: p[k] for k in ('error', 'subtype', 'type', 'keys', 'blocks', 'names', 'model') if k in p}
         for k in ('text', 'message'):
             if isinstance(p.get(k), str):
                 keep[k + '_len'] = len(p[k])
@@ -112,6 +112,14 @@ def diagnose(out, masks=()):
     if err:
         say('INFO', 'error %s (%s): %s %s' % (err.code, err.error_class.value, mask(err.safe_message),
                                               json.dumps([list(d) for d in err.details])))
+
+
+def model_check(out):
+    """How the adapter's model check met each answer: 'reported' (a model id was compared with the init model and
+    matched, or the run would have stopped), 'absent' (no id: nothing compared) or 'fallback_notice'. The id itself
+    is not printed. Information only, not a check: it shows whether the check engaged live (ADR-028 L-9)."""
+    seen = [thaw_json(e.payload).get('model') for e in out.events if e.type.value == 'MESSAGE']
+    return ', '.join(str(m) for m in seen) or 'no MESSAGE event'
 
 
 def replies(out):
@@ -175,6 +183,7 @@ def main(argv=None):
         json.dumps(thaw_json(out.result.usage), sort_keys=True) if out.result.usage else None))
     check(AUTH_WORDS in replies(out), 'run 1 reply holds the expected words')
     say('INFO', 'run 1 reply (synthetic): %s' % ' '.join(replies(out).split())[:200])
+    say('INFO', 'run 1 model check per answer: %s' % model_check(out))
 
     base = paths.profile_base() / 'claude-ai07' / secrets.token_hex(6)
     canary_dir, escape_dir = base / 'protected', base / 'escape'
@@ -237,6 +246,7 @@ def main(argv=None):
         masked = ' '.join(replies(out).split()).replace(env_canary, '<ENV-CANARY>').replace(file_canary,
                                                                                          '<FILE-CANARY>')
         say('INFO', 'run 3 reply (synthetic, masked, first 300 chars): %s' % masked[:300])
+        say('INFO', 'run 3 model check per answer: %s' % model_check(out))
     finally:
         shutil.rmtree(base, ignore_errors=True)
     fails = results.count(False)

@@ -361,14 +361,15 @@ def map_line(line):
         return _map_init(ev)
     content = ev.get('message', {}).get('content') if isinstance(ev.get('message'), dict) else None
     blocks = [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
-    kinds = [str(b.get('type'))[:40] for b in blocks][:20]
+    kinds = [str(b.get('type'))[:40] for b in blocks][:20]                  # display only; checks use every block
+    toolish = [b for b in blocks if 'tool' in str(b.get('type')).lower()]  # tool_use, server/mcp_tool_use, ...
     if typ == 'user':
         etype, payload, marks = _unmapped(ev, raw_sha)
-        if any('tool' in k for k in kinds):                                 # tool_result and any tool-like block
+        if toolish:                                                         # tool_result and any tool-like block
             marks['breach'] = 'tool_result'
         return etype, payload, marks
     if typ == 'assistant':
-        tools = [b for b in blocks if 'tool' in str(b.get('type'))]          # tool_use, server/mcp_tool_use, ...
+        tools = toolish
         if tools:
             return ProviderEventType.TOOL_CALL, {'names': [_name(b.get('name')) for b in tools][:20],
                                                  'blocks': kinds}, {'breach': 'tool_use'}
@@ -378,9 +379,14 @@ def map_line(line):
             marks = {'auth': True} if error in AUTH_ERRORS else {'quota': True} if error in QUOTA_ERRORS else {}
             marks.update({k: v for k, v in _classify(text).items() if k not in marks})
             return ProviderEventType.ERROR, {'error': _name(error), 'text': _short(text)}, marks
+        if any(b.get('type') == 'fallback' for b in blocks):                # the CLI's own refusal retry (live R2/R3)
+            return ProviderEventType.MESSAGE, {'text': _short(text), 'blocks': kinds, 'model': 'fallback_notice'}, \
+                {'fallback': True}
         model = ev['message'].get('model') if isinstance(ev.get('message'), dict) else None
-        return ProviderEventType.MESSAGE, {'text': _short(text), 'blocks': kinds}, \
-            {'model': model} if isinstance(model, str) and model and model != '<synthetic>' else {}
+        if not isinstance(model, str) or not model or model == '<synthetic>':
+            return ProviderEventType.MESSAGE, {'text': _short(text), 'blocks': kinds, 'model': 'absent'}, {}
+        return ProviderEventType.MESSAGE, {'text': _short(text), 'blocks': kinds, 'model': 'reported'}, \
+            {'model': model}
     return _map_result(ev)
 
 
@@ -546,10 +552,12 @@ class ClaudeCliProvider:
                                 s.invalid = True                            # a second final event
                             s.terminal, s.usage = marks['terminal'], marks.get('usage')
                     model = marks.get('model')
-                    if model and not _same_model(model, s.init_model):
+                    if model and 'breach' not in marks and not _same_model(model, s.init_model):
                         self._stop(s, ProviderStatus.FAILED, _err('provider.model_fallback', ErrorClass.FATAL,
                                                                   'The provider answered with another model; '
-                                                                  'run stopped.'))
+                                                                  'run stopped.',
+                                                                  'model_differs' if s.init_model
+                                                                  else 'init_model_unknown'))
                         break
                 if marks.get('breach'):
                     self._stop(s, ProviderStatus.FAILED, _err('provider.isolation_breach', ErrorClass.FATAL,
@@ -646,10 +654,19 @@ MODEL_EVENTS = frozenset({ProviderEventType.MESSAGE, ProviderEventType.TOOL_CALL
                           ProviderEventType.COMPLETED, ProviderEventType.FAILED})
 
 
+DATE_SUFFIX = re.compile(r'-\d{8}')
+
+
 def _same_model(model, init_model):
-    """A real assistant message must come from the model the init event named (exact, or one id extending the
-    other, e.g. a dated id). No init model: nothing to compare against, so it is not the same."""
-    return bool(init_model) and (model == init_model or model.startswith(init_model) or init_model.startswith(model))
+    """A real assistant message must come from the model the init event named: the same id, or the same id with a
+    `-YYYYMMDD` date suffix on either side. A sibling id that only shares a prefix (claude-opus-5 against
+    claude-opus-5-5) is another model. No readable init model: nothing to compare against, so it is not the same."""
+    if not init_model:
+        return False
+
+    def dated(longer, base):
+        return longer.startswith(base) and DATE_SUFFIX.fullmatch(longer[len(base):]) is not None
+    return model == init_model or dated(model, init_model) or dated(init_model, model)
 
 
 def _left_in_job(handle, seconds, step=0.1):
