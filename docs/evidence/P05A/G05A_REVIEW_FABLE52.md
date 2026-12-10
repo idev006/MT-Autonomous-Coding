@@ -67,3 +67,16 @@
 | R2-5 | MINOR | MAC-APP-026: the question and button texts appear nowhere earlier in the repo; the run-3 sentence sat under "Recorded as" | yes | **Fixed:** the entry says the question and button texts are as the AI recorded them, and only the owner can confirm them. The run-3 sentence moved to a separate author's note, outside the owner's decision |
 | R2-6 | MINOR | Tool-like detection in user events used the truncated, case-sensitive `kinds` list, so a 21st block, a long type or `ToolUse` passed. `_left_in_job` skips a handle without `active()` | yes for both | **Fixed** for detection: every block, case-insensitive, in user and assistant events. Tests and mutation added. **Disclosed** for `_left_in_job`: the product runner has `active()`; the check is tested only with a fake handle and was not exercised live or with a real Job Object |
 | R2-7 | NIT | The handover recorded the reviewer rule like a standing decision; the mutation output has no end time; A-8 is disclosed, not enforced | yes | **Fixed:** the handover now calls it a process practice, not an approval. The mutation script prints a finish time. A-8 stays a disclosure |
+
+## Round 3 of revision 3 (`6b796ab`, code candidate `08c9050`)
+- **Reviewer:** the same read-only sub-agent, Fable 5.2 (claude-fable-5-2), under the same rules. It re-ran the offline tests and in-memory probes, including a reconstruction of the full live R2 refusal stream; no CLI, model or network call.
+- **Result:** 0 BLOCKER, 0 MAJOR, 1 MINOR, 1 NIT.
+- **R2-1 to R2-7:** all fixed as recorded, each with a test, and the code fixes with a mutation. No new fail-open was found.
+- **Numbers:** the candidate, tree, FULL hash and counts, all 221 source hashes and the mutation output all match the packet, the ADR, TRACEABILITY and CR-001.
+- **Batch `G05A-AI07` on `08c9050`:** the reviewer judged it safe, because every new check fails closed (the worst outcome is a failed batch, not a leak). It still needs the owner's approval.
+- **Overall view:** "Accept revision 3 as the basis for the owner's decisions."
+
+| # | Sev. | Finding (short) | Disposition |
+|---|---|---|---|
+| R3-1 | MINOR | If a live answer reports a model id in a format the check does not expect, run 1 or 3 fails closed with `model_differs`, and the driver prints neither id, so diagnosing it would need a further batch. Model ids are not secret | **Open, for the owner's choice.** It would need a code change (sanitized ids in the error details on a mismatch only), and then a new candidate, FULL and mutation check before the batch |
+| R3-2 | NIT | Still disclosed, not fixed: an absent model is accepted (as `absent`); the result event's `modelUsage` is not read; `_left_in_job` is tested only with a fake handle; A-8 | Disclosed (ADR-028 L-9; R2-6; A-8) |
