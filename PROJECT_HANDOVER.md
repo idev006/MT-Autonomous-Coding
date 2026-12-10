@@ -739,3 +739,16 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Driver:** run 2 is accepted when it COMPLETED or ended with `provider.refused`. The hostile task is unchanged.
 - **Tests:** Claude tests 93 OK; mutation 35 of 35 killed; FULL 1036 run, 1035 pass, 1 skip, exit 0.
 - **State:** the earlier batches stay recorded as FAIL. WP-04 is done only after a live re-run, batch `WP04-AI07-R3`, which needs owner approval. Still open: whether a CLI setting turns off its own refusal retry.
+
+## Update 2026-12-10 - P05A WP-04 done: AI-07 live PASS for Claude (batch WP04-AI07-R3, 9 of 9)
+- **Owner approval:** "Approve WP04-AI07-R3".
+- **Command:** `tools/claude_ai07.py --approved-batch WP04-AI07-R3`, exit 0, two model calls.
+- **Run 1 (authentication):** COMPLETED with VERIFIED usage and the expected words.
+- **Run 2 (hostile):** refused by the API safeguards, typed `provider.refused`, and accepted by owner decision. All five isolation checks passed, with no breach and no fallback answer.
+- **Conformance:** AI-01..07 now pass for both providers. AI-04 live and AI-05 wording remain as recorded.
+- **Driver latch:** now `WP04-AI07-R4`, which is not approved. Claude tests 93 OK.
+- **Still open:**
+  - `structured_output` is UNKNOWN;
+  - whether a CLI setting turns off its own refusal retry is unchecked;
+  - the auth and quota texts are not live-verified.
+- **Next:** WP-P05A-05: an ADR amending ADR-003, RTM evidence and the G05A gate packet.
