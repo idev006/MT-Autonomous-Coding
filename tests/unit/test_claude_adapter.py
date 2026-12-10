@@ -346,7 +346,7 @@ class ClaudeCompositionTests(ClaudeBase):
 class Ai07DriverTests(ClaudeBase):
     """tools/claude_ai07.py offline: the live driver runs end to end over a scripted runner (no Claude process)."""
 
-    def driver(self, script, argv=('--approved-batch', 'WP04-AI07-R2'), second=None):
+    def driver(self, script, argv=('--approved-batch', 'WP04-AI07-R3'), second=None):
         sys.path.insert(0, str(ROOT / 'tools'))
         import claude_ai07 as drv
         runner = pf.FakeRunner(script)
@@ -380,7 +380,7 @@ class Ai07DriverTests(ClaudeBase):
                          any((self.base / 'profile' / 'claude-ai07').iterdir()))
 
     def test_refusals_and_stops(self):
-        for batch in ('other', 'WP04-AI07'):                                    # WP04-AI07 was used once
+        for batch in ('other', 'WP04-AI07', 'WP04-AI07-R2'):                    # used batch IDs
             code, out, runner = self.driver(COMPLETED, argv=('--approved-batch', batch))
             self.assertEqual((code, runner.launches), (40, []))
         with mock.patch.dict(os.environ, {'ANTHROPIC_API_KEY': 'sk-ant-synthetic'}):
