@@ -25,7 +25,28 @@ MUTS = [
     (A, "payload['permissionMode'] != 'dontAsk'", "False", 'permission mode ignored'),
     (A, "init.get('claude_code_version') != self._version", "False", 'init version ignored'),
     (A, "        if tools:", "        if False:", 'tool_use accepted'),
-    (A, "        if 'tool_result' in kinds:", "        if False:", 'tool_result accepted'),
+    (A, "        if any('tool' in k for k in kinds):", "        if False:", 'tool_result accepted'),
+    (A, "        if any('tool' in k for k in kinds):", "        if 'tool_result' in kinds:",
+     'tool-like user block accepted'),
+    (A, "tools = [b for b in blocks if 'tool' in str(b.get('type'))]",
+     "tools = [b for b in blocks if b.get('type') in ('tool_use', 'server_tool_use', 'mcp_tool_use')]",
+     'tool-like assistant block accepted'),
+    (A, "and etype in MODEL_EVENTS and not s.init_seen and 'breach' not in marks:", "and False:",
+     'missing init accepted'),
+    (A, "                    if model and not _same_model(model, s.init_model):", "                    if False:",
+     'answer from another model accepted'),
+    (A, "    return bool(init_model) and (model == init_model", "    return True or (model == init_model",
+     'model comparison always equal'),
+    (A, "                            if s.terminal is not None:", "                            if False:",
+     'second final event accepted'),
+    (A, "            if s.status is None and _left_in_job(s.handle, self._linger):", "            if False:",
+     'process left after exit accepted'),
+    (A, "                        if s.error is None or s.error.error_class is not ErrorClass.FATAL:",
+     "                        if s.status is None or s.status is ProviderStatus.CANCELLED:",
+     'start folder breach loses to an auth stop'),
+    (A, "        if credential_variables(os.environ):", "        if False:", 'credential variable stripped, not refused'),
+    ('src/mtac/core/gateway.py', "            if own is not None and own.error is not None and own.error.error_class is ErrorClass.FATAL:",
+     "            if False:", 'gateway masks a breach on cancel'),
     (A, "                if marks.get('breach'):", "                if False:", 'breach does not stop'),
     (A, "                if marks.get('auth'):", "                if False:", 'auth failure does not stop'),
     (A, "                if marks.get('quota'):", "                if False:", 'quota does not stop'),
@@ -61,7 +82,14 @@ MUTS = [
     ('src/mtac/bootstrap.py', "        provider = claude_cli.ClaudeCliProvider(runner, platform.paths, version or '', str(exe))",
      "        raise ContractError('mutated', 'claude')", 'Claude never registered'),
 ]
+MUTS.append((A, "MAX_TEXT = 4000", "MAX_TEXT = 4000  # control: a comment only", 'CONTROL (must SURVIVE)'))
 TESTS = ['test_claude_*.py', 'test_gateway.py', 'test_paths.py']
+head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=src_root, capture_output=True, text=True).stdout.strip()
+dirty = subprocess.run(['git', 'status', '--porcelain'], cwd=src_root, capture_output=True, text=True).stdout
+import datetime
+print('Candidate HEAD %s; working tree %s; started %s UTC' % (
+    head, 'clean' if not dirty.strip() else 'NOT clean: ' + ' | '.join(dirty.split('\n')).strip(' |'),
+    datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')), flush=True)
 for path, old, new, name in MUTS:
     if os.path.exists(work):
         shutil.rmtree(work)

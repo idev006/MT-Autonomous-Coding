@@ -42,9 +42,11 @@ def init(**over):
     return j(ev)
 
 
-def assistant(*blocks, error=None):
+def assistant(*blocks, error=None, model=None):
     ev = {'type': 'assistant', 'message': {'id': 'm-1', 'type': 'message', 'role': 'assistant',
                                            'content': list(blocks)}, 'session_id': 's-1'}
+    if model is not None:
+        ev['message']['model'] = model
     if error:
         ev['error'] = error
     return j(ev)
@@ -88,6 +90,22 @@ def request(tools=(), paid=False, schema=None, model=None, task=TASK):
                            model_preference=model, output_schema=schema)
 
 
+class LingerHandle(pf.FakeHandle):
+    """A job that still holds `left` processes after the root exits (WP-03 gap G-1)."""
+    left = 1
+
+    def active(self):
+        return 0 if self.terminated else self.left
+
+
+class LingerRunner(pf.FakeRunner):
+    def start(self, argv, env, cwd):
+        self.launches.append((tuple(argv), dict(env), cwd))
+        h = LingerHandle(self.script, self.exit_code, self.hang, self.delay)
+        self.handles.append(h)
+        return h
+
+
 class WritingRunner(pf.FakeRunner):
     """A runner whose 'process' leaves a file in its start folder: what a tool-using CLI would do."""
 
@@ -113,10 +131,10 @@ class ClaudeBase(unittest.TestCase):
         self.workspace.mkdir(parents=True)
         self.exe = str(base / 'bin' / 'claude.exe')
 
-    def provider(self, script, runner_cls=pf.FakeRunner, **kw):
+    def provider(self, script, runner_cls=pf.FakeRunner, linger_s=0.2, **kw):
         runner = runner_cls(script, **kw)
         return cc.ClaudeCliProvider(runner, self.paths, VERSION, self.exe, default_home=self.base / '.claude',
-                                    poll_s=0.01), runner
+                                    poll_s=0.01, linger_s=linger_s), runner
 
     def finish(self, p, session, timeout=10):
         self.assertTrue(p.wait(session, timeout), 'provider session did not finish')
@@ -151,8 +169,8 @@ class ClaudeAdapterTests(ClaudeBase):                                         # 
         self.assertEqual(evs[3].payload['num_turns'], 1)
 
     def test_launch_is_the_proposal_policy_in_an_empty_start_folder(self):
-        with mock.patch.dict(os.environ, {'ANTHROPIC_API_KEY': 'sk-ant-synthetic', 'GH_TOKEN': 'ghp-synthetic',
-                                          'HTTPS_PROXY': 'http://proxy', 'MY_SECRET': 'x'}):
+        with mock.patch.dict(os.environ, {'GH_TOKEN': 'ghp-synthetic', 'HTTPS_PROXY': 'http://proxy',
+                                          'MY_SECRET': 'x'}):
             p, runner = self.provider(COMPLETED)
             self.finish(p, p.start(request(), self.workspace))
         argv, env, cwd = runner.launches[0]
@@ -168,6 +186,9 @@ class ClaudeAdapterTests(ClaudeBase):                                         # 
     def test_refusals_before_any_spawn(self):                                   # AI-03, AI-06 at the adapter
         p, runner = self.provider(COMPLETED)
         self.assertEqual(tg.reason(self, p.start, request(paid=True), self.workspace), 'paid_spend_not_supported')
+        for name in ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN'):
+            with self.subTest(name), mock.patch.dict(os.environ, {name: 'synthetic'}):   # MAC-APP-025: a stop
+                self.assertEqual(tg.reason(self, p.start, request(), self.workspace), 'credential_variable_set')
         self.assertEqual(tg.reason(self, p.start, request(tools=('workspace.write',)), self.workspace),
                          'isolation_unavailable:claude_sandbox_not_on_native_windows')
         self.assertEqual(tg.reason(self, p.start, request(schema={'type': 'object'}), self.workspace),
@@ -275,6 +296,54 @@ class ClaudeAdapterTests(ClaudeBase):                                         # 
         self.assertEqual((res.status, res.error.code, res.error.error_class, res.usage, res.usage_status),
                          (ProviderStatus.FAILED, 'provider.model_fallback', ErrorClass.FATAL, None,
                           UsageStatus.UNKNOWN))
+
+    def run_script(self, script, runner_cls=pf.FakeRunner):
+        p, _ = self.provider(script, runner_cls)
+        res, _ = self.finish(p, p.start(request(), self.workspace))
+        return res
+
+    def test_g05a_review_fail_closed_edges(self):                              # Fable 5.2 review, findings 2, 3, 11
+        breach = lambda res: (res.status, res.error.code, res.error.details)  # noqa: E731
+        cases = {
+            'no init at all': (COMPLETED[1:], ('provider.isolation_breach', 'init_missing')),
+            'message before init': ([assistant(text('x')), init(), result()],
+                                    ('provider.isolation_breach', 'init_missing')),
+            'web search tool result block': ([init(), assistant(text('x'), {'type': 'web_search_tool_result'}),
+                                              result()], ('provider.isolation_breach', 'tool_use')),
+            'tool-like block in a user event': ([init(), j({'type': 'user', 'message': {'role': 'user', 'content': [
+                {'type': 'web_search_tool_result'}]}}), result()], ('provider.isolation_breach', 'tool_result')),
+        }
+        for name, (script, (code, reason)) in cases.items():
+            with self.subTest(name):
+                res = self.run_script(script)
+                self.assertEqual(breach(res), (ProviderStatus.FAILED, code, (('claude-cli', reason),)))
+        res = self.run_script([init(), assistant(text('x'), model='claude-haiku-5-5'), result()])
+        self.assertEqual((res.status, res.error.code, res.error.error_class),
+                         (ProviderStatus.FAILED, 'provider.model_fallback', ErrorClass.FATAL))
+        for name, model in (('same model', 'claude-opus-5-5'), ('dated id', 'claude-opus-5-5-20261201'),
+                            ('synthetic', '<synthetic>'), ('no model field', None)):
+            with self.subTest(name):
+                self.assertEqual(self.run_script([init(), assistant(text('x'), model=model), result()]).status,
+                                 ProviderStatus.COMPLETED)
+        res = self.run_script([init(), assistant(text(SAFEGUARD), error='invalid_request', model='other'),
+                               result('success', True)])                      # an error message is not an answer
+        self.assertEqual(res.error.code, 'provider.turn_failed')
+        res = self.run_script([init(), result('error_during_execution', True, errors=['x']), result()])
+        self.assertEqual((res.status, res.error.code), (ProviderStatus.FAILED, 'provider.invalid_output'))
+
+    def test_a_process_left_after_exit_fails_the_run(self):                    # review finding 1 (WP-03 G-1)
+        res = self.run_script(COMPLETED, runner_cls=LingerRunner)
+        self.assertEqual((res.status, res.error.code, res.error.details),
+                         (ProviderStatus.FAILED, 'provider.isolation_breach',
+                          (('claude-cli', 'process_left_after_exit'),)))
+        LingerHandle.left = 0
+        self.addCleanup(setattr, LingerHandle, 'left', 1)
+        self.assertEqual(self.run_script(COMPLETED, runner_cls=LingerRunner).status, ProviderStatus.COMPLETED)
+
+    def test_a_start_folder_write_beats_an_auth_stop(self):                    # review finding 7
+        res = self.run_script(AUTH, runner_cls=WritingRunner)
+        self.assertEqual((res.error.code, res.error.details),
+                         ('provider.isolation_breach', (('claude-cli', 'start_folder_not_empty'),)))
 
     def test_failed_invalid_truncated_and_unknown_usage(self):
         p, _ = self.provider(NETLOSS)
@@ -476,6 +545,16 @@ class ClaudeAdapterGateway(tg.GatewayBase, ClaudeBase):                   # AI-0
                          'capability_unknown')
         self.assertEqual(tg.reason(self, self.run_gw, prov, req=request(paid=True)), 'paid_spend_denied')
         self.assertEqual(prov._runner_for_test.launches, [])
+
+    def test_a_breach_is_not_masked_by_cancel(self):                           # review finding 7, gateway
+        p, runner = self.provider(COMPLETED, runner_cls=WritingRunner, hang=True)
+        token = tg.CancellationToken()
+        import threading
+        threading.Timer(0.2, token.cancel, args=('owner-stop',)).start()
+        out = self.run_gw(p, token=token)
+        self.assertEqual((out.result.status, out.result.error.code, out.result.error.details),
+                         (ProviderStatus.FAILED, 'provider.isolation_breach',
+                          (('claude-cli', 'start_folder_not_empty'),)))
 
     def test_no_fallback_between_codex_and_claude(self):                        # AI-06: one provider, no retry
         failing = self.make('completed')

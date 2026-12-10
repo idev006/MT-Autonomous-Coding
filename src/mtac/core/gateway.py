@@ -79,6 +79,13 @@ class AIGateway:
             return ProviderResult(session, ProviderStatus.FAILED, UsageStatus.UNKNOWN,
                                   error=ErrorInfo('provider.event_gap', ErrorClass.FATAL,
                                                   'Provider events were missing or out of order.'))
+        if ended:                                   # a FATAL provider verdict (e.g. an isolation breach) wins
+            try:
+                own = provider.result(session)
+            except ContractError:
+                own = None
+            if own is not None and own.error is not None and own.error.error_class is ErrorClass.FATAL:
+                return own
         if ended == 'timed_out':
             return ProviderResult(session, ProviderStatus.TIMED_OUT, UsageStatus.UNKNOWN,
                                   error=ErrorInfo('provider.timed_out', ErrorClass.RETRYABLE,

@@ -16,6 +16,7 @@ launches the CLI, and only through the runner the composition root gives it.
 """
 import hashlib
 import json
+import os
 import re
 import sys
 import threading
@@ -174,7 +175,7 @@ MTAC_SETTINGS_JSON = json.dumps(MTAC_SETTINGS, sort_keys=True, separators=(',', 
 REQUIRED_SWITCHES = ('-p', '--verbose', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence')
 REQUIRED_VALUES = {'--output-format': 'stream-json', '--tools': '', '--setting-sources': 'user',
                    '--permission-mode': 'dontAsk', '--max-turns': '1', '--settings': MTAC_SETTINGS_JSON}
-OPTIONAL_VALUES = ('--json-schema', '--system-prompt')              # values are MTAC's own, any text
+OPTIONAL_VALUES = ()       # --json-schema/--system-prompt removed (G05A review): unverified with every tool removed
 MAX_PROMPT = 24000                      # characters; well inside the Windows 32767-character command line
 # Documented switches (env-vars page; some read only in the fetch tool's summary, so the probe checks their effect).
 LAUNCH_ENV = dict(PROBE_ENV, DISABLE_UPDATES='1', CLAUDE_CODE_USE_POWERSHELL_TOOL='0',
@@ -183,15 +184,11 @@ LAUNCH_ENV = dict(PROBE_ENV, DISABLE_UPDATES='1', CLAUDE_CODE_USE_POWERSHELL_TOO
                   CLAUDE_CODE_DISABLE_BUNDLED_SKILLS='1', CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL='1')
 
 
-def launch_argv(exe, prompt, json_schema=None, system_prompt=None):
+def launch_argv(exe, prompt):
     """The PROPOSAL-mode command line; the prompt is the single argument after `--`, so it is never a flag."""
     argv = [str(exe)] + list(REQUIRED_SWITCHES)
     for flag, value in REQUIRED_VALUES.items():
         argv += [flag, value]
-    if json_schema is not None:
-        argv += ['--json-schema', json_schema]
-    if system_prompt is not None:
-        argv += ['--system-prompt', system_prompt]
     return argv + ['--', prompt]
 
 
@@ -309,7 +306,6 @@ INIT_EMPTY = ('tools', 'mcp_servers', 'plugins', 'skills', 'slash_commands')
 INIT_NAMES = ('model', 'permissionMode', 'apiKeySource', 'claude_code_version')
 USAGE_REQUIRED = ('input_tokens', 'output_tokens')
 USAGE_OPTIONAL = ('cache_creation_input_tokens', 'cache_read_input_tokens')
-TOOL_BLOCKS = frozenset({'tool_use', 'server_tool_use', 'mcp_tool_use'})
 AUTH_ERRORS = frozenset({'authentication_failed', 'oauth_org_not_allowed', 'account_on_hold',
                          'cloud_credential_error'})
 QUOTA_ERRORS = frozenset({'rate_limit', 'billing_error'})
@@ -369,11 +365,11 @@ def map_line(line):
     kinds = [str(b.get('type'))[:40] for b in blocks][:20]
     if typ == 'user':
         etype, payload, marks = _unmapped(ev, raw_sha)
-        if 'tool_result' in kinds:
+        if any('tool' in k for k in kinds):                                 # tool_result and any tool-like block
             marks['breach'] = 'tool_result'
         return etype, payload, marks
     if typ == 'assistant':
-        tools = [b for b in blocks if b.get('type') in TOOL_BLOCKS]
+        tools = [b for b in blocks if 'tool' in str(b.get('type'))]          # tool_use, server/mcp_tool_use, ...
         if tools:
             return ProviderEventType.TOOL_CALL, {'names': [_name(b.get('name')) for b in tools][:20],
                                                  'blocks': kinds}, {'breach': 'tool_use'}
@@ -383,7 +379,9 @@ def map_line(line):
             marks = {'auth': True} if error in AUTH_ERRORS else {'quota': True} if error in QUOTA_ERRORS else {}
             marks.update({k: v for k, v in _classify(text).items() if k not in marks})
             return ProviderEventType.ERROR, {'error': _name(error), 'text': _short(text)}, marks
-        return ProviderEventType.MESSAGE, {'text': _short(text), 'blocks': kinds}, {}
+        model = ev['message'].get('model') if isinstance(ev.get('message'), dict) else None
+        return ProviderEventType.MESSAGE, {'text': _short(text), 'blocks': kinds}, \
+            {'model': model} if isinstance(model, str) and model and model != '<synthetic>' else {}
     return _map_result(ev)
 
 
@@ -439,6 +437,8 @@ class _Session:
     terminal: str = None
     exit_code: int = None
     stderr_lines: int = 0             # counted, never stored
+    init_model: str = None
+    init_seen: bool = False
     refused: bool = False
     fallback: bool = False
     lock: object = field(default_factory=threading.Lock)
@@ -453,13 +453,13 @@ class ClaudeCliProvider:
     """ProviderPort over `claude -p --output-format stream-json`, PROPOSAL mode only. `runner` is a
     ProcessRunnerPort; `paths` is the PathManager; `exe` is the native claude.exe path."""
 
-    def __init__(self, runner, paths, version_text, exe, default_home=None, poll_s=0.05):
+    def __init__(self, runner, paths, version_text, exe, default_home=None, poll_s=0.05, linger_s=10.0):
         if not isinstance(exe, str) or not exe:
             raise ContractError('invalid_executable', 'claude_exe')
         install = assess(True, version_text)
         if not install.supported:
             raise ContractError('provider_version_unsupported', PROVIDER_ID)
-        self._runner, self._paths, self._exe, self._poll = runner, paths, exe, poll_s
+        self._runner, self._paths, self._exe, self._poll, self._linger = runner, paths, exe, poll_s, linger_s
         self._version, self._default_home = install.version, default_home
         self._sessions, self._lock = {}, threading.Lock()
 
@@ -484,6 +484,8 @@ class ClaudeCliProvider:
         needs into the task text and applies any change itself."""
         if request.budget.paid_spend_allowed:
             raise ContractError('paid_spend_not_supported', 'budget')          # subscription only (MAC-APP-025)
+        if credential_variables(os.environ):                                 # MAC-APP-025: a stop, not a strip
+            raise ContractError('credential_variable_set', PROVIDER_ID)
         if request.permitted_tools:
             check_mode(ClaudeMode.AGENT)                                         # typed refusal: tools need AGENT
         if request.output_schema is not None:
@@ -527,17 +529,29 @@ class ClaudeCliProvider:
                         continue
                     etype, payload, marks = map_line(line)
                     seq += 1
+                    init = marks.get('init')
+                    if init is not None and init.get('claude_code_version') != self._version \
+                            and 'breach' not in marks:
+                        marks['breach'] = 'init_version_changed'
+                    if init is None and etype in MODEL_EVENTS and not s.init_seen and 'breach' not in marks:
+                        marks['breach'] = 'init_missing'                    # no init: nothing above was checked
                     with s.lock:
                         s.events.append(ProviderEvent(PENDING, seq, etype, payload))
                         s.invalid |= bool(marks.get('invalid'))
                         s.refused |= bool(marks.get('refused'))
                         s.fallback |= bool(marks.get('fallback'))
+                        if init is not None and not s.init_seen:
+                            s.init_seen, s.init_model = True, init.get('model')
                         if marks.get('terminal'):
+                            if s.terminal is not None:
+                                s.invalid = True                            # a second final event
                             s.terminal, s.usage = marks['terminal'], marks.get('usage')
-                    init = marks.get('init')
-                    if init is not None and init.get('claude_code_version') != self._version \
-                            and 'breach' not in marks:
-                        marks['breach'] = 'init_version_changed'
+                    model = marks.get('model')
+                    if model and not _same_model(model, s.init_model):
+                        self._stop(s, ProviderStatus.FAILED, _err('provider.model_fallback', ErrorClass.FATAL,
+                                                                  'The provider answered with another model; '
+                                                                  'run stopped.'))
+                        break
                 if marks.get('breach'):
                     self._stop(s, ProviderStatus.FAILED, _err('provider.isolation_breach', ErrorClass.FATAL,
                                                               'The provider went outside PROPOSAL mode; run stopped.',
@@ -553,13 +567,17 @@ class ClaudeCliProvider:
                                                                        'Provider usage limit reached; run stopped.'))
                     break
             s.exit_code = s.handle.wait(10)
+            if s.status is None and _left_in_job(s.handle, self._linger):         # WP-03 G-1, in every run
+                self._stop(s, ProviderStatus.FAILED, _err('provider.isolation_breach', ErrorClass.FATAL,
+                                                          'A provider process was still running after the CLI '
+                                                          'exited; run failed.', 'process_left_after_exit'))
         finally:
             try:
                 s.handle.close()                                    # releases the job; kills any leftover
             finally:
                 if not _remove_if_empty(s.cwd):                     # something was written: a breach, kept as is
                     with s.lock:
-                        if s.status is None or s.status is ProviderStatus.CANCELLED:
+                        if s.error is None or s.error.error_class is not ErrorClass.FATAL:   # a breach wins
                             s.status, s.error = ProviderStatus.FAILED, _err(
                                 'provider.isolation_breach', ErrorClass.FATAL,
                                 'The provider wrote into its start folder; run failed.', 'start_folder_not_empty')
@@ -623,6 +641,31 @@ class ClaudeCliProvider:
                                   error=_err('provider.truncated', ErrorClass.RETRYABLE,
                                              'The provider stream ended without a final event (exit code %s, %d '
                                              'stderr lines).' % (s.exit_code, s.stderr_lines)))
+
+
+MODEL_EVENTS = frozenset({ProviderEventType.MESSAGE, ProviderEventType.TOOL_CALL, ProviderEventType.ERROR,
+                          ProviderEventType.COMPLETED, ProviderEventType.FAILED})
+
+
+def _same_model(model, init_model):
+    """A real assistant message must come from the model the init event named (exact, or one id extending the
+    other, e.g. a dated id). No init model: nothing to compare against, so it is not the same."""
+    return bool(init_model) and (model == init_model or model.startswith(init_model) or init_model.startswith(model))
+
+
+def _left_in_job(handle, seconds, step=0.1):
+    """True when a process is still in the job `seconds` after the root exited (WP-03 gap G-1). A runner without
+    job accounting (no `active`) reports nothing."""
+    import time
+    active = getattr(handle, 'active', None)
+    if active is None:
+        return False
+    end = time.monotonic() + seconds
+    while active():
+        if time.monotonic() > end:
+            return True
+        time.sleep(step)
+    return False
 
 
 def _remove_if_empty(folder):

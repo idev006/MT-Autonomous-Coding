@@ -71,7 +71,10 @@ class LaunchTests(unittest.TestCase):
 
     def test_built_launch_passes(self):
         self.launch()
-        self.launch(argv=launch_argv('claude.exe', PROMPT, json_schema='{"type": "object"}', system_prompt='be brief'))
+        base = launch_argv('claude.exe', PROMPT)
+        for flag, value in (('--json-schema', '{"type": "object"}'), ('--system-prompt', 'be brief')):
+            with self.subTest(flag):                                            # G05A review: unverified flags
+                self.refused('flag_not_allowlisted', argv=base[:-2] + [flag, value] + base[-2:])
 
     def test_built_argv_has_no_tools_no_mcp_no_prompt(self):
         argv = launch_argv('claude.exe', PROMPT)
