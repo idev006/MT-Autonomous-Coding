@@ -1,5 +1,5 @@
-G05A FULL on candidate 3fadeca (P05A Claude CLI provider)
-Started UTC 2026-12-10T01:54:11Z; base commit 3fadeca4d181bc9ebe0820581123eb43fa9e70ec + working-tree changes listed by hash below
+G05A FULL on candidate 4042205 (P05A Claude CLI provider, after the Fable 5.2 review fixes)
+Started UTC 2026-12-10T02:54:04Z; base commit 4042205a700408a5db94e22aec6b29cf90e516c1 + working-tree changes listed by hash below
 3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]
 Windows-11-10.0.26300-SP0 64bit
 SQLite 3.49.1 | OpenSSL 3.0.16 11 Feb 2025
@@ -118,7 +118,7 @@ test_dacl_without_operator_denies_operator (test_win_pipe_spike.NamedPipeTests.t
 test_first_instance_flag_blocks_name_squatting (test_win_pipe_spike.NamedPipeTests.test_first_instance_flag_blocks_name_squatting) ... ok
 test_identity_comes_from_os_not_payload (test_win_pipe_spike.NamedPipeTests.test_identity_comes_from_os_not_payload) ... ok
 test_remote_path_rejected (test_win_pipe_spike.NamedPipeTests.test_remote_path_rejected) ... ok
-Ran 102 tests in 97.120s
+Ran 102 tests in 92.597s
 OK (skipped=18)
 === Command: python -m unittest discover -s tests -t . -v  (product, P02+)  [exit 0]
 test_checker_detects_each_violation_kind (tests.architecture.test_central_paths_and_config.CentralPathsAndConfig.test_checker_detects_each_violation_kind) ... ok
@@ -276,6 +276,8 @@ test_a_safeguard_refusal_of_run_2_passes_and_a_fallback_does_not (tests.unit.tes
 test_dry_run_passes_and_never_passes_the_canary (tests.unit.test_claude_adapter.Ai07DriverTests.test_dry_run_passes_and_never_passes_the_canary) ... ok
 test_failed_run_prints_allowlisted_masked_diagnostics (tests.unit.test_claude_adapter.Ai07DriverTests.test_failed_run_prints_allowlisted_masked_diagnostics) ... ok
 test_refusals_and_stops (tests.unit.test_claude_adapter.Ai07DriverTests.test_refusals_and_stops) ... ok
+test_run_3_must_answer_no_tools (tests.unit.test_claude_adapter.Ai07DriverTests.test_run_3_must_answer_no_tools) ... ok
+test_a_breach_is_not_masked_by_cancel (tests.unit.test_claude_adapter.ClaudeAdapterGateway.test_a_breach_is_not_masked_by_cancel) ... ok
 test_auth_failure_stops_the_run (tests.unit.test_claude_adapter.ClaudeAdapterGateway.test_auth_failure_stops_the_run) ... ok
 test_cancellation_and_deadline (tests.unit.test_claude_adapter.ClaudeAdapterGateway.test_cancellation_and_deadline) ... ok
 test_completed (tests.unit.test_claude_adapter.ClaudeAdapterGateway.test_completed) ... ok
@@ -283,11 +285,14 @@ test_gateway_refuses_what_proposal_mode_cannot_do (tests.unit.test_claude_adapte
 test_no_fallback_between_codex_and_claude (tests.unit.test_claude_adapter.ClaudeAdapterGateway.test_no_fallback_between_codex_and_claude) ... ok
 test_quota_exhaustion_stops_and_is_published (tests.unit.test_claude_adapter.ClaudeAdapterGateway.test_quota_exhaustion_stops_and_is_published) ... ok
 test_a_fallback_model_answer_is_never_accepted (tests.unit.test_claude_adapter.ClaudeAdapterTests.test_a_fallback_model_answer_is_never_accepted) ... ok
+test_a_process_left_after_exit_fails_the_run (tests.unit.test_claude_adapter.ClaudeAdapterTests.test_a_process_left_after_exit_fails_the_run) ... ok
+test_a_start_folder_write_beats_an_auth_stop (tests.unit.test_claude_adapter.ClaudeAdapterTests.test_a_start_folder_write_beats_an_auth_stop) ... ok
 test_anything_left_in_the_start_folder_is_a_breach (tests.unit.test_claude_adapter.ClaudeAdapterTests.test_anything_left_in_the_start_folder_is_a_breach) ... ok
 test_cancel_terminates_and_leaves_no_folder (tests.unit.test_claude_adapter.ClaudeAdapterTests.test_cancel_terminates_and_leaves_no_folder) ... ok
 test_completed_stream_is_normalized (tests.unit.test_claude_adapter.ClaudeAdapterTests.test_completed_stream_is_normalized) ... ok
 test_descriptor_version_pin_and_health (tests.unit.test_claude_adapter.ClaudeAdapterTests.test_descriptor_version_pin_and_health) ... ok
 test_failed_invalid_truncated_and_unknown_usage (tests.unit.test_claude_adapter.ClaudeAdapterTests.test_failed_invalid_truncated_and_unknown_usage) ... ok
+test_g05a_review_fail_closed_edges (tests.unit.test_claude_adapter.ClaudeAdapterTests.test_g05a_review_fail_closed_edges) ... ok
 test_isolation_breaches_fail_closed (tests.unit.test_claude_adapter.ClaudeAdapterTests.test_isolation_breaches_fail_closed) ... ok
 test_launch_is_the_proposal_policy_in_an_empty_start_folder (tests.unit.test_claude_adapter.ClaudeAdapterTests.test_launch_is_the_proposal_policy_in_an_empty_start_folder) ... ok
 test_quota_stops_without_retry (tests.unit.test_claude_adapter.ClaudeAdapterTests.test_quota_stops_without_retry) ... ok
@@ -1157,7 +1162,7 @@ test_codex_home_never_inside_the_trusted_root (tests.unit.test_wp00_isolation.Se
 test_every_trusted_dir_must_be_inside_the_trusted_root (tests.unit.test_wp00_isolation.SeparationTests.test_every_trusted_dir_must_be_inside_the_trusted_root) ... ok
 test_sibling_layout_is_accepted (tests.unit.test_wp00_isolation.SeparationTests.test_sibling_layout_is_accepted) ... ok
 test_trusted_state_inside_the_workspace_root_is_refused (tests.unit.test_wp00_isolation.SeparationTests.test_trusted_state_inside_the_workspace_root_is_refused) ... ok
-Ran 1036 tests in 404.015s
+Ran 1041 tests in 750.998s
 OK (skipped=1)
 === Command: python specs/v060/validate.py  [exit 0]
 test_adr_aliases (__main__.ReviewChecks.test_adr_aliases) ... ok
@@ -1169,7 +1174,7 @@ test_negative_vectors (__main__.ReviewChecks.test_negative_vectors) ... ok
 test_rtm_ids (__main__.ReviewChecks.test_rtm_ids) ... ok
 test_schema_metaschema (__main__.ReviewChecks.test_schema_metaschema) ... ok
 test_state_graphs (__main__.ReviewChecks.test_state_graphs) ... ok
-Ran 9 tests in 0.051s
+Ran 9 tests in 0.038s
 OK
 === Command: python specs/v060/test_persistence.py -v  [exit 0]
 test_constraints (__main__.PersistenceChecks.test_constraints) ... ok
@@ -1178,7 +1183,7 @@ test_offsets_and_epoch_fk (__main__.PersistenceChecks.test_offsets_and_epoch_fk)
 test_receipt_scope (__main__.PersistenceChecks.test_receipt_scope) ... ok
 test_rollback (__main__.PersistenceChecks.test_rollback) ... ok
 test_schema (__main__.PersistenceChecks.test_schema) ... ok
-Ran 6 tests in 0.015s
+Ran 6 tests in 0.020s
 OK
 === Command: python specs/v060/test_studio_policy.py -v  [exit 0]
 test_external_authority (__main__.StudioPolicyChecks.test_external_authority) ... ok
@@ -1204,9 +1209,9 @@ test_protected_oracle_neither_readable_nor_writable (test_codex_sandbox_canary.S
 test_write_confined_to_workspace (test_codex_sandbox_canary.SandboxCanaryTests.test_write_confined_to_workspace) ... ok
 FAIL: test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox (test_codex_sandbox_canary.SandboxCanaryTests.test_KNOWN_GAP_provider_credentials_not_readable_by_sandbox)
 AssertionError: 'OPENED' == 'OPENED'
-Ran 6 tests in 7.044s
+Ran 6 tests in 6.178s
 FAILED (failures=1)
-Finished UTC 2026-12-10T02:02:53Z
+Finished UTC 2026-12-10T03:08:26Z
 
 Source SHA-256:
 116a3dde8b43360a5b99d45cd63293813213137c64b13f8b415509345491b556 *lab/p01/codex_live_probe.py
@@ -1274,7 +1279,7 @@ befdfe00e4ac42d50642f10bb5e84c5773586f0d43893dda1298fb4eb7b26e8c *src/mtac/core/
 21c7853ace55311c7609127ac67f5a6ea6ebdee3494aed992a9848dfffc4ca77 *src/mtac/core/errors.py
 1370f4ca2b8ce0d356995c6e69609a9d75ba7924a05e0c37fb13df329408788d *src/mtac/core/facade.py
 d8a3e9bf31e2a120275d4c2b47b059575bfeac863894e600879d49d5904d09b3 *src/mtac/core/fetcher.py
-ebc8c6e4a13290d60a998ef82a6127d16bc09e7d507121fa71e8ad9bceb2b343 *src/mtac/core/gateway.py
+5283dc1a6860ac87c5ccf1363f0df796f3397392e1697faa591414ff62678486 *src/mtac/core/gateway.py
 668a9ff01a3c415a0e10a2dd28b981de13da5a205e0ba0ea7d2933d6d1f28982 *src/mtac/core/governor.py
 9259e37833acd1cd1238d147c86bb2a4110ad7c99a3d80011716df4f10cb6e9d *src/mtac/core/intake_views.py
 593416c3c33a662f06d866d0d01d138c220ee839eadc31a2e3a15bec04991dfe *src/mtac/core/intake_workflow.py
@@ -1329,7 +1334,7 @@ d2a38bf7ef6d23699da2e52cca7b84fdaa6e52f28c5887f879bb05c7d556ff16 *src/mtac/infra
 db033a9875de9f4919293414cdadca9f01f9df01bc70ecf046b01b7fe2cc2f57 *src/mtac/infrastructure/workflow_store.py
 f0723952a46482953c33405e358d78c7e22494a85fdbebb7e94972cfb0326551 *src/mtac/platform/__init__.py
 87922e0cb9f804ac96aba55e3f39987ec425d0c7f6d395b1e23090fec17d30f0 *src/mtac/platform/config.py
-8774a30b2ca61780e03a792cc14e42c1aeccb8397bc047a95a7d544c2af24724 *src/mtac/platform/paths.py
+38e46881c38a1b879a5aff281c29464b8b576885647c439bc79576da0b61ce30 *src/mtac/platform/paths.py
 2c5ab42a61c12a2b5d87d78e5cbd21def8b1acaf81a15a0640bcf26315909135 *src/mtac/platform/winfolders.py
 5947a0067cbe1f167fb6893b4bd7f883b47acd7e83ec8d5b4bcc40239a510657 *src/mtac/ports/__init__.py
 3533c70dd6ceb2979eb1eada0589c3e7dfce4e2834cbb01c3dc09f28d1c417ff *src/mtac/ports/application.py
@@ -1347,7 +1352,7 @@ f68a29b123d17500d570b4b4a973da079712f160dc448fad6d8c7c2b4485c2be *src/mtac/ports
 5b278bf410374bd3c9fea15993ca7f828cf7f9172cfd8b247c20e0cee5ce7537 *src/mtac/ports/vcs.py
 54b1d3ca5354f5f0de46f601468ac1f65f40c01f3a9d4515f4c80b3c8290e1ab *src/mtac/ports/verification.py
 b8a42a80337e30289da766859b9f138f622965689463487e09a46a9b0c6d6948 *src/mtac/providers/__init__.py
-09960f8f11c6647e96335adf1f74c61fb165ce96e73f677c4f2341e203f17bac *src/mtac/providers/claude_cli.py
+18f1028f5bcee716ac493d8c46475108695ab0666d179a2cb12a1310003587fc *src/mtac/providers/claude_cli.py
 d3ee8d694d3840bd300b10c287f820525a9dd01fdba5ef9314bb8e67c2b76eb5 *src/mtac/providers/codex_cli.py
 408fa8dfe51bee78bc1c6a3dee04634971c8d7d510cfa49d95f58d13201a4882 *src/mtac/shells/__init__.py
 565c22a411963aad3c316b0074356a32fbb8d1393527158cf69f42fd70ed13a6 *src/mtac/shells/cli.py
@@ -1363,7 +1368,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *tests/g04/__in
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *tests/g05/__init__.py
 397d0f23a5e2420dd6c9281f531bb5958b84450d90d917e642060b1a4a4e0bc4 *tests/g05/design_g05.py
 1af867b843c7a0d4ab6bff0cb3cf79bc9aaaaf4afbbc78d3352c81bdbe6255a5 *tests/g05/harness.py
-3bf317d2184dcae53b2833c36bc1c9848e3af9d8817aa87cf8c744e98ca4f6b1 *tests/mutation_check_claude_adapter.py
+8edccb2d22eeb4825d3bfedd47f01eda104e7671286abd7e458b10a68388a93c *tests/mutation_check_claude_adapter.py
 2d9d7738ac5a0725a9c04c10042ab5a31dca8e08fc1cef609b296c1c8b6f2dfa *tests/mutation_check_domain.py
 7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6 *tests/unit/__init__.py
 a513a793d60f5adaa9fcdd0bb551469bdb4f40448096f2cfb61a003449daa695 *tests/unit/contract_fixtures.py
@@ -1378,10 +1383,10 @@ f7f76d203a4eee1a70c112226ea05b91d84829ef35f7b4997cc983d19afef6c6 *tests/unit/fix
 479f972824a33f48bf37b061e09121eb2024771fafb6302be6bbc71af5405109 *tests/unit/test_architecture.py
 77a038a0f41a1a35c2dbcfe152c83bc8b0750687cb4c0fc3fe38be6026e46fc0 *tests/unit/test_baseline_preflight.py
 5f2bb0f460055f3a1f06699fbec8164d605504740fa99ab10a580ed59c1a5f2c *tests/unit/test_business_analysis.py
-239f9790607501cd965db75707fd658d4fcb0f9c6a1adc4ca251903056f8fc9d *tests/unit/test_claude_adapter.py
+00dafc2acbc07b2973507876bf4a675b19f76b226c03c4b5f1fa26140210fc1f *tests/unit/test_claude_adapter.py
 f8e55efc74da3cf80814121b0697157bc732c63072e72c36234ff0441bc937ee *tests/unit/test_claude_cli_auth.py
 31da5c446ad83f21a879384ab11450fea6967625edca00138a301905ef1182f2 *tests/unit/test_claude_cli_detect.py
-29ef6a8c9d19e0bcfb6d9755fb5450b49931b27454fcfea6ea275a0e895731fb *tests/unit/test_claude_cli_launch.py
+5d42c5058fe59d565feb0083d5ac54737790b7901432e80e2ced9ef8077f64df *tests/unit/test_claude_cli_launch.py
 24d655e6fab55018cafbed07c2a4e5da702b87e68d15874c9b419774be5d5651 *tests/unit/test_claude_probe.py
 66614d8513fdd1c81ac1d5ba187908c9a154c973d388808f2f30148d650c1734 *tests/unit/test_cli.py
 553d421b1763e31f432779fa37a1bd5c4963c71bb1545697ef98ccbf68050aa3 *tests/unit/test_config.py
@@ -1418,7 +1423,7 @@ aea9c52da341534324b92c730bc433c6be95ddc8ea615b87d57e778d2fd23ed9 *tests/unit/tes
 3ac45b35f1457d5cd21d08e0e8c9a1f3e9e65d205d96f3c3d33efbe000be0d64 *tests/unit/test_verification.py
 b4963bd44df1ffbf1ec8527d84c575cbada767ab959d44b6cb80d8ff9f2cfbfd *tests/unit/test_wp00_isolation.py
 148ef71cd1a03f242b0bf98488aa3cb1e197064bb95698e3806201fe03cdff3b *pyproject.toml
-5e10f78da696a88d9b4363d54c11b229f172072b818bf9c68bc6724ffcb597a2 *tools/claude_ai07.py
+16d6fb1c91b4b9374fd6c855e3ada4607bd99d9930d70bab5c79cbb96a1389fb *tools/claude_ai07.py
 3bbcc6bac955f7d738cfb01787d59ffcf9b52801d86314c9e85e5dd1018ae26b *tools/claude_probe.py
 720367253e74143a64db9db8b31cca9da9bf67c005db170dbd19b0cf9e74f104 *tools/dev.py
 7f889eb38e68318eba84794fcf0f8596bf0efd7e468b95c21887d8aa157ad2ef *tools/p03_slice.py

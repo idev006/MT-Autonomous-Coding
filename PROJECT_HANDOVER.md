@@ -762,3 +762,18 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - the canonical RTM is unchanged.
 - **Gate packet** `docs/handover/G05A_DECISION_PACKET.md`: on candidate `3fadeca`, FULL exit 0 (product 1036 run / 1035 pass / 1 skip; lab 102; specs 24/24). The recommendation is G05A = PASS (synthetic, Claude PROPOSAL only) with A-1..A-6, if the owner accepts ADR-028.
 - **Next:** the owner decides ADR-028 and G05A. Nothing is merged.
+
+## Update 2026-12-10 - P05A WP-05: Fable 5.2 review of the G05A packet; fixes; packet revision 2
+- **Owner instruction:** "ในทีมงานของคุณควรมี sub agent ที่คอยทำหน้าที่ตรวจสอบ และ รีวิว ใช้ Fable 5.2" (the team should have a sub-agent that checks and reviews, using Fable 5.2). From now on, a read-only Fable 5.2 reviewer checks every gate packet, ADR and evidence claim before the owner sees it.
+- **First review** (of `297a15e`): 0 BLOCKER, 9 MAJOR, 7 MINOR; "accept after fixes". Every finding was checked in the code. See `docs/evidence/P05A/G05A_REVIEW_FABLE52.md`.
+- **Code fixes** (`8a1a08e`, `8432615`, `4042205`):
+  - a missing init, an answer from another model, a lingering process and a credential variable now fail closed;
+  - the gateway no longer masks a breach as cancelled or timed out;
+  - tool-like blocks are breaches, and a second final event is invalid output;
+  - unverified flags were removed from the launch allowlist;
+  - the AI-07 driver gained run 3, the WP-03 answer task;
+  - FULL on `8432615` failed 2 architecture tests (an environment read outside `child_environment`); fixed in `4042205`.
+- **Register:** MAC-APP-026 ("Count refusal as pass", AI-07 run 2 only).
+- **Correction to the earlier handover entries:** "AI-07 PASS for Claude" means authentication PASS live on `3fadeca`, with isolation accepted by exception on a refusal (MAC-APP-026). Isolation while the model answers is still to be shown through the adapter (batch `G05A-AI07`, run 3).
+- **Candidate `4042205`:** FULL exit 0 (product 1041 run, 1040 pass, 1 skip; lab 102; specs 24/24); mutation 46/46 killed, with the control surviving.
+- **Next:** the owner decides on batch `G05A-AI07` (3 short runs on this candidate, recommended before the gate), ADR-028 and G05A.
