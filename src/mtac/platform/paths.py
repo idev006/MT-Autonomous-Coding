@@ -147,7 +147,9 @@ def trusted_interpreter():
 
 def child_environment(overrides=None, allow=CHILD_ENV_ALLOW):
     """Allowlisted copy of this process's environment for a child (case-insensitive on Windows), plus explicit
-    overrides. Nothing outside the allowlist is passed: no tokens, *_SECRET names or proxies by accident."""
+    overrides. Nothing outside the allowlist is passed: no tokens, *_SECRET names or proxies by accident.
+    The Claude adapter also calls it with `allow=CREDENTIAL_ENV` to refuse a start when a credential variable is set
+    (MAC-APP-025); that copy is never passed to a child or used as configuration."""
     allowed = {a.upper() for a in allow}
     env = {k: v for k, v in os.environ.items() if k.upper() in allowed}
     for k, v in (overrides or {}).items():

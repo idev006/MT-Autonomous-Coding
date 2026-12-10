@@ -44,7 +44,7 @@ MUTS = [
     (A, "                        if s.error is None or s.error.error_class is not ErrorClass.FATAL:",
      "                        if s.status is None or s.status is ProviderStatus.CANCELLED:",
      'start folder breach loses to an auth stop'),
-    (A, "        if credential_variables(os.environ):", "        if False:", 'credential variable stripped, not refused'),
+    (A, "        if credential_variables(child_environment(allow=CREDENTIAL_ENV)):", "        if False:", 'credential variable stripped, not refused'),
     ('src/mtac/core/gateway.py', "            if own is not None and own.error is not None and own.error.error_class is ErrorClass.FATAL:",
      "            if False:", 'gateway masks a breach on cancel'),
     (A, "                if marks.get('breach'):", "                if False:", 'breach does not stop'),

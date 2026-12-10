@@ -16,7 +16,6 @@ launches the CLI, and only through the runner the composition root gives it.
 """
 import hashlib
 import json
-import os
 import re
 import sys
 import threading
@@ -484,7 +483,7 @@ class ClaudeCliProvider:
         needs into the task text and applies any change itself."""
         if request.budget.paid_spend_allowed:
             raise ContractError('paid_spend_not_supported', 'budget')          # subscription only (MAC-APP-025)
-        if credential_variables(os.environ):                                 # MAC-APP-025: a stop, not a strip
+        if credential_variables(child_environment(allow=CREDENTIAL_ENV)):    # MAC-APP-025: a stop, not a strip
             raise ContractError('credential_variable_set', PROVIDER_ID)
         if request.permitted_tools:
             check_mode(ClaudeMode.AGENT)                                         # typed refusal: tools need AGENT
