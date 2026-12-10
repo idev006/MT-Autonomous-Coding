@@ -752,3 +752,13 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - whether a CLI setting turns off its own refusal retry is unchecked;
   - the auth and quota texts are not live-verified.
 - **Next:** WP-P05A-05: an ADR amending ADR-003, RTM evidence and the G05A gate packet.
+
+## Update 2026-12-10 - P05A WP-05: ADR-028 and the G05A decision packet (owner decision pending)
+- **Owner instruction:** "Start WP-05".
+- **ADR-028** (`docs/architecture/ADR-028_PROVIDER_SURFACES.md`, PROPOSED): v1.0 provider surfaces are Codex CLI (ADR-003 unchanged) and Claude CLI `2.1` in PROPOSAL mode only. Amends ADR-003; register row 028 added.
+- **RTM companion** `docs/handover/TRACEABILITY_STATUS.md`:
+  - the MAC-024 and AES-010 rows list the P05A evidence (status pending G05A);
+  - the stale G05 rows (INT-06/07/08, MAC-005 and the MAC-002 TRACE-01 part) were brought up to date from the G05 packet and receipt (MAC-APP-024);
+  - the canonical RTM is unchanged.
+- **Gate packet** `docs/handover/G05A_DECISION_PACKET.md`: on candidate `3fadeca`, FULL exit 0 (product 1036 run / 1035 pass / 1 skip; lab 102; specs 24/24). The recommendation is G05A = PASS (synthetic, Claude PROPOSAL only) with A-1..A-6, if the owner accepts ADR-028.
+- **Next:** the owner decides ADR-028 and G05A. Nothing is merged.
