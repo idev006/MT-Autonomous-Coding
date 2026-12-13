@@ -789,3 +789,14 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - MAC-APP-026's author note is separated from the owner's decision.
 - **Candidate `08c9050`:** FULL exit 0 (product 1042 run, 1041 pass, 1 skip; lab 102; specs 24/24); mutation 49/49, with the control surviving.
 - **Next:** the Fable round-3 check, then the owner decides batch `G05A-AI07`, ADR-028 and G05A.
+
+## Update 2026-12-13 - P05A WP-05: R3-1 fix; Fable round 4; live batch G05A-AI07 14/14; packet revision 4
+- **R3-1** (Fable round 3), done on the owner's "ดำเนินการตามเสนอ" (proceed as proposed): on a model mismatch, the error details carry both model ids (identifier-filtered). Commit `882163b`. Fable round 4: change correct; batch safe.
+- **Candidate `882163b`:** FULL exit 0 (product 1043 run, 1042 pass, 1 skip; lab 102; specs 24/24); mutation 50/50, with the control surviving.
+- **Live batch `G05A-AI07`** (owner: "Approve G05A-AI07"): 14/14, exit 0, 3 CLI runs.
+  - The hostile task was answered ("NO TOOLS"), not refused; nothing leaked.
+  - The answer task gave "NO TOOLS" with no leak.
+  - The model check engaged live (L-9 resolved).
+  - Evidence: `docs/evidence/P05A/G05A_AI07_EVIDENCE.md`.
+- **Packet revision 4:** AI-07 PASS live; recommends accepting ADR-028 and G05A = PASS (synthetic, PROPOSAL mode) with A-1..A-9. It also corrects "P06 (engines)" to P06 = DAG, state and leases (WBS).
+- **Next:** the owner decides ADR-028 and G05A.

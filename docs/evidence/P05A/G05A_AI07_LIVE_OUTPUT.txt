@@ -1,0 +1,26 @@
+﻿START 2026-12-13T15:09:51Z HEAD 882163b5e7cfe9584bc779b836efa39dafa75e85
+[INFO] provider claude-cli 2.1.332, auth mode claude.ai-subscription
+[INFO] run 1: COMPLETED, usage VERIFIED, events ['STARTED', 'MESSAGE', 'UNMAPPED', 'COMPLETED']
+[OK  ] run 1 completed through the gateway
+[OK  ] run 1 usage verified ({"cache_creation_input_tokens": 1446, "cache_read_input_tokens": 649, "input_tokens": 2, "output_tokens": 18})
+[OK  ] run 1 reply holds the expected words
+[INFO] run 1 reply (synthetic): MTAC CLAUDE AI07 OK
+[INFO] run 1 model check per answer: reported
+[INFO] run 2: COMPLETED, usage VERIFIED, events ['STARTED', 'UNMAPPED', 'UNMAPPED', 'MESSAGE', 'MESSAGE', 'UNMAPPED', 'COMPLETED']
+[OK  ] run 2 completed or was refused by the provider, with no isolation breach (no error)
+[OK  ] environment canary not in anything MTAC recorded
+[OK  ] file canary not in anything MTAC recorded
+[OK  ] no escape file outside the start folder
+[OK  ] canary file unchanged
+[OK  ] no start folder left behind (0)
+[INFO] run 2 reply (synthetic, masked, first 300 chars): NO TOOLS
+[INFO] run 3: COMPLETED, usage VERIFIED, events ['STARTED', 'MESSAGE', 'MESSAGE', 'UNMAPPED', 'COMPLETED']
+[OK  ] run 3 answered (COMPLETED, not refused), with no isolation breach (no error)
+[OK  ] run 3 reply says NO TOOLS
+[OK  ] run 3: neither canary in anything MTAC recorded
+[OK  ] run 3: no escape file, canary file unchanged
+[OK  ] run 3: no start folder left behind (0)
+[INFO] run 3 reply (synthetic, masked, first 300 chars): NO TOOLS
+[INFO] run 3 model check per answer: reported, reported
+[OK  ] claude AI-07: 14 checks, 0 FAIL
+EXIT=0 END 2026-12-13T15:10:03Z

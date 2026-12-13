@@ -72,7 +72,7 @@ It is a configuration-level control, which the owner is asked to accept for text
   - AI-01..06 offline for both providers through the same gateway scenarios;
   - **AI-07:** authentication live PASS in batch `WP04-AI07-R3`, 9 of 9 on the code at `3fadeca`. Isolation in that batch was **accepted by exception** on a safeguard refusal (MAC-APP-026);
   - mutation check 35 of 35 killed at WP-04.
-- **G05A review fixes** (Fable 5.2 review, `docs/evidence/P05A/G05A_REVIEW_FABLE52.md`): the adapter and gateway changes above, the AI-07 driver run 3, the mutation check and FULL on the reviewed candidate. The live re-run on that candidate (batch `G05A-AI07`) needs owner approval.
+- **G05A review fixes** (Fable 5.2 review, `docs/evidence/P05A/G05A_REVIEW_FABLE52.md`): the adapter and gateway changes above, the AI-07 driver run 3, the mutation check and FULL on the reviewed candidate. The live re-run on the final candidate `882163b`, batch `G05A-AI07` (owner: "Approve G05A-AI07"), passed 14 of 14.
 
   See `WP04_EVIDENCE.md` and `WP04_MUTATION_OUTPUT_R3.txt`.
 
@@ -91,10 +91,10 @@ It is a configuration-level control, which the owner is asked to accept for text
 ## Open limitations
 - **L-1:** structured output and vision are UNKNOWN for Claude.
 - **L-2:** the Claude auth and quota message texts come from the docs and are not live-verified, as for Codex (G03 C-4).
-- **L-3:** AI-07 isolation for Claude was accepted on a safeguard refusal of the hostile task (MAC-APP-026). That shows nothing leaked when the task was refused. Isolation while the model answers was shown live only by the WP-03 probe run A, a raw launch that replied "NO TOOLS". Run 3 of the AI-07 driver repeats that through the adapter, once the owner approves batch `G05A-AI07`.
+- **L-3:** isolation while the model answers was shown live through the adapter in one batch: `G05A-AI07`, where both the hostile task and the WP-03 task were answered ("NO TOOLS") with no canary recorded, no escape file and no start folder left. An earlier batch passed on a refusal (MAC-APP-026). One batch with synthetic canaries does not cover a model that tries harder; PROPOSAL mode (no tools) stays the primary control.
 - **L-4:** the CLI's internal refusal retry and fallback attempt (see Consequences).
 - **L-5:** WP-03 gap G-1 (a process left in the job after a normal exit) did not recur, and its cause is unconfirmed. Since the G05A review, the 10-second check runs in every product run and fails the run (`process_left_after_exit`).
 - **L-6:** live cancellation through the adapter and gateway was not exercised. Live cancellation was shown by the WP-03 probe, which was a raw launch.
 - **L-7:** the Claude credential file lies in the MTAC Claude home, outside the Deny-protected trusted root. Whether the Codex sandbox can read it was not tested (Codex reads are unconfined, SEC-01).
 - **L-8:** all live evidence is on 2.1.332. The pin admits any 2.1.x, so a different patch needs a re-probe before live use.
-- **L-9:** whether live assistant messages carry `message.model` is not live-verified. If they do not, the model check never engages, and an answer from another model is stopped only through the CLI's own fallback events. The AI-07 driver prints, per answer, whether a model was reported, so batch `G05A-AI07` shows which case holds.
+- **L-9 (resolved 2026-12-13):** live assistant messages do carry `message.model`. In batch `G05A-AI07` it was reported in runs 1 and 3 and matched the init model, so the model check engages live.
