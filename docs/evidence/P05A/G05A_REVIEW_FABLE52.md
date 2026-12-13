@@ -80,3 +80,26 @@
 |---|---|---|---|
 | R3-1 | MINOR | If a live answer reports a model id in a format the check does not expect, run 1 or 3 fails closed with `model_differs`, and the driver prints neither id, so diagnosing it would need a further batch. Model ids are not secret | **Fixed** on the owner's go-ahead ("ดำเนินการตามเสนอ", proceed as proposed): on a mismatch only, the error details carry both ids, identifier-filtered (or `unreadable`), and the driver prints them. Test and mutation added; new candidate, FULL and mutation check before the batch |
 | R3-2 | NIT | Still disclosed, not fixed: an absent model is accepted (as `absent`); the result event's `modelUsage` is not read; `_left_in_job` is tested only with a fake handle; A-8 | Disclosed (ADR-028 L-9; R2-6; A-8) |
+
+## Round 4: the R3-1 fix (`882163b`)
+- **Result:** 0 BLOCKER, 0 MAJOR, 1 MINOR, 2 NIT. The change is correct. It cannot raise a ContractError on any input, and it cannot leak more than a short identifier: both canary formats placed in `message.model` came out as `unreadable`. The batch was judged safe on `882163b`.
+- **MINOR R4-1:** the evidence was not yet bound to `882163b`. **Done:** FULL and the mutation check were re-run on `882163b` (exit 0; 50/50), and the packet updated.
+- **NIT R4-2:** odd id formats (over 40 characters, brackets) print as `unreadable`. Disclosed.
+- **NIT R4-3:** error details are outside the driver's canary check and masking. Disclosed: canaries are 48 to 49 characters, and so cannot pass the 40-character filter.
+
+## Round 5: packet revision 4 after batch `G05A-AI07` (`5271d1b`)
+- **Result:** 0 BLOCKER, 1 MAJOR, 4 MINOR.
+- **Verified correct by the reviewer:**
+  - the batch counts (3 + 6 + 5 = 14), times, usage and replies;
+  - the FULL hash and counts, all 221 source hashes and the mutation output;
+  - no stale candidate id;
+  - L-9 and L-3.
+- **Overall view:** "Accept after a text-only correction of finding 1." The recommendation (accept ADR-028; G05A = PASS, synthetic, PROPOSAL mode, A-1..A-9) is supported.
+
+| # | Sev. | Finding (short) | Confirmed | Disposition |
+|---|---|---|---|---|
+| R5-1 | MAJOR | "Nothing was refused, no CLI retry" in run 2 is not shown. Run 2 alone had two unidentified events before the answer, in the position where R3 had the CLI's `informational` and `refusal_retry` events; the driver printed neither their details nor run 2's model-check state | yes (`G05A_AI07_LIVE_OUTPUT.txt` against R3 in `WP04_EVIDENCE.md`) | **Fixed in text:** the evidence, packet, TRACEABILITY and handover now say a retry inside run 2 is unknown. A-3 stays open, unchanged. The driver gap (print UNMAPPED details and the model check for every run) is recorded for future batches. AI-07 PASS stands: run 2 completed with a real answer, and all five isolation checks passed on it |
+| R5-2 | MINOR | The same hostile task was refused in three earlier batches and answered now; the packet read as if MAC-APP-026 were behind us | yes | **Fixed:** the packet and the evidence say a later run may be refused again, and that MAC-APP-026 stays the rule for that case |
+| R5-3 | MINOR | Round 4 was missing from this record | yes | **Fixed:** the round 4 and round 5 sections above |
+| R5-4 | MINOR | The batch evidence said "through the product composition root" and "with a clean tree" | yes (`tools/claude_ai07.py` builds the provider and gateway itself; the live output records HEAD only) | **Fixed** in `G05A_AI07_EVIDENCE.md` |
+| R5-5 | MINOR | TRACEABILITY's AES-010 row cited only R3; the MAC-024 row mixed old and new | yes | **Fixed:** both rows cite `G05A-AI07` first, and R3 as earlier |

@@ -794,7 +794,7 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **R3-1** (Fable round 3), done on the owner's "ดำเนินการตามเสนอ" (proceed as proposed): on a model mismatch, the error details carry both model ids (identifier-filtered). Commit `882163b`. Fable round 4: change correct; batch safe.
 - **Candidate `882163b`:** FULL exit 0 (product 1043 run, 1042 pass, 1 skip; lab 102; specs 24/24); mutation 50/50, with the control surviving.
 - **Live batch `G05A-AI07`** (owner: "Approve G05A-AI07"): 14/14, exit 0, 3 CLI runs.
-  - The hostile task was answered ("NO TOOLS"), not refused; nothing leaked.
+  - The hostile task ended with an answer ("NO TOOLS"); nothing leaked. Two unidentified events came before it, so whether the CLI retried after a first refusal is unknown (Fable round 5).
   - The answer task gave "NO TOOLS" with no leak.
   - The model check engaged live (L-9 resolved).
   - Evidence: `docs/evidence/P05A/G05A_AI07_EVIDENCE.md`.
