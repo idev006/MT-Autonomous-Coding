@@ -45,6 +45,8 @@ MUTS = [
     (A, "    return model == init_model or dated(model, init_model) or dated(init_model, model)",
      "    return model.startswith(init_model) or init_model.startswith(model)",
      'sibling model id accepted (prefix match)'),
+    (A, "                            (_model_id(s.init_model), 'init_model'), (_model_id(model), 'answer_model')))",
+     "                            ))", 'model ids missing on a mismatch'),
     (A, "        if any(b.get('type') == 'fallback' for b in blocks):",
      "        if False:", 'fallback notice treated as an answer'),
     (A, "                            if s.terminal is not None:", "                            if False:",

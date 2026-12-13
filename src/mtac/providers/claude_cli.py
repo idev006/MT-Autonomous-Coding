@@ -25,7 +25,7 @@ from enum import Enum
 
 from mtac.platform.paths import CHILD_ENV_ALLOW, child_environment, default_claude_home
 from mtac.ports.engine import HealthStatus
-from mtac.ports.messages import ContractError, ErrorClass, ErrorInfo
+from mtac.ports.messages import DETAIL_SUBJECT, ContractError, ErrorClass, ErrorInfo
 from mtac.ports.provider import (Capability, ProviderDescriptor, ProviderEvent, ProviderEventType, ProviderResult,
                                  ProviderStatus, Support, UsageStatus)
 
@@ -553,11 +553,14 @@ class ClaudeCliProvider:
                             s.terminal, s.usage = marks['terminal'], marks.get('usage')
                     model = marks.get('model')
                     if model and 'breach' not in marks and not _same_model(model, s.init_model):
-                        self._stop(s, ProviderStatus.FAILED, _err('provider.model_fallback', ErrorClass.FATAL,
-                                                                  'The provider answered with another model; '
-                                                                  'run stopped.',
-                                                                  'model_differs' if s.init_model
-                                                                  else 'init_model_unknown'))
+                        err = _err('provider.model_fallback', ErrorClass.FATAL,
+                                   'The provider answered with another model; run stopped.',
+                                   'model_differs' if s.init_model else 'init_model_unknown')
+                        # Fable round 3 (R3-1): on a mismatch only, the two ids (identifier-filtered; model ids are
+                        # not secret) so a live mismatch can be diagnosed without another batch.
+                        err = ErrorInfo(err.code, err.error_class, err.safe_message, err.details + (
+                            (_model_id(s.init_model), 'init_model'), (_model_id(model), 'answer_model')))
+                        self._stop(s, ProviderStatus.FAILED, err)
                         break
                 if marks.get('breach'):
                     self._stop(s, ProviderStatus.FAILED, _err('provider.isolation_breach', ErrorClass.FATAL,
@@ -652,6 +655,12 @@ class ClaudeCliProvider:
 
 MODEL_EVENTS = frozenset({ProviderEventType.MESSAGE, ProviderEventType.TOOL_CALL, ProviderEventType.ERROR,
                           ProviderEventType.COMPLETED, ProviderEventType.FAILED})
+
+
+def _model_id(value):
+    """A model id fit for error details (identifier-filtered), or 'unreadable'."""
+    v = _name(value)
+    return v if v and DETAIL_SUBJECT.match(v) else 'unreadable'
 
 
 DATE_SUFFIX = re.compile(r'-\d{8}')

@@ -78,5 +78,5 @@
 
 | # | Sev. | Finding (short) | Disposition |
 |---|---|---|---|
-| R3-1 | MINOR | If a live answer reports a model id in a format the check does not expect, run 1 or 3 fails closed with `model_differs`, and the driver prints neither id, so diagnosing it would need a further batch. Model ids are not secret | **Open, for the owner's choice.** It would need a code change (sanitized ids in the error details on a mismatch only), and then a new candidate, FULL and mutation check before the batch |
+| R3-1 | MINOR | If a live answer reports a model id in a format the check does not expect, run 1 or 3 fails closed with `model_differs`, and the driver prints neither id, so diagnosing it would need a further batch. Model ids are not secret | **Fixed** on the owner's go-ahead ("ดำเนินการตามเสนอ", proceed as proposed): on a mismatch only, the error details carry both ids, identifier-filtered (or `unreadable`), and the driver prints them. Test and mutation added; new candidate, FULL and mutation check before the batch |
 | R3-2 | NIT | Still disclosed, not fixed: an absent model is accepted (as `absent`); the result event's `modelUsage` is not read; `_left_in_job` is tested only with a fake handle; A-8 | Disclosed (ADR-028 L-9; R2-6; A-8) |

@@ -334,7 +334,8 @@ class ClaudeAdapterTests(ClaudeBase):                                         # 
             with self.subTest(name):                                            # Fable re-review, finding 1
                 res = self.run_script([init(model=init_id), assistant(text('x'), model=answer_id), result()])
                 self.assertEqual(breach(res), (ProviderStatus.FAILED, 'provider.model_fallback',
-                                               (('claude-cli', 'model_differs'),)))
+                                               (('claude-cli', 'model_differs'), (init_id, 'init_model'),
+                                                (answer_id, 'answer_model'))))   # R3-1: ids on a mismatch only
         res = self.run_script([init(model='claude-opus-5-5-20261201'), assistant(text('x'), model='claude-opus-5-5'),
                                result()])
         self.assertEqual(res.status, ProviderStatus.COMPLETED)                  # a dated init id, an undated answer
@@ -343,8 +344,9 @@ class ClaudeAdapterTests(ClaudeBase):                                         # 
                              'init without a model': [init(model=None), assistant(text('x'), model='m'), result()]
                              }.items():
             with self.subTest(name):                                            # fail closed, named for diagnosis
-                self.assertEqual(breach(self.run_script(script)), (ProviderStatus.FAILED, 'provider.model_fallback',
-                                                                   (('claude-cli', 'init_model_unknown'),)))
+                got = breach(self.run_script(script))
+                self.assertEqual(got[:2], (ProviderStatus.FAILED, 'provider.model_fallback'))
+                self.assertEqual(got[2][:2], (('claude-cli', 'init_model_unknown'), ('unreadable', 'init_model')))
         res = self.run_script([assistant(text('x'), model='claude-haiku-5-5'), result()])
         self.assertEqual(breach(res), (ProviderStatus.FAILED, 'provider.isolation_breach',
                                        (('claude-cli', 'init_missing'),)))     # not mislabelled as a model change
@@ -535,6 +537,14 @@ class Ai07DriverTests(ClaudeBase):
         code, out, _ = self.driver(ok, second=[init(), FALLBACK_NOTICE] + COMPLETED[1:])
         self.assertEqual(code, 40, out)                                         # a fallback notice is never a pass
         self.assertIn('(provider.model_fallback)', out)
+
+    def test_driver_prints_both_model_ids_on_a_mismatch(self):                  # Fable round 3, R3-1
+        code, out, _ = self.driver([init(), assistant(text('MTAC CLAUDE AI07 OK'), model='claude-opus-5-5-x'),
+                                    result()])
+        self.assertEqual(code, 40, out)
+        self.assertIn('error provider.model_fallback (FATAL)', out)
+        self.assertIn('[["claude-cli", "model_differs"], ["claude-opus-5-5", "init_model"], '
+                      '["claude-opus-5-5-x", "answer_model"]]', out)
 
     def test_driver_reports_whether_the_model_check_engaged(self):              # Fable re-review, finding 1 (L-9)
         ok = [init(), assistant(text('MTAC CLAUDE AI07 OK'), model='claude-opus-5-5'), result()]
