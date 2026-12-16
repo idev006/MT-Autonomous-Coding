@@ -364,3 +364,36 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - **Filing:** registered on 2026-12-10, after the independent Fable 5.2 review of the G05A packet noted it was missing from this register (finding 4). It was first recorded only in the WP-04 evidence and the handover.
 - **Author's note, not part of the owner's decision:** after the G05A review, the AI-07 driver gained run 3 (the WP-03 answer task) to show isolation while the model answers. This rule does not apply to run 3: a refusal of run 3 fails.
 - **This does not authorize:** any further live run, a change to any other AI-07 check or to another gate's criteria, real data, merge, release or deployment.
+
+## MAC-APP-027 — 2026-12-16 — P05A owner decision: ADR-028 is accepted
+- **Question:** the AI sent `docs/handover/G05A_DECISION_PACKET.md` (revision 5, commit `a7d9592`) and asked: "Do you accept ADR-028 and pass G05A (synthetic, PROPOSAL mode, A-1..A-9)?" (in Thai: "คุณยอมรับ ADR-028 และให้ G05A ผ่านหรือไม่"). The message listed A-1, A-3, A-7, A-9 and the limits of the evidence.
+- **Owner's words:** "Accept ADR-028, pass G05A".
+- **Recorded as:** ADR-028 (`docs/architecture/ADR-028_PROVIDER_SURFACES.md`, as at commit `a7d9592`) is **ACCEPTED** and amends ADR-003:
+  - v1.0 has two provider surfaces behind the gateway, Codex CLI (unchanged) and Claude CLI 2.1;
+  - Claude CLI runs in PROPOSAL mode only (no tools). This is a configuration-level control, not an OS boundary, accepted for text-only, supervised, synthetic use;
+  - a run uses the provider its frozen contract names; there is no fallback between providers and no paid fallback.
+- **This does not authorize:** Claude AGENT mode (tools), another provider, real data, or any live run.
+
+## MAC-APP-028 — 2026-12-16 — G05A gate decision
+- **Question and words:** as MAC-APP-027. The question named A-1..A-9; the owner decided to pass G05A in answer to it.
+- **Recorded as:** **G05A = PASS (synthetic; Claude CLI in PROPOSAL mode only)**, on the evidence in `docs/handover/G05A_DECISION_PACKET.md`:
+  - **candidate:** commit `882163b5e7cfe9584bc779b836efa39dafa75e85` (tree `3669b805e4839792b0e039e4f5bcc3fc112ff072`) on `phase/P05A-claude-cli`;
+  - **FULL** on this tree (`docs/evidence/P05A/G05A_FULL_OUTPUT.txt`): product 1043 run / 1042 pass / 1 skip / 0 fail; lab 102 run / 84 pass / 18 skip; specs 24/24;
+  - **mutation check:** 50/50 killed, with the control surviving;
+  - **live:** batch `G05A-AI07` ("Approve G05A-AI07", 2026-12-13), 14/14, synthetic;
+  - **review:** AI review only (five Fable 5.2 rounds); no independent human technical review.
+- **G05A constraints carried forward**, binding on P06 and later. The full text is in the packet:
+  - **A-1:** PROPOSAL mode only; configuration-level control, no OS boundary, network not controlled; Codex stays the only coding agent.
+  - **A-2:** structured output and vision UNKNOWN, not usable until a live check and an owner decision.
+  - **A-3:** the CLI's own refusal retry and fallback is not controlled. Before P06 uses Claude, check offline whether a setting turns it off, and report to the owner.
+  - **A-4:** cancellation through the adapter, and the auth and quota texts, are not live-verified.
+  - **A-5:** the AI-07 isolation evidence is one batch with synthetic canaries.
+  - **A-6:** a process left in the job 10 s after exit fails the run and is investigated.
+  - **A-7:** whether the Codex sandbox can read the Claude credential file is not tested. Before any run that uses both providers, do an offline existence/ACL probe, or the owner accepts the risk for synthetic supervised work.
+  - **A-8:** live evidence is on 2.1.332 only; another 2.1.x needs a re-probe before live use.
+  - **A-9:** the owner checks that overage billing is off and that `claude.exe` is the official copy. The decision did not state either, so both stay open.
+- **Still in force:** the MAC-APP-025 conditions, MAC-APP-026, G05 S-1..S-5, G04 R-1..R-6, G03 C-2..C-7, and the G01 (MAC-APP-008) and G02 (MAC-APP-012) constraints.
+- **This authorizes:**
+  - starting P06 (DAG, state, leases, retry, outbox and replay) on a new phase branch from this candidate;
+  - each live batch and any download, only with explicit owner approval.
+- **This does not authorize:** live Claude CLI or Codex runs without a batch approval, tools for Claude, fallback between providers, paid API use, real data, unattended runs, merge to main, release, deployment, purchases, or gate bypasses.

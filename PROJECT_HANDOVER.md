@@ -800,3 +800,12 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - Evidence: `docs/evidence/P05A/G05A_AI07_EVIDENCE.md`.
 - **Packet revision 4:** AI-07 PASS live; recommends accepting ADR-028 and G05A = PASS (synthetic, PROPOSAL mode) with A-1..A-9. It also corrects "P06 (engines)" to P06 = DAG, state and leases (WBS).
 - **Next:** the owner decides ADR-028 and G05A.
+
+## Update 2026-12-16 - G05A = PASS (synthetic, PROPOSAL mode); ADR-028 accepted; P05A done
+- **Owner's words:** "Accept ADR-028, pass G05A". Recorded as MAC-APP-027 (ADR-028 accepted) and MAC-APP-028 (G05A PASS with A-1..A-9), on candidate `882163b`. Receipt: `docs/handover/G05A_RECEIPT.md`.
+- **Open actions carried into P06:**
+  - A-3: before P06 uses Claude, check offline whether a CLI setting turns off its own refusal retry and fallback, and report to the owner;
+  - A-7: before any run that uses both providers, probe offline whether the Codex sandbox could read the Claude credential file (existence/ACL only), or the owner accepts the risk;
+  - A-9: the owner confirms that overage billing is off and that `claude.exe` is the official copy;
+  - for the next AI-07 batch, the driver should print UNMAPPED details and the model check for every run (R5-1).
+- **Next:** P06 (DAG, state, leases, retry, outbox and replay; `docs/roadmap/WBS.md`) from this candidate on a new phase branch, starting with a P06 plan. Live batches still need owner approval; no merge to main.

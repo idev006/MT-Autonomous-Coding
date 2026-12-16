@@ -1,6 +1,6 @@
 # ADR-028 — Provider surfaces for v1.0: Codex CLI and Claude CLI (amends ADR-003)
 
-**Status: PROPOSED. It is decided at gate G05A by the owner** (CR-001 WP-P05A-05, MAC-APP-021). It was written by AI self-review from the P05A evidence on the ADR-026 target host. Until the owner accepts it, ADR-003 stands unchanged and the register row 028 says PROPOSED.
+**Status: ACCEPTED by the owner on 2026-12-16 (MAC-APP-027), at gate G05A** (CR-001 WP-P05A-05, MAC-APP-021). It amends ADR-003. It was written by AI self-review from the P05A evidence on the ADR-026 target host, and reviewed by AI only (Fable 5.2).
 
 ## Context
 - **ADR-003 (MAC-APP-006):** `codex exec` 0.147.x is the only provider surface for P02–P03, and Claude and other providers wait for P13 (MAC-024).

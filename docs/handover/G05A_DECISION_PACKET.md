@@ -1,5 +1,7 @@
 # G05A decision packet — P05A Claude CLI as a second v1.0 provider (Windows target host)
 
+> **Decided 2026-12-16: G05A = PASS (synthetic; Claude CLI in PROPOSAL mode only) with A-1..A-9** by the owner (MAC-APP-028) on candidate `882163b`; ADR-028 is accepted (MAC-APP-027). See `docs/handover/G05A_RECEIPT.md`. The text below is the packet as it was decided.
+
 **Prepared:** 2026-12-10 by Claude Code (Opus 5.5); revision 4 on 2026-12-13.
 **Revision 5:** revised after five rounds of independent read-only review by a Fable 5.2 sub-agent, including a check of this packet after the live batch `G05A-AI07` on the candidate. The findings and how each was handled are in `docs/evidence/P05A/G05A_REVIEW_FABLE52.md`.
 **Review status:** this is AI self-review plus AI review, not an independent human review.
