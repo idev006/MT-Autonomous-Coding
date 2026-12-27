@@ -108,9 +108,11 @@ def _utc(dt):
 
 class Scheduler:
     def __init__(self, facade, store, runtime, governor, effects, clock, new_id, holder, jitter=None,
-                 poll_s=0.5):
+                 poll_s=0.5, notify=None):
         """`holder` is the scheduler's principal (lease holder). `jitter()` returns u in [0.5, 1) for the
-        NETWORK_TRANSIENT backoff (injected random source, TD-003 item 7)."""
+        NETWORK_TRANSIENT backoff (injected random source, TD-003 item 7). `notify()` wakes the relay after each
+        step's commits (TD-004 R9); it never blocks or fails the writer."""
+        self._notify = notify
         self._f, self._s, self._rt, self._gov, self._fx = facade, store, runtime, governor, effects
         self._clock, self._new_id, self._holder = clock, new_id, holder
         self._jitter = jitter or (lambda: 0.5 + random.random() / 2)
@@ -157,6 +159,16 @@ class Scheduler:
 
     # ------------------------------------------------------------------ the step
     def step(self, project_id, run_id):
+        try:
+            return self._step(project_id, run_id)
+        finally:
+            if self._notify is not None:
+                try:
+                    self._notify()
+                except Exception:                         # noqa: BLE001 - a relay fault never fails the writer
+                    pass
+
+    def _step(self, project_id, run_id):
         now = self._clock()
         with self._s.read() as r:
             run = r.get_run(project_id, run_id)
