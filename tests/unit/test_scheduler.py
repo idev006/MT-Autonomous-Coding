@@ -43,6 +43,7 @@ class FakeEffects:
         self.verdict = {}                # (task, ordinal) -> (status, reason) ; default PASSED
         self.full = ('PASSED', 'tests.passed')
         self.calls = []
+        self.scopes = []
 
     def implement(self, *, project_id, run_id, task_id, attempt, brief, budget_minutes, token, correlation_id):
         self.calls.append(('implement', task_id, attempt.ordinal, attempt.base_commit))
@@ -61,6 +62,7 @@ class FakeEffects:
             status, reason = self.full
             set_hash = '9' * 64
         self.calls.append(('verify', scope.kind, scope.task_id, candidate_sha, scope.base_commit))
+        self.scopes.append((scope.kind, scope.task_id, tuple(scope.refs)))
         vid = 'ver-%d' % len(self.calls)
         payload = tc.completed(candidate_sha, status, vid, self.rig.contract.hash, scope=scope.kind,
                                task_id=scope.task_id, set_hash=set_hash)
@@ -211,6 +213,20 @@ def projection(events, run_id):
 class Lifecycle(unittest.TestCase):
     def setUp(self):
         self.rig = Rig(self)
+
+    def test_task_oracle_is_cumulative_over_accepted_tasks(self):
+        # R14 / TD-006: a task is verified against its own refs plus every ACCEPTED task's refs in the chain
+        self.rig.materialize()
+        real = self.rig.rt.oracle_refs
+        distinct = {t: (('tests/test_acceptance.py', 'test_' + t.replace('-', '_')),) for t in TASKS}
+        self.rig.rt.oracle_refs = lambda p, r: {t: distinct[t] for t in real(p, r)}       # one ref per task
+        refs = self.rig.rt.oracle_refs('demo', self.rig.run_id)
+        self.rig.drive_to_end()
+        got = {tid: set(r) for kind, tid, r in self.rig.fx.scopes if kind == 'TASK'}
+        self.assertEqual(got['t-model'], set(refs['t-model']))
+        self.assertEqual(got['t-store'], set(refs['t-model']) | set(refs['t-store']))
+        self.assertEqual(got['t-service'], set(refs['t-model']) | set(refs['t-store']) | set(refs['t-service']))
+        self.assertLess(len(got['t-model']), len(got['t-service']))
 
     def test_materialize_binds_plan_acceptance_and_oracles(self):
         c = self.rig.materialize()

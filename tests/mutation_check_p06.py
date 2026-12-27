@@ -72,27 +72,33 @@ muts = [
 ]
 muts = [m for m in muts if m[2] is not None]
 results = []
+muts = [('src/mtac/__init__.py', '', '', 'BASELINE: unmutated tree')] + muts   # must pass, or no verdict counts
 for path, old, new, name in muts:
     if os.path.exists(work):
         shutil.rmtree(work)
     shutil.copytree(src_root, work, ignore=shutil.ignore_patterns('.git', '.venv', '.env', 'lab', 'docs',
-                                                                  '__pycache__', 'specs'))
+                                                                  '__pycache__'))       # specs kept: DAG tests read it
     f = os.path.join(work, path)
     t = open(f, encoding='utf-8').read()
-    if old not in t:
+    if old and old not in t:
         print('MISSING ', name)
         results.append((name, 'MISSING'))
         continue
-    open(f, 'w', encoding='utf-8').write(t.replace(old, new) if name.startswith('CONTROL') else t.replace(old, new, 1))
+    if old:
+        open(f, 'w', encoding='utf-8').write(t.replace(old, new) if name.startswith('CONTROL') else t.replace(old, new, 1))
     env = dict(os.environ, PYTHONPATH=os.path.join(work, 'src'))
     r = subprocess.run([sys.executable, '-m', 'unittest'] + MODULES, cwd=work, capture_output=True, text=True,
                        env=env)
     last = (r.stderr.strip().splitlines() or ['?'])[-1]
     verdict = 'KILLED  ' if r.returncode else 'SURVIVED'
     print(verdict, name, '|', last, flush=True)
+    if name.startswith('BASELINE') and r.returncode:
+        print(r.stderr[-3000:])
+        shutil.rmtree(scratch)
+        sys.exit('baseline fails in the scratch copy: no mutation verdict is valid')
     results.append((name, verdict.strip()))
 shutil.rmtree(scratch)
-real = [v for n, v in results if not n.startswith('CONTROL')]
+real = [v for n, v in results if not n.startswith(('CONTROL', 'BASELINE'))]
 ctrl = [v for n, v in results if n.startswith('CONTROL')]
 print('summary: killed %d/%d; control %s' % (real.count('KILLED'), len(real), ctrl))
 sys.exit(0 if real.count('KILLED') == len(real) and ctrl == ['SURVIVED'] else 1)
