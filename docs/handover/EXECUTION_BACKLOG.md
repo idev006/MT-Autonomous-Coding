@@ -31,6 +31,7 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 ### ⏭️ Next: P06 workflow engine
 | Card | State |
 |---|---|
+| Input ready: as-built architecture map and its gap list (`docs/architecture/AS_BUILT_ARCHITECTURE.md`, Fable 5.2 reviewed, 2026-12-28) | done |
 | Write the P06 plan (`docs/roadmap/P06_PLAN.md`) on a new branch `phase/P06-workflow` | waiting for the owner to start the proposed "P06 plan" session |
 | Owner approves the P06 plan and its decisions | after the plan |
 | P06 work packages: scheduler and DAG, leases and fencing, retries and checkpoints, outbox and replay, backpressure and roles | after plan approval |

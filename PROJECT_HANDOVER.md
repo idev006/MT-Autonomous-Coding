@@ -818,3 +818,9 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 ## Update 2026-12-28 - A-9 closed
 - The owner answered "Both confirmed": overage billing is off, and `claude.exe` is the official copy. Recorded as MAC-APP-029.
 - A-9 is closed on the kanban board. Still open: A-3, A-7 and R5-1, all for the AI team.
+
+## Update 2026-12-28 - As-built architecture map
+- The owner asked whether the architecture should be updated with diagrams of the core and its engines, and answered "Yes, do it".
+- New file `docs/architecture/AS_BUILT_ARCHITECTURE.md` (descriptive, not SSOT). It has four Mermaid diagrams (layers, core and engines, the attempt sequence, trust boundaries), a CORE-01..12 status map and the gaps that feed P06.
+- Fable 5.2 reviewed it: 7 MAJOR findings, all fixed (`AS_BUILT_REVIEW_FABLE52.md`).
+- Key finding: the CLI reaches only the core. The gateway, providers, verifier and attempt are driven only by `tools/p03_slice.py`. Claude has no core caller, and no `EnginePort` implementation exists yet.
