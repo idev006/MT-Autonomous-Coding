@@ -397,3 +397,12 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - starting P06 (DAG, state, leases, retry, outbox and replay) on a new phase branch from this candidate;
   - each live batch and any download, only with explicit owner approval.
 - **This does not authorize:** live Claude CLI or Codex runs without a batch approval, tools for Claude, fallback between providers, paid API use, real data, unattended runs, merge to main, release, deployment, purchases, or gate bypasses.
+
+## MAC-APP-029 — 2026-12-28 — owner confirms the G05A A-9 checks
+- **Question:** the AI asked: "Have you checked that overage billing is off and claude.exe is official?" (in Thai: "คุณตรวจแล้วหรือยังว่าปิด overage และ `claude.exe` เป็นของทางการ"). The choices were "Both confirmed" and "Not checked yet".
+- **Owner's words:** "Both confirmed".
+- **Recorded as:** the owner states that:
+  - the Claude subscription's extra-usage (overage) billing is off;
+  - the `claude.exe` in use is the official installer copy.
+- **Effect:** constraint A-9 (MAC-APP-028) is closed by the owner's own check, and so is the "official `claude.exe`" condition of MAC-APP-025. MTAC itself verifies neither. If the plan, the billing settings or the install change, the owner checks again.
+- **This does not authorize:** any live run, real data, or a change to any other constraint.

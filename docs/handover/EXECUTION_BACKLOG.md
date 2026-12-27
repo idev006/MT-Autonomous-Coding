@@ -4,7 +4,7 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 
 ## Kanban board
 
-**Last updated:** 2026-12-27.
+**Last updated:** 2026-12-28.
 **Branch tip:** `phase/P05A-claude-cli` at `92e8754`. Last gate: G05A PASS (MAC-APP-028), candidate `882163b`.
 
 **How this board is kept:**
@@ -23,6 +23,8 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 | P05 Product and architecture | WP-P05-00..09: BRD, PRD and baseline, ADR records, WBS and task DAG, acceptance, trace engine, design workflow, intake, corpus (MAC-APP-022), design accepted (MAC-APP-023) | G05 PASS with S-1..S-5 (MAC-APP-024, 2026-12-08) |
 | P05A Claude CLI (CR-001) | WP-P05A-00..05: terms (MAC-APP-025), install and doctor, sign-in and secret isolation, PROPOSAL-mode isolation, adapter and conformance, ADR-028 (MAC-APP-027) | G05A PASS with A-1..A-9 (MAC-APP-028, 2026-12-16) |
 
+**Closed open items:** A-9 (G05A): the owner confirmed that overage billing is off and that `claude.exe` is the official copy ("Both confirmed", MAC-APP-029, 2026-12-28).
+
 ### 🔄 In progress
 - *(nothing in progress)*
 
@@ -37,7 +39,6 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 ### 📌 Open items carried from gates
 | Item | What is needed | Who | Deadline |
 |---|---|---|---|
-| A-9 (G05A) | confirm that Claude overage (extra-usage) billing is off, and that `claude.exe` is the official installer copy | **Owner** | before the next live Claude batch |
 | A-3 (G05A) | check offline whether a Claude CLI setting turns off its own refusal retry and fallback; report to the owner | AI team | before P06 uses Claude |
 | A-7 (G05A) | offline existence/ACL probe: could the Codex sandbox read the Claude credential file? Or the owner accepts the risk | AI team, then owner | before any run that uses both providers |
 | R5-1 (G05A review) | the AI-07 driver prints UNMAPPED details and the model check for every run | AI team | before the next AI-07 batch |

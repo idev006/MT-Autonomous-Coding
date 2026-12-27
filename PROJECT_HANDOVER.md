@@ -814,3 +814,7 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - The owner asked whether a kanban board was kept. It was not: `docs/handover/EXECUTION_BACKLOG.md` had been stale since 2026-11-29 (it still showed P01 in progress).
 - On the owner's "ทำ kanban เลย" (make the kanban now), that file now holds a kanban board (Done / In progress / Next / Open items / Later) and an updated phase exit checklist.
 - From now on, the AI team updates the board in the same commit whenever a work package, gate or open item changes state.
+
+## Update 2026-12-28 - A-9 closed
+- The owner answered "Both confirmed": overage billing is off, and `claude.exe` is the official copy. Recorded as MAC-APP-029.
+- A-9 is closed on the kanban board. Still open: A-3, A-7 and R5-1, all for the AI team.
