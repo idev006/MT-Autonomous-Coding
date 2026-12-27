@@ -28,12 +28,11 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 ### 🔄 In progress: P06 autonomous core (branch `phase/P06-workflow`, under MAC-APP-030)
 | Card | State |
 |---|---|
-| WP-P06-00 plan + team decisions TD-001..008 | plan rev 2 written; TD-003..008 in Fable re-review |
-| WP-P06-01 task runtime domain + DAG-01 | built, 20 tests pass; commit waits for TD-003 acceptance |
-| WP-P06-02 lease/fencing + failure taxonomy | drafting |
-| WP-P06-03..10 persistence, events, engines, verifier lineage, scheduler, subscription, proof, G06 evidence | waiting |
-| G06 decision | owner |
-
+| WP-P06-00 plan + team decisions TD-001..009 | done: plan rev 2; TD-001..009 ACCEPTED by the AI team before the code they govern; TD-003 notes O2, O3 open for the owner |
+| WP-P06-01..08 runtime domain, leases, failure table, persistence, events, engines, verifier lineage, scheduler, subscription/relay | built and tested (`c15b301`) |
+| WP-P06-09 real pipeline + multi-task proof | built; proof PASS 12/12 offline on `c15b301` (`docs/evidence/P06/multi_task_proof.json`) |
+| WP-P06-10 G06 evidence + review | FULL EXIT 0 on `c15b301` (`docs/evidence/P06/FULL_c15b301.md`); P06 mutation check (`docs/evidence/P06/MUTATION_P06.txt`); Fable review passes 1–4, no open MAJOR (`docs/evidence/P06/G06_REVIEW_FABLE52.md`) |
+| **G06 decision** | **waiting for the owner**: packet `docs/handover/G06_DECISION_PACKET.md` |
 
 ### 📌 Open items carried from gates
 | Item | What is needed | Who | Deadline |
@@ -66,7 +65,7 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 | P04 DONE (G04) | research source/provenance, injection handling, scoped knowledge/lessons/context | G04 RSH/MEM and relevant SEC/ADV tests |
 | P05 DONE (G05) | PRD/SRS derivation; architecture/ADR; DAG/backlog design; approval and traceability | G05 approved design and acceptance, BA/PLAN/TRACE |
 | P05A DONE (G05A) | Claude CLI as a second provider (CR-001): terms, doctor, sign-in, isolation, adapter, ADR-028 | G05A both providers conformant through one gateway; ADR accepted |
-| P06 NEXT | scheduler/DAG, leases/fencing, retries/checkpoints, outbox/replay, backpressure and roles | G06 multi-task proof, DAG/REC/COM/ROLE and resource bounds |
+| P06 IN PROGRESS (G06 with owner) | scheduler/DAG, leases/fencing, retries/checkpoints, outbox/replay, backpressure and roles | G06 multi-task proof, DAG/REC/COM/ROLE and resource bounds |
 | P07 QUEUED | independent QA collector and protected oracle, evidence integrity, redaction, security and architecture fitness | G07 full mandatory QA/EVD/SEC/ADV/COM per RTM |
 | P08 QUEUED | reconciliation/backup/restore, emergency stop/watchdog, 1/4/8h workload, evidence reporting | G08 actual endurance and recovery; quota stop is not endurance pass |
 | P09 QUEUED | trusted GitHub broker, permissions, phase branch/PR/CI verification and receipts | G09 exact candidate remote SHA and actual CI, no auto merge |

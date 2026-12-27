@@ -824,3 +824,11 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - New file `docs/architecture/AS_BUILT_ARCHITECTURE.md` (descriptive, not SSOT). It has four Mermaid diagrams (layers, core and engines, the attempt sequence, trust boundaries), a CORE-01..12 status map and the gaps that feed P06.
 - Fable 5.2 reviewed it: 7 MAJOR findings, all fixed (`AS_BUILT_REVIEW_FABLE52.md`).
 - Key finding: the CLI reaches only the core. The gateway, providers, verifier and attempt are driven only by `tools/p03_slice.py`. Claude has no core caller, and no `EnginePort` implementation exists yet.
+
+## Update 2026-12-28 - P06 built; G06 packet ready for the owner
+- Under MAC-APP-030 (overnight mandate) the AI team planned, decided (TD-001..TD-009, recorded before the code), built and verified P06 offline: task runtime and DAG, leases and the failure table, scheduler with bounded retry and checkpoints, durable subscription and bounded relay, the real pipeline (engine host, gateway, Git candidate, trusted verifier) and a multi-task proof.
+- **Candidate:** `c15b301` on `phase/P06-workflow` (pushed, not merged). FULL EXIT 0 (1161 product tests), P06 mutation 19/19 killed with a passing baseline, multi-task proof 12/12 offline.
+- **Review:** Fable 5.2, four read-only passes; the one MAJOR left after pass 3 (security findings at capture/launch not published) was closed by TD-009; no MAJOR open.
+- **Packet:** `docs/handover/G06_DECISION_PACKET.md`. Recommendation: G06 = PASS offline/synthetic with W-1..W-4. **The decision is the owner's**; no RTM row or gate status was changed.
+- **Not done / not authorized:** no live provider run, no real data, no merge, release or deploy.
+

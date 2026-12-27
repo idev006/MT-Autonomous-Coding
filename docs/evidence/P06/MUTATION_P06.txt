@@ -1,0 +1,26 @@
+# P06 mutation check on c15b301
+Command: .venv\Scripts\python.exe tests\mutation_check_p06.py . <new scratch dir>
+Exit: 0
+
+SURVIVED BASELINE: unmutated tree | OK
+KILLED   implement commit (after the effect) not fenced | FAILED (failures=1)
+KILLED   implement runs under a lost lease | FAILED (failures=1)
+KILLED   engine cancel claim trusted | FAILED (failures=1)
+KILLED   INVALID verdict retried as a test failure | FAILED (failures=1)
+KILLED   final full suite ignored | FAILED (failures=1)
+KILLED   task oracle not cumulative | FAILED (failures=1)
+KILLED   identical failure retried | FAILED (failures=2)
+KILLED   held task released to READY | FAILED (failures=1)
+KILLED   ambiguous oracle accepted | FAILED (failures=1)
+KILLED   task-scope result passes FULL gate | FAILED (failures=2)
+KILLED   future event applied before the gap | FAILED (failures=11)
+KILLED   unknown schema skipped silently | FAILED (failures=1)
+KILLED   laggard never disconnected | FAILED (failures=2)
+KILLED   gateway refusal unprefixed | FAILED (failures=5)
+KILLED   digest ignores failing tests | FAILED (failures=1)
+KILLED   gate decided after a stop intent | FAILED (failures=1)
+KILLED   gate published outside the outcome transaction | FAILED (errors=26)
+KILLED   INVALID candidate.* treated as SECURITY | FAILED (failures=1)
+KILLED   security finding not published | FAILED (failures=3)
+SURVIVED CONTROL: comment only | OK
+summary: killed 19/19; control ['SURVIVED']
