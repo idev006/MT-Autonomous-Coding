@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from mtac.domain.common import DomainError
-from mtac.domain.task import (PIPELINE, pipeline_busy, MAX_ATTEMPTS, TASK_EDGES, TASK_TERMINAL, TaskRecord, TaskState,
+from mtac.domain.task import (clear_hold, PIPELINE, pipeline_busy, MAX_ATTEMPTS, TASK_EDGES, TASK_TERMINAL, TaskRecord, TaskState,
                               blocked_by_dependency, dag_findings, next_ready, promotable, run_progress,
                               transition_task, validate_dag)
 
@@ -139,11 +139,11 @@ class Selection(unittest.TestCase):
         ts = [task('t-1', state=S.ACCEPTED), task('t-2', ('t-1',)), task('t-3', ('t-2',)),
               task('t-4', ('t-1',), state=S.READY), task('t-5', state=S.READY)]
         self.assertEqual([t.task_id for t in promotable(ts)], ['t-2'])
-        self.assertEqual(next_ready(ts).task_id, 't-4')
+        self.assertEqual(next_ready(ts, None).task_id, 't-4')
 
     def test_ready_with_unaccepted_dependency_is_not_selected(self):
         self.assertIsNone(next_ready([task('t-1', state=S.BLOCKED, attempts_used=3),
-                                      task('t-2', ('t-1',), state=S.READY)]))
+                                      task('t-2', ('t-1',), state=S.READY)], None))
 
     def test_dead_dependency_blocks_transitively(self):
         ts = [task('t-1', state=S.QUARANTINED), task('t-2', ('t-1',)), task('t-3', ('t-2',)), task('t-4')]
@@ -169,8 +169,8 @@ class Selection(unittest.TestCase):
         for busy in PIPELINE:
             ts = [task('t-1', state=busy), task('t-2', state=S.READY)]
             self.assertTrue(pipeline_busy(ts))
-            self.assertIsNone(next_ready(ts))
-        self.assertEqual(next_ready([task('t-1', state=S.BLOCKED), task('t-2', state=S.READY)]).task_id, 't-2')
+            self.assertIsNone(next_ready(ts, None))
+        self.assertEqual(next_ready([task('t-1', state=S.BLOCKED), task('t-2', state=S.READY)], None).task_id, 't-2')
 
     def test_backoff_not_before(self):
         from datetime import datetime, timedelta, timezone
@@ -185,3 +185,34 @@ class Selection(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Hold(unittest.TestCase):
+    """TD-003 T1: a task blocked for good is not retried and lets the run report 'stuck'."""
+
+    def test_hold_blocks_retry_and_progress(self):
+        t = transition_task(task('t-1', state=S.IMPLEMENTING, attempts_used=1), S.BLOCKED, 1, hold=True)
+        self.assertTrue(t.hold)
+        with self.assertRaises(DomainError) as cm:
+            transition_task(t, S.READY, t.revision)
+        self.assertEqual(cm.exception.reason, 'task_on_hold')
+        self.assertEqual(run_progress([t]), 'stuck')
+        self.assertEqual(run_progress([t, task('t-2', ('t-1',))]), 'stuck')
+        r = clear_hold(t, t.revision)
+        self.assertFalse(r.hold)
+        self.assertIs(transition_task(r, S.READY, r.revision).state, S.READY)
+
+    def test_hold_only_on_blocked(self):
+        with self.assertRaises(DomainError):
+            task('t-1', state=S.READY, hold=True)
+        with self.assertRaises(DomainError):
+            transition_task(task('t-1', state=S.READY), S.IMPLEMENTING, 1, hold=True)
+        with self.assertRaises(DomainError):
+            clear_hold(task('t-1', state=S.BLOCKED), 1)
+        with self.assertRaises(DomainError):
+            clear_hold(task('t-1', state=S.BLOCKED, hold=True), 2)
+
+    def test_not_before_without_now_is_not_ready(self):
+        from datetime import datetime, timezone
+        t = task('t-1', state=S.READY, not_before=datetime(2026, 12, 28, tzinfo=timezone.utc))
+        self.assertIsNone(next_ready([t], None))

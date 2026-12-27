@@ -40,7 +40,7 @@ TASK_EDGES = frozenset({
 })
 TASK_TERMINAL = frozenset({T.ACCEPTED, T.CANCELLED, T.QUARANTINED})
 # A task in one of these states holds the run's single candidate pipeline (TD-007 rev 3, M2): no other task starts
-# until it reaches BLOCKED, a terminal state or ACCEPTED. 'In flight' (an effect executing) is a step-local notion
+# until it reaches BLOCKED or a terminal state. 'In flight' (an effect executing) is a step-local notion
 # of the scheduler, never a stored state (TD-003 R1).
 PIPELINE = frozenset({T.IMPLEMENTING, T.TESTING, T.VERIFYING, T.REVIEWING})
 DEAD = frozenset({T.CANCELLED, T.QUARANTINED})
@@ -68,6 +68,7 @@ class TaskRecord:
     max_attempts: int = MAX_ATTEMPTS
     last_failure: str = None        # digest of the last failure (TD-003: identical failures stop), or None
     not_before: datetime = None     # earliest next start after a NETWORK_TRANSIENT backoff (TD-003 R6), or None
+    hold: bool = False              # blocked for good until a recorded human action clears it (TD-003 T1)
 
     def __post_init__(self):
         check_id(self.project_id, 'project_id')
@@ -93,6 +94,10 @@ class TaskRecord:
             raise DomainError('invalid_hash', 'last_failure')
         if self.not_before is not None:
             check_aware(self.not_before, 'not_before')
+        if type(self.hold) is not bool:
+            raise DomainError('invalid_flag', 'hold')
+        if self.hold and self.state is not T.BLOCKED:
+            raise DomainError('hold_needs_blocked', 'hold')
 
     @property
     def terminal(self):
@@ -109,11 +114,25 @@ def transition_task(task, target, expected_revision, **changes):
         raise DomainError('stale_revision', 'task')
     if (task.state, target) not in TASK_EDGES:
         raise DomainError('illegal_transition', 'task')
-    if target is T.READY and task.state is T.BLOCKED and task.attempts_left < 1:
-        raise DomainError('attempts_exhausted', 'task')           # spec: "attempts remaining"
-    if set(changes) - {'attempts_used', 'last_failure', 'not_before'}:
+    if target is T.READY and task.state is T.BLOCKED:
+        if task.hold:
+            raise DomainError('task_on_hold', 'task')
+        if task.attempts_left < 1:
+            raise DomainError('attempts_exhausted', 'task')       # spec: "attempts remaining"
+    if set(changes) - {'attempts_used', 'last_failure', 'not_before', 'hold'}:
         raise DomainError('unexpected_field', 'task')
+    if changes.get('hold') and target is not T.BLOCKED:
+        raise DomainError('hold_needs_blocked', 'hold')
     return replace(task, state=target, revision=task.revision + 1, **changes)
+
+
+def clear_hold(task, expected_revision):
+    """The recorded human action that releases a held BLOCKED task (TD-003 T1). The caller records who and why."""
+    if task.revision != expected_revision:
+        raise DomainError('stale_revision', 'task')
+    if task.state is not T.BLOCKED or not task.hold:
+        raise DomainError('not_on_hold', 'task')
+    return replace(task, hold=False, revision=task.revision + 1)
 
 
 def dag_findings(tasks):
@@ -191,7 +210,7 @@ def pipeline_busy(tasks):
     return any(t.state in PIPELINE for t in tasks)
 
 
-def next_ready(tasks, now=None):
+def next_ready(tasks, now):
     """The one task the scheduler may lease next (one worker, blueprint §7; one candidate in the pipeline, TD-007),
     or None. Deterministic. A task waiting out a backoff (`not_before` > now) is skipped."""
     states = _states(tasks)
@@ -199,7 +218,7 @@ def next_ready(tasks, now=None):
         return None
     for t in validate_dag(tasks):
         if t.state is T.READY and all(states[d] is T.ACCEPTED for d in t.depends_on):
-            if t.not_before is None or now is None or now >= t.not_before:
+            if t.not_before is None or (now is not None and now >= t.not_before):
                 return t
     return None
 
@@ -217,7 +236,7 @@ def run_progress(tasks):
             t = by_id[tid]
             if t.state is T.ACCEPTED:
                 memo[tid] = True
-            elif t.terminal or (t.state is T.BLOCKED and t.attempts_left < 1):
+            elif t.terminal or (t.state is T.BLOCKED and (t.hold or t.attempts_left < 1)):
                 memo[tid] = False
             else:
                 memo[tid] = all(viable(d) for d in t.depends_on)

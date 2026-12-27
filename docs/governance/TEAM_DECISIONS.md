@@ -16,9 +16,9 @@
 | TD-003 | 2026-12-28 | P06 runtime model: tasks, execution, run lifecycle, outcomes, leases, failures (rev 2) | ACCEPTED (rev 2 + R1–R6) |
 | TD-004 | 2026-12-28 | durable stream subscription, ACK and relay in P06 (rev 2) | ACCEPTED (rev 2 + R7–R9) |
 | TD-005 | 2026-12-28 | engine against core split; engine ports and roles | ACCEPTED (+ R10–R12) |
-| TD-006 | 2026-12-28 | multi-task candidate lineage and per-task oracle | PROPOSED rev 3 |
-| TD-007 | 2026-12-28 | review and approval step for a task | PROPOSED rev 3 |
-| TD-008 | 2026-12-28 | task and run events; snapshot query | PROPOSED rev 3 |
+| TD-006 | 2026-12-28 | multi-task candidate lineage and per-task oracle | ACCEPTED (rev 3 + C1–C3) |
+| TD-007 | 2026-12-28 | review and approval step for a task | ACCEPTED (rev 3 + N1–N2) |
+| TD-008 | 2026-12-28 | task and run events; snapshot query | ACCEPTED (rev 3) |
 
 ---
 
@@ -125,6 +125,10 @@ Pulling any of these forward needs the owner.
 - **Fields.** `TaskRecord` gains `not_before` (for backoff). `Lease.released` records the release. The checkpoint stores the action names exactly as in `domain/lease.py`, where SECURITY is `BLOCK_AND_STOP`.
 - **For the G06 packet:** a security breach before VERIFYING ends as BLOCKED (SECURITY) plus a run stop, not as QUARANTINED, because the spec has no such edge. This differs from the §7 wording "quarantine and stop run", and it is the owner's to note.
 
+**Amendment after the third pass (T1, T2):**
+- **T1.** `TaskRecord.hold` is set with a →BLOCKED transition whose action is BLOCK_TASK or BLOCK_AND_STOP. While `hold` is set, BLOCKED→READY is refused (`task_on_hold`) and the task counts as unable to progress, so the run can report "stuck" and stop (blueprint §7: no infinite loop). Only a recorded human action clears `hold`. A RETRY action that finds no attempts left also sets `hold`.
+- **T2.** `next_ready` requires `now`. A task with `not_before` set is never ready without it.
+
 ## TD-004 rev 2: durable stream subscription, ACK and relay in P06 (PROPOSED)
 **Rests on:** MT-CP §2–§5, §8; COM-004..006, 009, 026..028. Revision 2 answers plan-review findings F5, F6, F13 and F20.
 
@@ -211,6 +215,11 @@ Pulling any of these forward needs the owner.
 - **R13, lineage.** The base must equal the **chain head recorded at attempt start** (in the attempt row). Anything else is `candidate.base_mismatch`.
 - **R14, cumulative set.** A task's expected set is its own oracle references plus those of every task already ACCEPTED in the chain, so regressions are caught at once ("changes after verification invalidate relevant evidence").
 
+**Corrections after the third pass (C1–C3; accepted with them):**
+- **C1.** The nonce control check is unchanged: the control test must be reported **failed**. A report in which the control passed is forged and is INVALID (`domain/verification.py`). "The nonce control must pass" above was a wording error.
+- **C2.** For both scopes the process exit code must agree with the **full** report: it is non-zero exactly when the full report contains a non-pass. A TASK verdict additionally requires every test of the cumulative set to pass. A TASK-scope PASS can therefore come with a non-zero exit code only when an out-of-set test failed, and that is recorded in the counts.
+- **C3.** There is one producer of `test.completed` v2 for every path. The G03 slice path emits `scope: FULL`, `task_id: null`. Readers treat v1 events already in a journal as FULL.
+
 ## TD-007: review and approval step for a task (PROPOSED)
 **Rests on:** `state-machines.json` (REVIEWING→ACCEPTED "governor approves candidate"); `core/governor.py`; MT-CP §3 `approval.required` / `approval.submit`; the `require_independent_review` ceiling. Answers plan-review finding F2.
 
@@ -225,6 +234,10 @@ Pulling any of these forward needs the owner.
 - **M2.** While any task of the run is in TESTING or REVIEWING, no other task starts. Only one candidate is in the pipeline, so the chain stays linear. A task in REVIEWING blocks the run's progress until its gate is decided or the run is stopped.
 - **R2.** The lease is released on entering REVIEWING (TD-003 R2).
 - **For the G06 packet:** the proof shows no independent review, only harness approvals.
+
+**Correction after the third pass (N1, N2):**
+- **N1.** The task gate is `Governor.decide_task_gate(project, run, task, candidate, expected_set_sha256)`. It requires a TASK-scope PASS for exactly that task, set hash and candidate. Across scopes, the latest result for the candidate wins, so a later FULL FAILED overrides an earlier TASK PASS. `decide_gate` (the G03 path) is unchanged and accepts only a FULL PASS.
+- **N2.** `gate.passed` keeps its schema. Its `evidence_ref` points to the v2 `test.completed`, which carries the scope. The G06 packet says this, so a task-scope gate is not read as a full-suite gate.
 
 ## TD-008: task and run events; snapshot query (PROPOSED)
 **Rests on:** MT-CP §3 catalog and §4 ("atomic state + event update"); COM-005 and COM-027 (snapshot, projection). Answers plan-review findings F8 and F13.
