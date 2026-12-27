@@ -48,11 +48,14 @@ def main(argv=None):
     started = time.monotonic()
     import subprocess
     git = ['git', '-C', str(REPO)]
-    commit = subprocess.run(git + ['rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
-    dirty = bool(subprocess.run(git + ['status', '--porcelain', '--', 'src', 'tests', 'lab'], capture_output=True,
-                                text=True).stdout.strip())
+    head = subprocess.run(git + ['rev-parse', 'HEAD'], capture_output=True, text=True)
+    status = subprocess.run(git + ['status', '--porcelain', '--', 'src', 'tests', 'lab'], capture_output=True,
+                            text=True)
+    if head.returncode or status.returncode or len(head.stdout.strip()) != 40:
+        raise SystemExit('cannot identify the MTAC commit; refusing to produce evidence')
+    commit, dirty = head.stdout.strip(), bool(status.stdout.strip())
     result = {'kind': 'OFFLINE DRY RUN (recorded-stream double; not live)', 'started_utc': stamp,
-              'mtac_commit': commit, 'tree_clean': not dirty,
+              'mtac_commit': commit, 'code_tree_clean': not dirty,      # src, tests, lab
               'python': sys.version.split()[0], 'os': pyplatform.platform(), 'oracle_sha256':
               sha((PROOF / 'oracle' / ORACLE).read_bytes().replace(b'\r\n', b'\n')), 'runs': {}}
 
