@@ -99,7 +99,8 @@ class Topic:
 
     def __post_init__(self):
         check_topic(self.name)
-        if self.message_type not in (MessageType.COMMAND, MessageType.QUERY, MessageType.EVENT):
+        if self.message_type not in (MessageType.COMMAND, MessageType.QUERY, MessageType.EVENT,
+                                     MessageType.CONTROL):   # CONTROL: subscription.ack (TD-004 item 2)
             raise ContractError('unsupported_topic_type', self.name)
         check_count(self.schema_version, 'schema_version', 1)
         if not isinstance(self.authority, Role) or self.authority is Role.AGENT:
@@ -164,6 +165,28 @@ def _text(n):
 
 
 _MEMORY_SCOPE = {'enum': ['ORGANIZATION', 'OWNER_PREFERENCES', 'PROJECT_SSOT', 'EXECUTION', 'RESEARCH', 'LESSONS']}
+_TASK_STATES = ['BACKLOG', 'READY', 'IMPLEMENTING', 'TESTING', 'VERIFYING', 'REVIEWING', 'ACCEPTED', 'BLOCKED',
+                'QUARANTINED', 'CANCELLED']
+_RUN_STATES = ['INITIALIZING', 'RUNNING', 'PAUSED', 'RECOVERING', 'COMPLETED', 'STOPPED']
+_NULLABLE_REF = {'type': ['string', 'null'], 'minLength': 1, 'maxLength': 128}
+_RUN_INTENT = {'type': 'object', 'additionalProperties': False, 'required': ['expected_revision', 'idempotency_key'],
+               'properties': {'expected_revision': {'type': 'integer', 'minimum': 1}, 'idempotency_key': _IDEM}}
+_TASK_CHANGE = {   # TD-008 item 1: one payload for every task transition event except task.started (v1, rev 3)
+    'type': 'object', 'additionalProperties': False,
+    'required': ['task_id', 'from', 'to', 'revision', 'attempt', 'fence', 'action', 'failure_class', 'candidate_sha'],
+    'properties': {'task_id': {'type': 'string', 'minLength': 1, 'maxLength': 64},
+                   'from': {'enum': _TASK_STATES}, 'to': {'enum': _TASK_STATES},
+                   'revision': {'type': 'integer', 'minimum': 1},
+                   'attempt': {'type': 'integer', 'minimum': 0, 'maximum': 3},
+                   'fence': {'type': ['integer', 'null'], 'minimum': 1},
+                   'action': _NULLABLE_REF, 'failure_class': _NULLABLE_REF,
+                   'candidate_sha': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{40}$'}}}
+_RUN_CHANGE = {    # TD-008 amendment A1
+    'type': 'object', 'additionalProperties': False, 'required': ['revision', 'from', 'to', 'reason'],
+    'properties': {'revision': {'type': 'integer', 'minimum': 1}, 'from': {'enum': _RUN_STATES},
+                   'to': {'enum': _RUN_STATES}, 'reason': _NULLABLE_REF}}
+
+
 CORE_TOPICS = (
     Topic('run.start', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id',), False, {
         'type': 'object', 'additionalProperties': False,
@@ -474,6 +497,29 @@ CORE_TOPICS = (
         'type': 'object', 'additionalProperties': False, 'required': ['kind', 'seq', 'content_hash', 'ref'],
         'properties': {'kind': {'enum': ['FREEZE', 'REOPEN']}, 'seq': {'type': 'integer', 'minimum': 1},
                        'content_hash': _HEX64, 'ref': _REF}}),
+    # --- P06 runtime (TD-003 item 3, TD-004 item 2, TD-007 item 1, TD-008 rev 3 + A1) ---
+    Topic('run.cancel', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id', 'run_id'), False, _RUN_INTENT),
+    Topic('run.pause', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id', 'run_id'), False, _RUN_INTENT),
+    Topic('run.resume', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id', 'run_id'), False, _RUN_INTENT),
+    Topic('run.tasks', MessageType.QUERY, 1, Role.SCOPED_READER, ('project_id', 'run_id'), False, {
+        'type': 'object', 'additionalProperties': False}),
+    Topic('subscription.ack', MessageType.CONTROL, 1, Role.SCOPED_READER, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False, 'required': ['client_id', 'stream_id', 'epoch', 'sequence'],
+        'properties': {'client_id': _ID, 'stream_id': {'type': 'string', 'pattern': r'^project:[a-z0-9][a-z0-9_-]{0,63}$'},
+                       'epoch': _REF, 'sequence': _REV}}),
+    Topic('task.state_changed', MessageType.EVENT, 1, Role.STATE_MANAGER, SCOPES, True, _TASK_CHANGE),
+    Topic('task.blocked', MessageType.EVENT, 1, Role.STATE_MANAGER, SCOPES, True, _TASK_CHANGE),
+    Topic('task.accepted', MessageType.EVENT, 1, Role.STATE_MANAGER, SCOPES, True, _TASK_CHANGE),
+    Topic('run.state_changed', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id', 'run_id'), True, _RUN_CHANGE),
+    Topic('run.paused', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id', 'run_id'), True, _RUN_CHANGE),
+    Topic('run.resumed', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id', 'run_id'), True, _RUN_CHANGE),
+    Topic('run.completed', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id', 'run_id'), True, _RUN_CHANGE),
+    Topic('run.stopped', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id', 'run_id'), True, _RUN_CHANGE),
+    Topic('approval.required', MessageType.EVENT, 1, Role.STATE_MANAGER, SCOPES, True, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['task_id', 'candidate_sha', 'verification_id', 'scope', 'expected_set_sha256', 'expires_at'],
+        'properties': {'task_id': _ID, 'candidate_sha': _SHA40, 'verification_id': _REF,
+                       'scope': {'enum': ['TASK', 'FULL']}, 'expected_set_sha256': _HEX64, 'expires_at': _UTC}}),
 )
 
 

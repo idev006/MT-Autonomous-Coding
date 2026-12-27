@@ -41,7 +41,7 @@ Pulling any of these forward needs the owner.
 - **Rests on:** WBS; blueprint §10, §14; MAC-APP-028.
 - **Review:** Fable 5.2 (brief review, findings 1–4).
 
-## TD-003 rev 2: P06 runtime model (PROPOSED)
+## TD-003 rev 2: P06 runtime model (ACCEPTED)
 **Rests on:** blueprint §7; `state-machines.json`; MT-CP §3–§4; `persistence.sql` (marked "DRAFT, synthetic P02/P03 vertical slice; not a production migration"). Revision 2 answers plan-review findings F3, F4 and F9–F12.
 
 1. **Runtime tasks belong to a run.**
@@ -129,7 +129,7 @@ Pulling any of these forward needs the owner.
 - **T1.** `TaskRecord.hold` is set with a →BLOCKED transition whose action is BLOCK_TASK or BLOCK_AND_STOP. While `hold` is set, BLOCKED→READY is refused (`task_on_hold`) and the task counts as unable to progress, so the run can report "stuck" and stop (blueprint §7: no infinite loop). Only a recorded human action clears `hold`. A RETRY action that finds no attempts left also sets `hold`.
 - **T2.** `next_ready` requires `now`. A task with `not_before` set is never ready without it.
 
-## TD-004 rev 2: durable stream subscription, ACK and relay in P06 (PROPOSED)
+## TD-004 rev 2: durable stream subscription, ACK and relay in P06 (ACCEPTED)
 **Rests on:** MT-CP §2–§5, §8; COM-004..006, 009, 026..028. Revision 2 answers plan-review findings F5, F6, F13 and F20.
 
 1. **Reads.** The client-side `Subscription` (`communication/subscription.py`) reads through the existing `ApplicationPort.events` and the snapshot query `run.tasks` (TD-008). The `ApplicationPort` method set does not change.
@@ -161,7 +161,7 @@ Pulling any of these forward needs the owner.
 - **R8.** An ACK on a stream that has no head row yet is refused with `nothing_to_ack`, for every `n`, including 0.
 - **R9.** Live delivery comes from the relay queue. Replay and gap repair go through `events()`. The relay is woken after commit and never blocks the writer.
 
-## TD-005: engine against core split; engine ports and roles (PROPOSED)
+## TD-005: engine against core split; engine ports and roles (ACCEPTED)
 **Rests on:** MT-CP §1, §3, §7; blueprint §4.1; `engine-boundaries.json` (`state_writer: trusted_core`, `engine_forbidden`); ROLE_CONTRACTS. Answers plan-review findings F7 and F15.
 
 1. **The Engineering engine** (`src/mtac/engines/engineering/`, operation `engineering.implement`) covers **agent execution only**. It takes a prepared attempt workspace and the task brief, runs the provider through a gateway port given in its context, and returns an `EngineResult` proposal: the provider outcome and session reference. **Capture, verification, gating and every state change stay core steps**, each committed with a fence check (TD-003). The engine publishes nothing and writes nothing to the store.
@@ -184,7 +184,7 @@ Pulling any of these forward needs the owner.
 - **R11.** `EngineRequest.role` is required and has no default. The existing request builders in `core/acceptance.py`, `core/architecture.py` and `core/planning.py` pass PLANNER_ARCHITECT.
 - **R12.** The enum is `RuntimeRole`, which is distinct from the authority enum `ports.messages.Role`.
 
-## TD-006: multi-task candidate lineage and per-task oracle (PROPOSED)
+## TD-006: multi-task candidate lineage and per-task oracle (ACCEPTED)
 **Rests on:** blueprint §7 ("no shared writable candidate tree", "changes after verification invalidate relevant evidence"); `domain/acceptance.py` `task_oracles` ("what a P06 task run is checked by"); ADR-008. Answers plan-review finding F1.
 
 1. **Base.** A task's attempt workspace is prepared from the **latest ACCEPTED candidate of the same run**, or from the contract's base commit when there is none. With one worker, accepted candidates form a single chain. The chain is recorded in the checkpoints.
@@ -220,7 +220,7 @@ Pulling any of these forward needs the owner.
 - **C2.** For both scopes the process exit code must agree with the **full** report: it is non-zero exactly when the full report contains a non-pass. A TASK verdict additionally requires every test of the cumulative set to pass. A TASK-scope PASS can therefore come with a non-zero exit code only when an out-of-set test failed, and that is recorded in the counts.
 - **C3.** There is one producer of `test.completed` v2 for every path. The G03 slice path emits `scope: FULL`, `task_id: null`. Readers treat v1 events already in a journal as FULL.
 
-## TD-007: review and approval step for a task (PROPOSED)
+## TD-007: review and approval step for a task (ACCEPTED)
 **Rests on:** `state-machines.json` (REVIEWING→ACCEPTED "governor approves candidate"); `core/governor.py`; MT-CP §3 `approval.required` / `approval.submit`; the `require_independent_review` ceiling. Answers plan-review finding F2.
 
 1. **Stop at REVIEWING.** A step that reaches REVIEWING publishes the durable event `approval.required`: task, candidate SHA, verification id, scope and expiry. That event is registered now, as in the MT-CP §3 catalog. The task then waits. Other eligible tasks may still run.
@@ -239,7 +239,7 @@ Pulling any of these forward needs the owner.
 - **N1.** The task gate is `Governor.decide_task_gate(project, run, task, candidate, expected_set_sha256)`. It requires a TASK-scope PASS for exactly that task, set hash and candidate. Across scopes, the latest result for the candidate wins, so a later FULL FAILED overrides an earlier TASK PASS. `decide_gate` (the G03 path) is unchanged and accepts only a FULL PASS.
 - **N2.** `gate.passed` keeps its schema. Its `evidence_ref` points to the v2 `test.completed`, which carries the scope. The G06 packet says this, so a task-scope gate is not read as a full-suite gate.
 
-## TD-008: task and run events; snapshot query (PROPOSED)
+## TD-008: task and run events; snapshot query (ACCEPTED)
 **Rests on:** MT-CP §3 catalog and §4 ("atomic state + event update"); COM-005 and COM-027 (snapshot, projection). Answers plan-review findings F8 and F13.
 
 1. **One durable event per transition.** Every committed task transition emits exactly one durable event, and every event uses the same payload: `{task_id, from, to, revision, attempt, fence, action, failure_class, candidate_sha}`.
@@ -255,3 +255,5 @@ Pulling any of these forward needs the owner.
 **Revision 3 (answers M3):**
 - `task.started` keeps its v1 schema exactly as `specs/v060/topic-registry.json` defines it: `{revision, status: IMPLEMENTING}`. Task and attempt ids travel in the envelope scope; fence and action live in the checkpoint.
 - The uniform payload applies only to `task.blocked`, `task.accepted` and `task.state_changed`, which the spec file does not define.
+
+**Amendment A1 (WP-04, team decision recorded before coding):** item 2 names no event for INITIALIZING→RUNNING. All run transitions after `run.started` use one payload `{revision, from, to, reason}` (`reason` is a stop reason or null). `run.completed`, `run.stopped`, `run.paused` and `run.resumed` keep their catalog or TD names, and every other run transition (INITIALIZING→RUNNING) uses the new topic `run.state_changed`. `approval.required` (TD-007 item 1) carries `{task_id, candidate_sha, verification_id, scope, expected_set_sha256, expires_at}`.

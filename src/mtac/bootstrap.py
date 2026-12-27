@@ -32,6 +32,7 @@ from mtac.infrastructure.oracle_runner import ProtectedOracleRunner
 from mtac.infrastructure.lesson_store import SQLiteLessonStore
 from mtac.infrastructure.research_store import SQLiteResearchStore
 from mtac.infrastructure.scoped_memory import SQLiteMemoryStore
+from mtac.infrastructure.runtime_store import SQLiteRuntimeStore
 from mtac.infrastructure.sqlite_store import SQLiteStore
 from mtac.infrastructure.tree_hasher import FsTreeHasher
 from mtac.infrastructure.workflow_store import SQLiteWorkflowStore
@@ -118,7 +119,8 @@ def build_core(platform: Platform, clock=utc_now, new_id=new_uuid, owner_sid=Non
         workflow = ResearchWorkflow(research, SQLiteWorkflowStore(store), clock)
         lessons = LessonService(SQLiteLessonStore(store, memory), research, clock)
         facade = CoreFacade(registry, store, clock, new_id, state, lambda: platform.config.load().hash,
-                            memory=memory, research=workflow, lessons=lessons)
+                            memory=memory, research=workflow, lessons=lessons,
+                            runtime=SQLiteRuntimeStore(store))          # P06 run-time store (WP-P06-03/04)
         owner = store.claim_owner(owner_sid or winfolders.current_user_sid())
         return Core(facade, Governor(facade, store, clock, governor_id),
                     IntegrityGuard(facade, store, FsTreeHasher(platform.paths), security_id), store, registry,

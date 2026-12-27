@@ -72,7 +72,7 @@ def _refusal(exc):
 
 class CoreFacade:
     def __init__(self, registry, store, clock, new_id, state_identity, config_hash, memory=None, research=None,
-                 lessons=None):
+                 lessons=None, runtime=None):
         """`clock()` returns an aware UTC datetime; `new_id()` returns a fresh UUID string; `state_identity` is the
         trusted Caller the core itself uses for state events (role STATE_MANAGER); `config_hash()` returns the hash
         of the current effective configuration snapshot (a frozen contract must match it to start). `memory` is the
@@ -119,11 +119,24 @@ class CoreFacade:
             self._commands.update({'lesson.propose': self._lesson_propose, 'lesson.promote': self._lesson_promote,
                                    'lesson.quarantine': self._lesson_quarantine, 'lesson.reject': self._lesson_reject})
             self._queries['lesson.get'] = self._lesson_get
+        # P06 run-time (WP-P06-04): operator intents checked against the run revision (TD-003 item 3, R4), the
+        # run.tasks snapshot (TD-008 item 3) and the CONTROL ack (TD-004 item 2). Offered only with a runtime store.
+        self._runtime = runtime
+        self._run_intents, self._controls = {}, {}
+        if runtime is not None:
+            self._run_intents = {'run.cancel': self._intent_cancel, 'run.pause': self._intent_pause,
+                                 'run.resume': self._intent_resume}
+            self._controls = {'subscription.ack': self._control_ack}
+            self._queries['run.tasks'] = self._run_tasks
 
     # ---------------------------------------------------------------- commands
     def dispatch(self, command):
         if not isinstance(command, Command):
             raise ContractError('not_a_command', 'command')
+        if command.topic in self._controls:
+            return self._control(command)
+        if command.topic in self._run_intents:
+            return self._run_intent(command)
         try:
             topic = self._admit(command, self._commands, MessageType.COMMAND)
             if command.idempotency_key is None or command.expected_revision is None:
@@ -180,6 +193,119 @@ class CoreFacade:
             return CommandResult(command.command_id, command.correlation_id, ResultStatus.FAILED,
                                  error=ErrorInfo('internal.error', ErrorClass.FATAL,
                                                  'The command failed and nothing was changed.'))
+
+    # ---------------------------------------------------------------- P06: run intents and CONTROL
+    def _run_intent(self, command):
+        """run.cancel / run.pause / run.resume (TD-003 item 3, R4): checks and bumps the **run** revision, never the
+        project revision; commits an intent only, with a durable receipt (ACCEPTED). The scheduler acts on it at its
+        next step. Idempotent by key like every command."""
+        try:
+            topic = self._admit(command, self._run_intents, MessageType.COMMAND)
+            if command.idempotency_key is None or command.expected_revision is None or \
+                    command.payload.get('idempotency_key') != command.idempotency_key or \
+                    command.payload.get('expected_revision') != command.expected_revision:
+                raise Rejected('command.inconsistent', ErrorClass.FATAL,
+                               'Revision and idempotency key are required and must match the payload.')
+            digest = canonical_hash({'topic': command.topic, 'schema_version': command.schema_version,
+                                     'project_id': command.project_id, 'run_id': command.run_id,
+                                     'payload': thaw_json(command.payload)})
+            key = ReceiptKey(command.project_id, command.caller.principal, command.topic, command.idempotency_key)
+            with self._store.transaction() as tx:
+                prior = tx.get_receipt(key)
+                if prior is not None:
+                    if prior.digest != digest:
+                        raise Rejected('idempotency.conflict', ErrorClass.FATAL,
+                                       'This idempotency key was already used for a different request.')
+                    return CommandResult(command.command_id, command.correlation_id, prior.status,
+                                         thaw_json(prior.result), receipt_id=prior.receipt_id)
+                run = tx.get_run(command.project_id, command.run_id)
+                control = self._runtime.control(command.project_id, command.run_id, tx=tx)
+                if run is None or control is None:
+                    raise Rejected('run.unknown', ErrorClass.FATAL, 'Unknown or not yet materialized run.')
+                if command.expected_revision != run.revision:
+                    raise Rejected('revision.stale', ErrorClass.BLOCKED, 'The run changed; reload and retry.')
+                if not run.active:
+                    raise Rejected('run.terminal', ErrorClass.BLOCKED, 'The run has ended.')
+                control = self._run_intents[topic.name](run, control)
+                self._runtime.put_control(control, tx=tx)
+                tx.put_run(RunRecord(run.project_id, run.run_id, run.state, run.revision + 1, run.contract_hash,
+                                     run.created_at))
+                result = {'run_revision': run.revision + 1, 'stop_intent': control.stop_intent,
+                          'pause_intent': control.pause_intent}
+                receipt = Receipt(key, digest, 'rcpt-' + self._new_id(), ResultStatus.ACCEPTED, result, self._clock())
+                tx.put_receipt(receipt)
+            return CommandResult(command.command_id, command.correlation_id, ResultStatus.ACCEPTED, result,
+                                 receipt_id=receipt.receipt_id)
+        except Rejected as r:
+            return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED, error=r.error)
+        except (ContractError, DomainError) as exc:
+            return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED,
+                                 error=_refusal(exc))
+        except Exception:                                    # noqa: BLE001 - rolled back; no internals leak out
+            return CommandResult(command.command_id, command.correlation_id, ResultStatus.FAILED,
+                                 error=ErrorInfo('internal.error', ErrorClass.FATAL,
+                                                 'The command failed and nothing was changed.'))
+
+    @staticmethod
+    def _intent_cancel(run, control):
+        if control.stop_intent:
+            return control
+        return control.with_(stop_intent=True, stop_reason='operator_cancel')
+
+    @staticmethod
+    def _intent_pause(run, control):
+        if control.stop_intent:
+            raise Rejected('run.stopping', ErrorClass.BLOCKED, 'The run is stopping.')
+        if run.state is not RunState.RUNNING:
+            raise Rejected('run.not_running', ErrorClass.BLOCKED, 'Only a running run can be paused.')
+        return control.with_(pause_intent=True)
+
+    @staticmethod
+    def _intent_resume(run, control):
+        if control.stop_intent:
+            raise Rejected('run.stopping', ErrorClass.BLOCKED, 'The run is stopping.')
+        if run.state is not RunState.PAUSED and not control.pause_intent:
+            raise Rejected('run.not_paused', ErrorClass.BLOCKED, 'The run is not paused.')
+        return control.with_(pause_intent=False)
+
+    def _control(self, command):
+        """CONTROL branch (TD-004 item 2): no expected revision, no receipt, no project revision change."""
+        try:
+            self._admit(command, self._controls, MessageType.CONTROL)
+            return self._controls[command.topic](command)
+        except Rejected as r:
+            return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED, error=r.error)
+        except (ContractError, DomainError) as exc:
+            return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED,
+                                 error=_refusal(exc))
+
+    def _control_ack(self, command):
+        p = command.payload
+        if p['stream_id'] != stream_of(command.project_id):
+            raise deny()                                    # a reader acks only its own project's stream
+        subscriber = command.caller.principal + ':' + p['client_id']     # COM-026: never another reader's offset
+        last = self._runtime.ack(command.project_id, subscriber, p['stream_id'], p['epoch'], p['sequence'])
+        return CommandResult(command.command_id, command.correlation_id, ResultStatus.SUCCEEDED,
+                             {'last_ack': last})
+
+    def _run_tasks(self, r, query):
+        """Snapshot (TD-008 item 3): run state, revision and intents, every task, as_of_sequence and epoch, from one
+        read transaction."""
+        run = r.get_run(query.project_id, query.run_id)
+        if run is None:
+            raise Rejected('run.unknown', ErrorClass.FATAL, 'Unknown run.')
+        control = self._runtime.control(query.project_id, query.run_id, tx=r)
+        tasks = self._runtime.tasks(query.project_id, query.run_id, tx=r)
+        return ({'run_id': run.run_id, 'state': run.state.value, 'revision': run.revision,
+                 'materialized': control is not None,
+                 'stop_intent': bool(control and control.stop_intent),
+                 'pause_intent': bool(control and control.pause_intent),
+                 'chain_head': control.chain_head if control else None,
+                 'epoch': r._epoch,
+                 'tasks': [{'task_id': t.task_id, 'state': t.state.value, 'revision': t.revision,
+                            'attempts_used': t.attempts_used, 'max_attempts': t.max_attempts,
+                            'depends_on': list(t.depends_on), 'hold': t.hold} for t in tasks]},
+                r.last_sequence(stream_of(query.project_id)))
 
     def _admit(self, msg, table, mtype):
         """Steps 1-3: allowlist, registry, authorization, scope and payload. Raises Rejected."""
