@@ -1,0 +1,19 @@
+{
+ "passed": true,
+ "checks": {
+  "main.completed": true,
+  "main.all_accepted": true,
+  "main.t_store_retried_once": true,
+  "main.retry_same_base": true,
+  "main.lineage": true,
+  "main.measured_failure": true,
+  "main.full_scope_pass": true,
+  "main.rec01": true,
+  "quarantine.task_quarantined": true,
+  "quarantine.run_stopped": true,
+  "quarantine.integrity_reason": true,
+  "quarantine.rec01": true
+ },
+ "elapsed_s": 45.1
+}
+EXIT=0

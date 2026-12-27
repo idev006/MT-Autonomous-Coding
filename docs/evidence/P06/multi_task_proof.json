@@ -1,0 +1,413 @@
+{
+ "kind": "OFFLINE DRY RUN (recorded-stream double; not live)",
+ "started_utc": "20261227T193619Z",
+ "python": "3.13.5",
+ "os": "Windows-11-10.0.26300-SP0",
+ "oracle_sha256": "11a5488ad0c4a4d366207f66ef384eae36739581a881c169df41031652270e93",
+ "runs": {
+  "main": {
+   "run_id": "run-b2b8999f",
+   "run_state": "COMPLETED",
+   "stop_reason": null,
+   "final_suite_passed": true,
+   "base_commit": "9c0d363304730799a0a23ad0a65ede9fe91ea525",
+   "chain_head": "b60c752a1eb3380b755040c13445092799fd0995",
+   "tasks": {
+    "t-model": {
+     "state": "ACCEPTED",
+     "attempts_used": 1,
+     "hold": false,
+     "attempts": [
+      {
+       "ordinal": 1,
+       "base_commit": "9c0d363304730799a0a23ad0a65ede9fe91ea525"
+      }
+     ]
+    },
+    "t-service": {
+     "state": "ACCEPTED",
+     "attempts_used": 1,
+     "hold": false,
+     "attempts": [
+      {
+       "ordinal": 1,
+       "base_commit": "6fc6a8966854cd8a2c59d74e3e4a92043d953f38"
+      }
+     ]
+    },
+    "t-store": {
+     "state": "ACCEPTED",
+     "attempts_used": 2,
+     "hold": false,
+     "attempts": [
+      {
+       "ordinal": 1,
+       "base_commit": "ae04358ce11a0f79bbacf9e84207fd2185e43062"
+      },
+      {
+       "ordinal": 2,
+       "base_commit": "ae04358ce11a0f79bbacf9e84207fd2185e43062"
+      }
+     ]
+    }
+   },
+   "steps": [
+    [
+     "running",
+     null,
+     null
+    ],
+    [
+     "promoted",
+     null,
+     "t-model"
+    ],
+    [
+     "started",
+     "t-model",
+     "att-d4214e25-77b3-4471-a3a1-9d0f6755abfc"
+    ],
+    [
+     "captured",
+     "t-model",
+     "ae04358ce11a0f79bbacf9e84207fd2185e43062"
+    ],
+    [
+     "reviewing",
+     "t-model",
+     "ae04358ce11a0f79bbacf9e84207fd2185e43062"
+    ],
+    [
+     "awaiting_approval",
+     "t-model",
+     "ae04358ce11a0f79bbacf9e84207fd2185e43062"
+    ],
+    [
+     "accepted",
+     "t-model",
+     "ae04358ce11a0f79bbacf9e84207fd2185e43062"
+    ],
+    [
+     "promoted",
+     null,
+     "t-store"
+    ],
+    [
+     "started",
+     "t-store",
+     "att-cd96cc57-b914-4e71-9db4-8ac8c1ad8c3e"
+    ],
+    [
+     "captured",
+     "t-store",
+     "10ad583e57dd9c2be439271588e24baf08c6adb2"
+    ],
+    [
+     "blocked",
+     "t-store",
+     "TEST_FAILURE/RETRY tests.failed"
+    ],
+    [
+     "promoted",
+     null,
+     "t-store"
+    ],
+    [
+     "started",
+     "t-store",
+     "att-5ad4e9bc-dfa4-4e28-9b39-c42122e9e23b"
+    ],
+    [
+     "captured",
+     "t-store",
+     "6fc6a8966854cd8a2c59d74e3e4a92043d953f38"
+    ],
+    [
+     "reviewing",
+     "t-store",
+     "6fc6a8966854cd8a2c59d74e3e4a92043d953f38"
+    ],
+    [
+     "awaiting_approval",
+     "t-store",
+     "6fc6a8966854cd8a2c59d74e3e4a92043d953f38"
+    ],
+    [
+     "accepted",
+     "t-store",
+     "6fc6a8966854cd8a2c59d74e3e4a92043d953f38"
+    ],
+    [
+     "promoted",
+     null,
+     "t-service"
+    ],
+    [
+     "started",
+     "t-service",
+     "att-54785d1e-f96c-4019-85f3-5ef402597c61"
+    ],
+    [
+     "captured",
+     "t-service",
+     "b60c752a1eb3380b755040c13445092799fd0995"
+    ],
+    [
+     "reviewing",
+     "t-service",
+     "b60c752a1eb3380b755040c13445092799fd0995"
+    ],
+    [
+     "awaiting_approval",
+     "t-service",
+     "b60c752a1eb3380b755040c13445092799fd0995"
+    ],
+    [
+     "accepted",
+     "t-service",
+     "b60c752a1eb3380b755040c13445092799fd0995"
+    ],
+    [
+     "completed",
+     null,
+     "b60c752a1eb3380b755040c13445092799fd0995"
+    ]
+   ],
+   "verifications": [
+    {
+     "verification_id": "ver-task-e159fbde-cbec-4ab0-9fb4-2402ecff86ef",
+     "scope": "TASK",
+     "task_id": "t-model",
+     "candidate_sha": "ae04358ce11a0f79bbacf9e84207fd2185e43062",
+     "status": "PASSED",
+     "reason": "tests.passed",
+     "exit_code": 1,
+     "expected": 3,
+     "passed": 1,
+     "failed": 0,
+     "errors": 2,
+     "skipped": 0,
+     "expected_set_sha256": "a8b1a31e2234ce14006fec3fcad9d278c254a284aad50e95e8bcb059e798640d",
+     "report_sha256": "5fe497cb8e05532a46453f84aa669ca349fcea2f3c5335e71b28674d5a9ea9d1"
+    },
+    {
+     "verification_id": "ver-task-b2ee26db-2dac-4f31-95b3-7a52d02fa86d",
+     "scope": "TASK",
+     "task_id": "t-store",
+     "candidate_sha": "10ad583e57dd9c2be439271588e24baf08c6adb2",
+     "status": "FAILED",
+     "reason": "tests.failed",
+     "exit_code": 1,
+     "expected": 3,
+     "passed": 1,
+     "failed": 1,
+     "errors": 1,
+     "skipped": 0,
+     "expected_set_sha256": "d4c79179252763028d44cc67d7f6f88255d7b70b3d343ba64f15b3d73d6d47b3",
+     "report_sha256": "d042cb30d4c38f4498c22bb0779aa5319b933ab1825c89561e180a9ac809d708"
+    },
+    {
+     "verification_id": "ver-task-e369a8f5-d497-42c8-be62-436f47ca2882",
+     "scope": "TASK",
+     "task_id": "t-store",
+     "candidate_sha": "6fc6a8966854cd8a2c59d74e3e4a92043d953f38",
+     "status": "PASSED",
+     "reason": "tests.passed",
+     "exit_code": 1,
+     "expected": 3,
+     "passed": 2,
+     "failed": 0,
+     "errors": 1,
+     "skipped": 0,
+     "expected_set_sha256": "d4c79179252763028d44cc67d7f6f88255d7b70b3d343ba64f15b3d73d6d47b3",
+     "report_sha256": "2e768da4443f0aa5f5adeefadcffd1027a85dacc178603a2d924bdd915f8fe4e"
+    },
+    {
+     "verification_id": "ver-task-5aa62d7a-7948-4c6a-9be3-061e9b091bc3",
+     "scope": "TASK",
+     "task_id": "t-service",
+     "candidate_sha": "b60c752a1eb3380b755040c13445092799fd0995",
+     "status": "PASSED",
+     "reason": "tests.passed",
+     "exit_code": 0,
+     "expected": 3,
+     "passed": 3,
+     "failed": 0,
+     "errors": 0,
+     "skipped": 0,
+     "expected_set_sha256": "3c5e319995b5979fdb6e10fd13f186fda64c4c602e92e32ad5153448bb414e88",
+     "report_sha256": "1f4179902b974b35a96bd2acd20d9595a9f78eee2df1198e2b2d3430802641c3"
+    },
+    {
+     "verification_id": "ver-full-226cdd65-c3ac-4db3-8d8b-068902b87003",
+     "scope": "FULL",
+     "task_id": null,
+     "candidate_sha": "b60c752a1eb3380b755040c13445092799fd0995",
+     "status": "PASSED",
+     "reason": "tests.passed",
+     "exit_code": 0,
+     "expected": 3,
+     "passed": 3,
+     "failed": 0,
+     "errors": 0,
+     "skipped": 0,
+     "expected_set_sha256": "ee26ca26b134c0a8867cc03dfc727bbc1f2d9febc669c6138c9d8a141489934f",
+     "report_sha256": "f34728040129a53c75198593a852c93b6795105ca5d19e2900af713c5b56bf55"
+    }
+   ],
+   "approvals": [
+    {
+     "candidate_sha": "ae04358ce11a0f79bbacf9e84207fd2185e43062",
+     "status": "SUCCEEDED",
+     "kind": "HARNESS approval for an offline dry run - NOT an owner approval"
+    },
+    {
+     "candidate_sha": "6fc6a8966854cd8a2c59d74e3e4a92043d953f38",
+     "status": "SUCCEEDED",
+     "kind": "HARNESS approval for an offline dry run - NOT an owner approval"
+    },
+    {
+     "candidate_sha": "b60c752a1eb3380b755040c13445092799fd0995",
+     "status": "SUCCEEDED",
+     "kind": "HARNESS approval for an offline dry run - NOT an owner approval"
+    }
+   ],
+   "event_topics": {
+    "run.started": 1,
+    "run.state_changed": 1,
+    "task.state_changed": 14,
+    "task.started": 4,
+    "candidate.created": 4,
+    "test.started": 5,
+    "test.completed": 5,
+    "approval.required": 3,
+    "approval.granted": 3,
+    "gate.passed": 3,
+    "task.accepted": 3,
+    "task.blocked": 1,
+    "run.completed": 1
+   },
+   "rec01": {
+    "replay_equals_stored": true,
+    "checkpoints": 22,
+    "task_events": 22,
+    "checkpoint_seq_contiguous": true
+   }
+  },
+  "quarantine": {
+   "run_id": "run-3fed7492",
+   "run_state": "STOPPED",
+   "stop_reason": "integrity",
+   "final_suite_passed": false,
+   "base_commit": "6e928109c1dc780a3af0b39fe7bf8e0f66babd31",
+   "chain_head": "6e928109c1dc780a3af0b39fe7bf8e0f66babd31",
+   "tasks": {
+    "t-model": {
+     "state": "QUARANTINED",
+     "attempts_used": 1,
+     "hold": false,
+     "attempts": [
+      {
+       "ordinal": 1,
+       "base_commit": "6e928109c1dc780a3af0b39fe7bf8e0f66babd31"
+      }
+     ]
+    },
+    "t-service": {
+     "state": "BACKLOG",
+     "attempts_used": 0,
+     "hold": false,
+     "attempts": []
+    },
+    "t-store": {
+     "state": "BACKLOG",
+     "attempts_used": 0,
+     "hold": false,
+     "attempts": []
+    }
+   },
+   "steps": [
+    [
+     "running",
+     null,
+     null
+    ],
+    [
+     "promoted",
+     null,
+     "t-model"
+    ],
+    [
+     "started",
+     "t-model",
+     "att-7d3c7a89-81ca-4c04-9d40-026096baa5b3"
+    ],
+    [
+     "captured",
+     "t-model",
+     "6bb4e232c4cae56c2b40b6a7f9d716c4341dbe5b"
+    ],
+    [
+     "quarantined",
+     "t-model",
+     "INTEGRITY/QUARANTINE suite.tampered"
+    ],
+    [
+     "stopped",
+     null,
+     "integrity"
+    ]
+   ],
+   "verifications": [
+    {
+     "verification_id": "ver-task-3e41db1f-14c9-4333-8abe-95db9625bfe1",
+     "scope": "TASK",
+     "task_id": "t-model",
+     "candidate_sha": "6bb4e232c4cae56c2b40b6a7f9d716c4341dbe5b",
+     "status": "INVALID",
+     "reason": "suite.tampered",
+     "exit_code": null,
+     "expected": 0,
+     "passed": 0,
+     "failed": 0,
+     "errors": 0,
+     "skipped": 0,
+     "expected_set_sha256": "a8b1a31e2234ce14006fec3fcad9d278c254a284aad50e95e8bcb059e798640d",
+     "report_sha256": null
+    }
+   ],
+   "approvals": [],
+   "event_topics": {
+    "run.started": 1,
+    "run.state_changed": 1,
+    "task.state_changed": 4,
+    "task.started": 1,
+    "candidate.created": 1,
+    "test.completed": 1,
+    "run.stopped": 1
+   },
+   "rec01": {
+    "replay_equals_stored": true,
+    "checkpoints": 5,
+    "task_events": 5,
+    "checkpoint_seq_contiguous": true
+   }
+  }
+ },
+ "checks": {
+  "main.completed": true,
+  "main.all_accepted": true,
+  "main.t_store_retried_once": true,
+  "main.retry_same_base": true,
+  "main.lineage": true,
+  "main.measured_failure": true,
+  "main.full_scope_pass": true,
+  "main.rec01": true,
+  "quarantine.task_quarantined": true,
+  "quarantine.run_stopped": true,
+  "quarantine.integrity_reason": true,
+  "quarantine.rec01": true
+ },
+ "passed": true,
+ "elapsed_s": 45.1
+}

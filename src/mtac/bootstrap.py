@@ -249,3 +249,20 @@ def build_engine_host(entries=None) -> EngineHost:
         host.register(e.factory())
     host.start()
     return host
+
+
+def build_scheduler(core: Core, execution: Execution, verifier: TrustedVerifier, oracle_root, oracle_base,
+                    engines: EngineHost = None, clock=utc_now, notify=None):
+    """The P06 scheduler (WP-P06-07/09) over the real effects: the Engineering engine through `EngineHost.execute`
+    with the gateway port bound by the core, Git candidates, and the trusted verifier with task or full scope."""
+    from mtac.core.pipeline import Pipeline
+    from mtac.core.scheduler import Scheduler
+    if execution.candidates is None:
+        from mtac.ports.messages import ContractError
+        raise ContractError('git_required', 'git')
+    engines = engines or build_engine_host()
+    capture = Caller('core.capture', frozenset({Role.TRUSTED_CAPTURE}), core.projects)
+    effects = Pipeline(core.facade, core.store, engines, execution.gateway, execution.candidates, verifier, capture,
+                       clock, new_uuid, oracle_root, oracle_base)
+    return Scheduler(core.facade, core.store, SQLiteRuntimeStore(core.store), core.governor, effects, clock,
+                     new_uuid, 'core.scheduler', notify=notify)
