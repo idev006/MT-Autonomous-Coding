@@ -23,7 +23,7 @@ from mtac.domain import plan as pl
 from mtac.domain.architecture import BaselineRef, DesignState
 from mtac.domain.common import DomainError
 from mtac.domain.product import DocRef
-from mtac.ports.engine import EngineOutcome, EngineRequest, EngineResult
+from mtac.ports.engine import EngineOutcome, EngineRequest, EngineResult, RuntimeRole  # TD-005 R11
 
 OPERATION = 'planning.propose'
 SCHEMA_VERSION = 1
@@ -59,7 +59,7 @@ def planning_request(execution_id, design, baseline, requirements):
         'project_id': baseline.project_id, 'baseline': [baseline.seq, baseline.content_hash],
         'design': [design.id, design.version, design.content_hash],
         'elements': [[e.id, e.kind.value, e.name, list(e.requirement_ids)] for e in design.elements],
-        'requirements': needs})
+        'requirements': needs}, RuntimeRole.PLANNER_ARCHITECT)
 
 
 def _thaw(value):

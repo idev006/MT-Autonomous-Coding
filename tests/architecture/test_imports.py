@@ -76,6 +76,27 @@ class ImportRules(unittest.TestCase):
         self.assertEqual(self.check(lambda layer: ['mtac.core', 'mtac.application', 'mtac.shells', 'mtac.engines',
                                                    'mtac.bootstrap'] if layer == 'infrastructure' else []), [])
 
+    def test_engines_import_only_ports_domain_and_stdlib(self):     # TD-005 item 4; engine_forbidden
+        import sys
+        engines = [p for p in modules() if layer_of(p) == 'engines' or p.parent.parent == SRC / 'engines']
+        self.assertTrue(engines)                                     # control: the rule applies to real code
+        bad = []
+        for p in engines:
+            for name in imports_of(p):
+                top = name.split('.')[0]
+                if top == 'mtac':
+                    if not any(name == m or name.startswith(m + '.') for m in ('mtac.ports', 'mtac.domain',
+                                                                                'mtac.engines')):
+                        bad.append((str(p.relative_to(SRC)), name))
+                elif top not in sys.stdlib_module_names or top in ('sqlite3', 'subprocess', 'socket', 'ctypes'):
+                    bad.append((str(p.relative_to(SRC)), name))
+        self.assertEqual(bad, [])
+
+    def test_only_bootstrap_reads_the_engine_registry(self):         # TD-005 item 5
+        readers = sorted(str(p.relative_to(SRC)) for p in modules() if layer_of(p) != 'engines'
+                         and any(n == 'mtac.engines' or n.startswith('mtac.engines.') for n in imports_of(p)))
+        self.assertEqual(readers, ['bootstrap.py'])
+
     def test_platform_has_no_upward_dependency(self):
         self.assertEqual(self.check(lambda layer: ['mtac.application', 'mtac.core', 'mtac.shells']
                                     if layer == 'platform' else []), [])

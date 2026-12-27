@@ -13,7 +13,11 @@ processes are stopped through the process-tree runner (WP-P03-08), not here.
 """
 import threading
 
-from mtac.ports.engine import (SERVICE_EDGES, EnginePort, ManagedLifecycle, ServiceState, check_transition)
+from types import MappingProxyType
+
+from mtac.ports.engine import (SERVICE_EDGES, EngineOutcome, EnginePort, EngineRequest, EngineResult,
+                               ExecutionContext, ManagedLifecycle, RuntimeRole, ServiceState, check_request_supported,
+                               check_role_ports, check_transition)
 from mtac.ports.messages import ContractError
 
 S = ServiceState
@@ -39,9 +43,15 @@ def _bounded(fn, timeout_s):
 
 
 class EngineHost:
-    def __init__(self, supported_majors=None, timeout_s=5.0):
+    def __init__(self, supported_majors=None, timeout_s=5.0, role_operations=None):
+        """`role_operations` is {RuntimeRole: frozenset of operation names}, from `mtac.engines.registry` via the
+        composition root (TD-005 items 2 and 5). A role absent from it may call no operation."""
         if not isinstance(timeout_s, (int, float)) or not 0 < timeout_s <= 300:
             raise ContractError('invalid_timeout', 'timeout_s')
+        table = dict(role_operations or {})
+        if not all(isinstance(k, RuntimeRole) and isinstance(v, frozenset) for k, v in table.items()):
+            raise ContractError('invalid_role_operations', 'role_operations')
+        self._role_ops = MappingProxyType(table)
         self._majors = dict(supported_majors or {})
         self._timeout = timeout_s
         self._engines, self._states, self._started = {}, {}, []
@@ -124,3 +134,20 @@ class EngineHost:
         if self._states.get(engine_id) is not S.READY:
             raise ContractError('engine_not_ready', engine_id)
         return self._engines[engine_id][0]
+
+    def execute(self, engine_id, request, ctx):
+        """The core's one way to run an engine (TD-005 item 2, ROLE-01). Refused before the engine runs: an engine
+        that is not READY, an operation outside the request role's allowlist or the engine's descriptor, and a
+        context holding a port the role may not have. The result is a proposal only; a mismatched execution id is
+        refused."""
+        if not isinstance(request, EngineRequest) or not isinstance(ctx, ExecutionContext):
+            raise ContractError('invalid_engine_call', 'request')
+        engine = self.engine(engine_id)
+        if request.operation not in self._role_ops.get(request.role, frozenset()):
+            raise ContractError('operation_not_allowed_for_role', request.operation)
+        check_role_ports(request.role, ctx.ports)
+        check_request_supported(self._engines[engine_id][1], request)
+        result = engine.execute(request, ctx)
+        if not isinstance(result, EngineResult) or result.execution_id != request.execution_id:
+            raise ContractError('invalid_engine_result', engine_id)
+        return result

@@ -54,6 +54,26 @@ class EngineDescriptor:
         return int(self.version.split('.')[0])
 
 
+class RuntimeRole(Enum):
+    """The five runtime role groups of ROLE_CONTRACTS (DOC-008); distinct from the authority enum
+    `ports.messages.Role` (TD-005 R12)."""
+    DISCOVERY = 'DISCOVERY'
+    RESEARCH = 'RESEARCH'
+    PLANNER_ARCHITECT = 'PLANNER_ARCHITECT'
+    DEVELOPER = 'DEVELOPER'
+    REVIEWER = 'REVIEWER'
+
+
+# ROLE-01 (TD-005 item 3): the context ports each role may receive. Developer: the pre-bound provider run only.
+# Reviewer: read-only candidate access. Discovery, Research and Planner/Architect: no AI port in P06 (A-2, S-2).
+# Immutable: no role can change its own permissions.
+ROLE_PORTS = MappingProxyType({
+    RuntimeRole.DISCOVERY: frozenset(), RuntimeRole.RESEARCH: frozenset(),
+    RuntimeRole.PLANNER_ARCHITECT: frozenset(), RuntimeRole.DEVELOPER: frozenset({'gateway.run'}),
+    RuntimeRole.REVIEWER: frozenset({'candidate.read'}),
+})
+
+
 class CancellationToken:
     """Cooperative cancellation signal passed in the context. Cancelling only *requests* a stop; the core
     verifies actual process-tree termination separately (MT-CP §7)."""
@@ -98,6 +118,7 @@ class ExecutionContext:
     deadline: datetime
     token: CancellationToken
     report: Callable = None          # scoped event reporter supplied by the core (topic allowlist enforced there)
+    ports: object = MappingProxyType({})   # role-scoped ports (TD-005 item 2): {port name: callable}, read-only
 
     def __post_init__(self):
         check_id(self.project_id, 'project_id')
@@ -112,6 +133,10 @@ class ExecutionContext:
             raise ContractError('token_required', 'token')
         if self.report is not None and not callable(self.report):
             raise ContractError('invalid_reporter', 'report')
+        if not isinstance(self.ports, (dict, MappingProxyType)) or \
+                not all(isinstance(k, str) and OPERATION.match(k) and callable(v) for k, v in self.ports.items()):
+            raise ContractError('invalid_ports', 'ports')
+        object.__setattr__(self, 'ports', MappingProxyType(dict(self.ports)))
 
 
 @dataclass(frozen=True)
@@ -120,9 +145,12 @@ class EngineRequest:
     operation: str
     schema_version: int
     payload: object
+    role: RuntimeRole                # required, no default (TD-005 R11)
 
     def __post_init__(self):
         check_ref(self.execution_id, 'execution_id')
+        if not isinstance(self.role, RuntimeRole):
+            raise ContractError('invalid_role', 'role')
         if not isinstance(self.operation, str) or not OPERATION.match(self.operation):
             raise ContractError('invalid_operation', 'operation')
         check_count(self.schema_version, 'schema_version', 1)
@@ -200,6 +228,13 @@ class HealthStatus(Enum):
 @runtime_checkable
 class HealthProvider(Protocol):
     def health_check(self) -> HealthStatus: ...
+
+
+def check_role_ports(role, ports):
+    """ROLE-01: a context may hold only the ports its role allows."""
+    extra = set(ports) - ROLE_PORTS[role]
+    if extra:
+        raise ContractError('port_not_allowed_for_role', sorted(extra)[0])
 
 
 def check_request_supported(descriptor, request):

@@ -20,7 +20,7 @@ from types import MappingProxyType
 
 from mtac.domain import architecture as ar
 from mtac.domain.common import DomainError
-from mtac.ports.engine import EngineOutcome, EngineRequest, EngineResult
+from mtac.ports.engine import EngineOutcome, EngineRequest, EngineResult, RuntimeRole  # TD-005 R11
 
 OPERATION = 'architecture.propose'
 SCHEMA_VERSION = 1
@@ -49,7 +49,7 @@ def architecture_request(execution_id, baseline, requirements):
         needs.append([req.id, req.version, req.statement])
     return EngineRequest(execution_id, OPERATION, SCHEMA_VERSION,
                          {'project_id': baseline.project_id, 'baseline': [baseline.seq, baseline.content_hash],
-                          'requirements': needs})
+                          'requirements': needs}, RuntimeRole.PLANNER_ARCHITECT)
 
 
 def _thaw(value):

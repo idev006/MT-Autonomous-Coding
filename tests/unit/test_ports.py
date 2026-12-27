@@ -150,7 +150,7 @@ class UpperEngine:                                                   # a substit
 
 def drive(engine, payload):
     """A core-like caller that knows only the ports (COM-018: no concrete engine import)."""
-    req = eng.EngineRequest('exec-1', 'echo.run', 1, payload)
+    req = eng.EngineRequest('exec-1', 'echo.run', 1, payload, eng.RuntimeRole.DEVELOPER)
     eng.check_request_supported(engine.describe(), req)
     return engine.execute(req, context())
 
@@ -168,10 +168,10 @@ class EngineTests(unittest.TestCase):
 
     def test_preflight_rejects_unknown_operation_and_any_version_mismatch(self):
         d = descriptor(ops={'echo.run': 2})
-        self.assertEqual(reason(self, eng.check_request_supported, d, eng.EngineRequest('x', 'other.op', 2, {})),
+        self.assertEqual(reason(self, eng.check_request_supported, d, eng.EngineRequest('x', 'other.op', 2, {}, eng.RuntimeRole.DEVELOPER)),
                          'unsupported_operation')
         for v in (1, 3):                                              # no implicit downgrade or upgrade
-            self.assertEqual(reason(self, eng.check_request_supported, d, eng.EngineRequest('x', 'echo.run', v, {})),
+            self.assertEqual(reason(self, eng.check_request_supported, d, eng.EngineRequest('x', 'echo.run', v, {}, eng.RuntimeRole.DEVELOPER)),
                              'unsupported_schema_version')
 
     def test_result_cannot_carry_acceptance(self):
@@ -186,7 +186,9 @@ class EngineTests(unittest.TestCase):
     def test_context_has_no_service_locator_or_credentials(self):
         names = {f.name for f in dataclasses.fields(eng.ExecutionContext)}
         self.assertEqual(names, {'project_id', 'run_id', 'correlation_id', 'contract_hash', 'config_hash',
-                                 'deadline', 'token', 'report'})
+                                 'deadline', 'token', 'report', 'ports'})   # ports: role-scoped only (TD-005 item 2)
+        self.assertEqual(reason(self, eng.ExecutionContext, 'demo', 'run-1', U2, H, H, NOW, eng.CancellationToken(),
+                                ports={'gateway.run': 'not callable'}), 'invalid_ports')
         self.assertEqual(reason(self, eng.ExecutionContext, 'demo', 'run-1', U2, 'x', H, NOW, eng.CancellationToken()),
                          'invalid_hash')
         self.assertEqual(reason(self, eng.ExecutionContext, 'demo', 'run-1', U2, H, H, NOW.replace(tzinfo=None),
@@ -207,7 +209,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(t.reason, first)                              # first reason kept
         self.assertEqual(reason(self, t.raise_if_cancelled), 'cancelled')
         with self.assertRaises(ContractError):                          # engines observe the token
-            EchoEngine().execute(eng.EngineRequest('e', 'echo.run', 1, {}), context(t))
+            EchoEngine().execute(eng.EngineRequest('e', 'echo.run', 1, {}, eng.RuntimeRole.DEVELOPER), context(t))
 
     def test_engine_substitution_through_ports_only(self):              # COM-018 (part), ARCH-02 (part)
         a, b = EchoEngine(), UpperEngine()

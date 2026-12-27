@@ -469,7 +469,7 @@ class EngineHostTests(unittest.TestCase):                                     # 
         for impl in (Pure('worker', 'first'), Pure('worker', 'second')):
             h = self.host(impl)
             h.start()
-            req = eng.EngineRequest('e-1', 'x.run', 1, {})
+            req = eng.EngineRequest('e-1', 'x.run', 1, {}, eng.RuntimeRole.DEVELOPER)
             eng.check_request_supported(h.engine('worker').describe(), req)
             outputs.append(h.engine('worker').execute(req, ctx).proposals[0]['by'])
             h.stop()

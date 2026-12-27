@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from mtac.communication.topics import core_registry
+from mtac.core.engine_host import EngineHost
 from mtac.core.facade import CoreFacade
 from mtac.core.governor import Governor
 from mtac.core.integrity import IntegrityGuard
@@ -32,6 +33,7 @@ from mtac.infrastructure.oracle_runner import ProtectedOracleRunner
 from mtac.infrastructure.lesson_store import SQLiteLessonStore
 from mtac.infrastructure.research_store import SQLiteResearchStore
 from mtac.infrastructure.scoped_memory import SQLiteMemoryStore
+from mtac.engines import registry as engine_registry
 from mtac.infrastructure.runtime_store import SQLiteRuntimeStore
 from mtac.infrastructure.sqlite_store import SQLiteStore
 from mtac.infrastructure.tree_hasher import FsTreeHasher
@@ -236,3 +238,14 @@ def build_attempt_runner(core: Core, execution: Execution, verifier: TrustedVeri
     """One brief-to-verified-candidate attempt (WP-P03-10): gateway, Git candidates and the trusted verifier."""
     identity = Caller('core.capture', frozenset({Role.TRUSTED_CAPTURE}), core.projects)
     return AttemptRunner(core.facade, core.store, execution.gateway, execution.candidates, verifier, identity, clock)
+
+
+def build_engine_host(entries=None) -> EngineHost:
+    """The engine section (TD-005 items 2 and 5): every engine in `mtac.engines.registry`, registered and started, with
+    the role allowlist taken from the same list. The core calls engines only through `EngineHost.execute`."""
+    entries = engine_registry.ENGINES if entries is None else entries
+    host = EngineHost(role_operations=engine_registry.role_operations(entries))
+    for e in entries:
+        host.register(e.factory())
+    host.start()
+    return host

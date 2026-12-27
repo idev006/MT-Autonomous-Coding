@@ -25,7 +25,7 @@ from mtac.domain.common import DomainError
 from mtac.domain.manifest import Manifest, ManifestKind
 from mtac.domain.plan import PlanState
 from mtac.domain.product import DocRef
-from mtac.ports.engine import EngineOutcome, EngineRequest, EngineResult
+from mtac.ports.engine import EngineOutcome, EngineRequest, EngineResult, RuntimeRole  # TD-005 R11
 
 OPERATION = 'acceptance.propose'
 SCHEMA_VERSION = 1
@@ -65,7 +65,7 @@ def acceptance_request(execution_id, plan, baseline, requirements, manifest):
         'project_id': baseline.project_id, 'baseline': [baseline.seq, baseline.content_hash],
         'plan': [plan.id, plan.version, plan.content_hash],
         'tasks': [[t.id, t.title, list(t.requirement_ids), t.ready.expected_behavior] for t in plan.tasks],
-        'requirements': needs, 'test_files': [p for p, _ in manifest.entries]})
+        'requirements': needs, 'test_files': [p for p, _ in manifest.entries]}, RuntimeRole.PLANNER_ARCHITECT)
 
 
 def _thaw(value):
