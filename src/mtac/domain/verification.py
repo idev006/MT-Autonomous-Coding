@@ -7,7 +7,11 @@ The verdict is computed by the trusted side from what it observed. Agent stdout 
   positive control that must FAIL. A report where the control "passed" is forged or broken, and is invalid.
 - **Strict pass:** PASS only when every expected test passed, the control failed and the observed exit code agrees.
   A missing, skipped, expected-failure or zero-test result is not PASS.
+- **Task scope (P06, TD-006 rev 3 + C1–C3, A2):** with a `required` set the whole protected suite still runs and
+  every rule above still applies, including the control and the exit-code agreement with the FULL report; only the
+  final PASS decision looks at the required (cumulative) set. Out-of-set results stay in the counts.
 """
+import hashlib
 import ast
 import json
 import re
@@ -175,11 +179,45 @@ def parse_report(data):
     return doc['control'], results
 
 
-def evaluate(expected, nonce, report, exit_code, timed_out=False, cancelled=False):
+def resolve_oracles(refs, expected):
+    """TD-006 A2: each (path, test_id) names exactly one expected id of its module (equal, or ending with
+    '.' + test_id). Returns the frozenset of ids, or raises `missing_oracle`."""
+    out = set()
+    for ref in refs:
+        if not isinstance(ref, tuple) or len(ref) != 2 or not all(isinstance(x, str) and x for x in ref):
+            raise DomainError('missing_oracle', 'oracle_refs')
+        module = _module_name(ref[0])
+        if module is None:
+            raise DomainError('missing_oracle', 'oracle_refs')
+        hits = [t for t in expected if t.startswith(module + '.') and
+                (t == ref[1] or t.endswith('.' + ref[1]))]
+        if len(hits) != 1:
+            raise DomainError('missing_oracle', 'oracle_refs')
+        out.add(hits[0])
+    if not out:
+        raise DomainError('missing_oracle', 'oracle_refs')
+    return frozenset(out)
+
+
+def refs_sha256(refs):
+    """TD-006 A2: hash of a cumulative reference set (sorted `path::test_id` lines)."""
+    lines = sorted('%s::%s' % (p, t) for p, t in refs)
+    return hashlib.sha256('\n'.join(lines).encode('utf-8')).hexdigest()
+
+
+def ids_sha256(ids):
+    """TD-006 A2: hash of a FULL expected set (sorted id lines)."""
+    return hashlib.sha256('\n'.join(sorted(ids)).encode('utf-8')).hexdigest()
+
+
+def evaluate(expected, nonce, report, exit_code, timed_out=False, cancelled=False, required=None):
     """Verdict from observed facts only: the expected set (protected sources), the collector report bytes and the
-    exit code the OS reported. Every failure mode has a stable reason code."""
+    exit code the OS reported. Every failure mode has a stable reason code. `required` (TASK scope) is the resolved
+    cumulative oracle set; it must be a non-empty subset of `expected`."""
     if not isinstance(expected, frozenset) or not expected:
         raise DomainError('suite_empty', 'expected')
+    if required is not None and (not isinstance(required, frozenset) or not required or not required <= expected):
+        raise DomainError('missing_oracle', 'required')
     ctrl = control_id(nonce)
     base = Counts(expected=len(expected))
     if cancelled:
@@ -212,6 +250,15 @@ def evaluate(expected, nonce, report, exit_code, timed_out=False, cancelled=Fals
                        'tests.skipped' if all(v == 'skipped' for v in loader) else 'tests.import_error', counts)
     if set(observed) != expected:
         return Verdict(VerificationStatus.INVALID, 'suite.mismatch', counts)
+    if required is not None:                           # TASK scope: decided on the cumulative set only
+        mine = [observed[t] for t in required]
+        if all(v == 'passed' for v in mine):
+            return Verdict(VerificationStatus.PASSED, 'tests.passed', counts)
+        if any(v in ('failed', 'error') for v in mine):
+            return Verdict(VerificationStatus.FAILED, 'tests.failed', counts)
+        if any(v == 'skipped' for v in mine):
+            return Verdict(VerificationStatus.FAILED, 'tests.skipped', counts)
+        return Verdict(VerificationStatus.FAILED, 'tests.not_passed', counts)
     if all_passed:
         return Verdict(VerificationStatus.PASSED, 'tests.passed', counts)
     if counts.failed or counts.errors:

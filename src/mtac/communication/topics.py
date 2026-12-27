@@ -243,9 +243,11 @@ CORE_TOPICS = (
         'required': ['verification_id', 'candidate_sha', 'suite_hash', 'contract_hash', 'expected'],
         'properties': {'verification_id': _REF, 'candidate_sha': _SHA40, 'suite_hash': _HEX64,
                        'contract_hash': _HEX64, 'expected': _REV}}),
-    Topic('test.completed', MessageType.EVENT, 1, Role.TRUSTED_VERIFIER, ('project_id', 'run_id'), True, {
+    # v2 (TD-006 rev 3 + C3): scope, task_id, expected_set_sha256 on every path; readers treat v1 events as FULL
+    Topic('test.completed', MessageType.EVENT, 2, Role.TRUSTED_VERIFIER, ('project_id', 'run_id'), True, {
         'type': 'object', 'additionalProperties': False,
         'required': ['verification_id', 'candidate_sha', 'suite_hash', 'contract_hash', 'status', 'reason',
+                     'scope', 'task_id', 'expected_set_sha256',
                      'exit_code', 'expected', 'reported', 'passed', 'failed', 'errors', 'skipped', 'other',
                      'report_sha256', 'output_sha256', 'collector_sha256', 'environment_sha256',
                      'python_version', 'platform'],
@@ -260,7 +262,10 @@ CORE_TOPICS = (
                        'collector_sha256': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'},
                        'environment_sha256': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'},
                        'python_version': {'type': ['string', 'null'], 'maxLength': 32},
-                       'platform': {'type': ['string', 'null'], 'maxLength': 128}}}),
+                       'platform': {'type': ['string', 'null'], 'maxLength': 128},
+                       'scope': {'enum': ['TASK', 'FULL']},
+                       'task_id': {'type': ['string', 'null'], 'minLength': 1, 'maxLength': 64},
+                       'expected_set_sha256': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'}}}),
     # scoped memory (WP-P04-05; blueprint §5, §8). No topic names AGENT: agents reach memory only through the core's
     # MemoryService, bound to their project and run. The owner writes organization standards and consented
     # preferences, deletes and holds; scoped readers query their own project.

@@ -328,16 +328,30 @@ class CoreFacade:
             raise Rejected('payload.' + exc.reason, ErrorClass.FATAL, 'Invalid payload.') from None
         return topic
 
-    def _append(self, tx, topic_name, project_id, run_id, payload, correlation_id, causation_id, now):
+    def _append(self, tx, topic_name, project_id, run_id, payload, correlation_id, causation_id, now, task_id=None,
+                attempt_id=None):
         topic = self._reg.get(topic_name)
         if not self._state_identity.has(topic.authority):
             raise ContractError('core_lacks_authority', topic_name)
         stream = stream_of(project_id)
         ev = Event(topic_name, topic.schema_version, self._new_id(), self._state_identity.principal, correlation_id,
                    causation_id, now, payload, project_id=project_id, run_id=run_id, stream_id=stream,
-                   sequence=tx.last_sequence(stream) + 1)
+                   sequence=tx.last_sequence(stream) + 1, task_id=task_id, attempt_id=attempt_id)
         validate(ev.payload, topic.payload_schema)
         tx.append_event(ev)
+        return ev.sequence
+
+    def append_state_event(self, tx, topic_name, project_id, run_id, payload, correlation_id, task_id=None,
+                           attempt_id=None):
+        """For the trusted scheduler (WP-P06-07; MT-CP §4 "atomic state + event update"): append one state-manager
+        event inside the caller's open write transaction, so the task transition, its checkpoint and its event commit
+        together. Only topics the state identity has authority for. Returns the event's stream sequence."""
+        return self._append(tx, topic_name, project_id, run_id, payload, correlation_id, None, self._clock(),
+                            task_id, attempt_id)
+
+    def preflight(self, tx, project_id, contract_hash):
+        """Blueprint §7 preflight for the scheduler's fresh checks (TD-003 item 4). Raises Rejected."""
+        return self._preflight(tx, project_id, contract_hash)
 
     # ---------------------------------------------------------------- handlers
     def _preflight(self, tx, project_id, contract_hash):

@@ -65,8 +65,29 @@ def verification_reason(run, contract, active_suite_hash, completed, candidate_s
     last = mine[-1]
     if contract is None or last['contract_hash'] != run.contract_hash or             last['suite_hash'] != contract.acceptance_manifest_hash or active_suite_hash != last['suite_hash']:
         return 'verification.stale'
+    if last.get('scope', 'FULL') != 'FULL':           # TD-006 rev 3: the G03 gate needs a full-suite result;
+        return 'verification.scope_mismatch'           # v1 events (no scope) are FULL (C3)
     if last['status'] != 'PASSED':
         return 'verification.not_passed'
+    return None
+
+
+def task_verification_reason(run, contract, active_suite_hash, completed, candidate_sha, task_id, set_sha256):
+    """TD-007 N1: None when the LATEST result for this candidate (any scope) is a TASK-scope PASS for exactly this
+    task and cumulative set hash, against the frozen, still active suite. A later FULL FAILED therefore overrides an
+    earlier TASK PASS."""
+    mine = [p for p in completed if p['candidate_sha'] == candidate_sha]
+    if not mine:
+        return 'verification.missing'
+    last = mine[-1]
+    if contract is None or last['contract_hash'] != run.contract_hash or \
+            last['suite_hash'] != contract.acceptance_manifest_hash or active_suite_hash != last['suite_hash']:
+        return 'verification.stale'
+    if last['status'] != 'PASSED':
+        return 'verification.not_passed'
+    if last.get('scope') != 'TASK' or last.get('task_id') != task_id or \
+            last.get('expected_set_sha256') != set_sha256:
+        return 'verification.scope_mismatch'
     return None
 
 
@@ -86,8 +107,9 @@ class Governor:
             raise ContractError('governor_identity_required', 'identity')
         self._facade, self._store, self._clock, self._identity = facade, store, clock, identity
 
-    def decide_gate(self, project_id, run_id, candidate_sha, policy_hash, correlation_id):
-        """Publish gate.passed or gate.failed for this exact candidate. Returns (passed, reason, sequence)."""
+    def decide_gate(self, project_id, run_id, candidate_sha, policy_hash, correlation_id, task=None):
+        """Publish gate.passed or gate.failed for this exact candidate. Returns (passed, reason, sequence).
+        `task` = (task_id, expected_set_sha256) decides a P06 task gate (TD-007 N1) instead of the full-suite one."""
         now = self._clock()
         evidence_ref = None
         with self._store.read() as r:
@@ -96,8 +118,9 @@ class Governor:
             if reason is None:
                 events = _completed(r, project_id, run_id)
                 suite = r.active_manifest(project_id, ManifestKind.ACCEPTANCE)
-                reason = verification_reason(run, r.contract(run.contract_hash), suite.hash if suite else None,
-                                             [e.payload for e in events], candidate_sha)
+                args = (run, r.contract(run.contract_hash), suite.hash if suite else None,
+                        [e.payload for e in events], candidate_sha)
+                reason = verification_reason(*args) if task is None else task_verification_reason(*args, *task)
                 if reason is None:
                     evidence_ref = 'verification:' + [e for e in events if e.payload['candidate_sha'] ==
                                                       candidate_sha][-1].payload['verification_id']
@@ -110,3 +133,10 @@ class Governor:
                                    {'candidate_sha': candidate_sha, 'policy_hash': policy_hash, 'reason': reason},
                                    correlation_id)
         return False, reason, seq
+
+    def decide_task_gate(self, project_id, run_id, task_id, candidate_sha, set_sha256, policy_hash, correlation_id):
+        """TD-007 N1: the task gate. Same approval binding as `decide_gate`; the evidence must be the latest result for
+        the candidate and a TASK-scope PASS for this task and set hash. `gate.passed` keeps its schema; its evidence
+        reference names the v2 `test.completed`, which carries the scope (N2)."""
+        return self.decide_gate(project_id, run_id, candidate_sha, policy_hash, correlation_id,
+                                task=(task_id, set_sha256))

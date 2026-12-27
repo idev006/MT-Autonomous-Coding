@@ -220,6 +220,11 @@ Pulling any of these forward needs the owner.
 - **C2.** For both scopes the process exit code must agree with the **full** report: it is non-zero exactly when the full report contains a non-pass. A TASK verdict additionally requires every test of the cumulative set to pass. A TASK-scope PASS can therefore come with a non-zero exit code only when an out-of-set test failed, and that is recorded in the counts.
 - **C3.** There is one producer of `test.completed` v2 for every path. The G03 slice path emits `scope: FULL`, `task_id: null`. Readers treat v1 events already in a journal as FULL.
 
+**Amendment A2 (WP-06, team decision recorded before coding).** The documents do not define how an oracle reference `(path, test_id)` names a collected test, or what exactly `expected_set_sha256` hashes. Decided:
+- **Resolution.** A reference resolves to the one id in the protected suite's expected set whose module is the module of `path` and which equals `test_id` or ends with `.` + `test_id` (for example `Class.test_x`). No match, or more than one, is INVALID `suite.missing_oracle`. Resolution happens in the verifier, on the expected set derived from the staged, manifest-checked bytes.
+- **Set hash.** `expected_set_sha256` = SHA-256 of the UTF-8 lines `path + "::" + test_id`, sorted, joined by `\n`, over the cumulative reference set. The core computes it from the references stored at materialize time; the verifier recomputes it from the references it was given, and the gate compares it. For FULL scope it is the hash of the sorted full expected ids (`id` lines), or null when the result is decided before the expected set exists.
+- **Verifier input.** The core passes the verifier the scope, the task id, the cumulative references and the expected base (the chain head in the attempt row). The verifier is trusted core code; these values come from the trusted store, never from the engine.
+
 ## TD-007: review and approval step for a task (ACCEPTED)
 **Rests on:** `state-machines.json` (REVIEWING→ACCEPTED "governor approves candidate"); `core/governor.py`; MT-CP §3 `approval.required` / `approval.submit`; the `require_independent_review` ceiling. Answers plan-review finding F2.
 

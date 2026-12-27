@@ -645,6 +645,15 @@ CREATE TRIGGER runtime_task_revision BEFORE UPDATE ON runtime_task
     OR NEW.requirement_ids_json != OLD.requirement_ids_json OR NEW.oracle_refs_json != OLD.oracle_refs_json
     OR NEW.max_attempts != OLD.max_attempts OR NEW.attempts_used < OLD.attempts_used
   BEGIN SELECT RAISE(ABORT,'task_write_rejected'); END;
+CREATE TABLE runtime_brief (
+  project_id TEXT NOT NULL, run_id TEXT NOT NULL, task_id TEXT NOT NULL,
+  brief TEXT NOT NULL CHECK(length(brief) BETWEEN 1 AND 20000),
+  budget_minutes INTEGER NOT NULL CHECK(budget_minutes BETWEEN 1 AND 480),
+  PRIMARY KEY(project_id,run_id,task_id),
+  FOREIGN KEY(project_id,run_id,task_id) REFERENCES runtime_task(project_id,run_id,task_id)
+) STRICT;
+CREATE TRIGGER runtime_brief_write_once_u BEFORE UPDATE ON runtime_brief BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER runtime_brief_write_once_d BEFORE DELETE ON runtime_brief BEGIN SELECT RAISE(ABORT,'append_only'); END;
 CREATE TABLE runtime_dependency (
   project_id TEXT NOT NULL, run_id TEXT NOT NULL, task_id TEXT NOT NULL, depends_on TEXT NOT NULL,
   PRIMARY KEY(project_id,run_id,task_id,depends_on), CHECK(task_id!=depends_on),

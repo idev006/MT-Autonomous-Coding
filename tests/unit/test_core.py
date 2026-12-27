@@ -37,9 +37,9 @@ GOVERNOR = Caller('core.governor', frozenset({Role.POLICY_GOVERNOR}), frozenset(
 VERIFIER = Caller('core.verifier', frozenset({Role.TRUSTED_VERIFIER}), frozenset({'demo'}))
 
 
-def completed(sha, status='PASSED', vid='ver-1', contract=H, suite=None):
-    """A test.completed payload as the trusted verifier publishes it (WP-P03-09)."""
-    return {'verification_id': vid, 'candidate_sha': sha, 'suite_hash': suite or cf.acceptance_manifest('demo').hash,
+def completed(sha, status='PASSED', vid='ver-1', contract=H, suite=None, scope='FULL', task_id=None, set_hash=None):
+    """A test.completed v2 payload as the trusted verifier publishes it (WP-P03-09; TD-006 rev 3)."""
+    return {'scope': scope, 'task_id': task_id, 'expected_set_sha256': set_hash or '9' * 64, 'verification_id': vid, 'candidate_sha': sha, 'suite_hash': suite or cf.acceptance_manifest('demo').hash,
             'contract_hash': contract, 'status': status, 'reason': 'tests.passed' if status == 'PASSED' else 'x',
             'exit_code': 0, 'expected': 1, 'reported': 1, 'passed': 1, 'failed': 0, 'errors': 0, 'skipped': 0,
             'other': 0, 'report_sha256': 'c' * 64, 'output_sha256': 'd' * 64, 'collector_sha256': 'e' * 64,

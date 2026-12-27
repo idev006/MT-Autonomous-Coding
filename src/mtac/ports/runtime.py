@@ -7,7 +7,9 @@ from typing import Protocol, runtime_checkable
 
 @runtime_checkable
 class RuntimeStorePort(Protocol):
-    def bind_run(self, control, tasks, oracle_refs, *, tx=None) -> None: ...     # run.materialize, write-once
+    def bind_run(self, control, tasks, oracle_refs, briefs=None, *, tx=None) -> None: ...   # run.materialize
+
+    def brief(self, project_id, run_id, task_id, *, tx=None): ...               # (brief, budget minutes) or None
 
     def control(self, project_id, run_id, *, tx=None): ...                      # RunControl or None
 

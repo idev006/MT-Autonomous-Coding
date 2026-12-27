@@ -83,8 +83,9 @@ class SQLiteRuntimeStore:
 
     # --- run binding and control -------------------------------------------------------------------------------
     @_contract
-    def bind_run(self, control, tasks, oracle_refs, *, tx=None):
-        """run.materialize: the run control plus every runtime task and dependency, in one write. Write-once."""
+    def bind_run(self, control, tasks, oracle_refs, briefs=None, *, tx=None):
+        """run.materialize: the run control plus every runtime task, dependency and brief, in one write. Write-once.
+        `briefs` is {task id: (brief text, budget minutes)} as the bound plan version states it (TD-003 R5)."""
         if not isinstance(control, RunControl):
             raise ContractError('not_a_control', 'control')
         tasks = tuple(tasks)
@@ -110,6 +111,19 @@ class SQLiteRuntimeStore:
             for t in tasks:
                 for d in t.depends_on:
                     _exec(w, 'INSERT INTO runtime_dependency VALUES (?,?,?,?)', (t.project_id, t.run_id, t.task_id, d))
+            for tid, (brief, budget) in sorted((briefs or {}).items()):
+                if tid not in {t.task_id for t in tasks} or not isinstance(brief, str) or type(budget) is not int:
+                    raise ContractError('invalid_brief', 'briefs')
+                _exec(w, 'INSERT INTO runtime_brief VALUES (?,?,?,?,?)',
+                      (control.project_id, control.run_id, tid, brief, budget))
+
+    @_contract
+    def brief(self, project_id, run_id, task_id, *, tx=None):
+        """(brief text, budget minutes) bound at materialize, or None."""
+        with txn.scope(self._store, tx, False) as w:
+            row = w._one('SELECT brief,budget_minutes FROM runtime_brief WHERE project_id=? AND run_id=? AND task_id=?',
+                         (project_id, run_id, task_id))
+        return None if row is None else (row[0], row[1])
 
     @staticmethod
     def _control_values(c):
