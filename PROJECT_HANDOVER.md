@@ -809,3 +809,8 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
   - A-9: the owner confirms that overage billing is off and that `claude.exe` is the official copy;
   - for the next AI-07 batch, the driver should print UNMAPPED details and the model check for every run (R5-1).
 - **Next:** P06 (DAG, state, leases, retry, outbox and replay; `docs/roadmap/WBS.md`) from this candidate on a new phase branch, starting with a P06 plan. Live batches still need owner approval; no merge to main.
+
+## Update 2026-12-27 - Kanban board
+- The owner asked whether a kanban board was kept. It was not: `docs/handover/EXECUTION_BACKLOG.md` had been stale since 2026-11-29 (it still showed P01 in progress).
+- On the owner's "ทำ kanban เลย" (make the kanban now), that file now holds a kanban board (Done / In progress / Next / Open items / Later) and an updated phase exit checklist.
+- From now on, the AI team updates the board in the same commit whenever a work package, gate or open item changes state.
