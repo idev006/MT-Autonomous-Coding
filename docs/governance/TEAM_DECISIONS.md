@@ -5,14 +5,196 @@
 **Who resolves:** the lead agent (Claude Code, Opus 5.5) proposes. At least one independent Fable 5.2 reviewer, read-only, checks the proposal against the SSOT. A resolution is ACCEPTED only when the reviewer has no open MAJOR objection.
 
 **Limits:**
-- A team decision cannot change an approved SSOT decision, an ADR status or a carried constraint. A change to any of those needs an owner decision.
+- A team decision cannot change an approved SSOT decision, an ADR status, a state-machine edge or a carried constraint. A change to any of those needs an owner decision.
 - A team decision cannot pass a gate.
 
-**Each entry has:** ID, date, question, options, decision, the documents it rests on, reviewer verdict, and status.
+## Index
+| ID | Date | Subject | Status |
+|---|---|---|---|
+| TD-001 | 2026-12-28 | UI types for v1.0 | ACCEPTED |
+| TD-002 | 2026-12-28 | the design brief is direction, not re-scope | ACCEPTED |
+| TD-003 | 2026-12-28 | P06 runtime model: tasks, execution, run lifecycle, outcomes, leases, failures (rev 2) | PROPOSED |
+| TD-004 | 2026-12-28 | durable stream subscription, ACK and relay in P06 (rev 2) | PROPOSED |
+| TD-005 | 2026-12-28 | engine against core split; engine ports and roles | PROPOSED |
+| TD-006 | 2026-12-28 | multi-task candidate lineage and per-task oracle | PROPOSED |
+| TD-007 | 2026-12-28 | review and approval step for a task | PROPOSED |
+| TD-008 | 2026-12-28 | task and run events; snapshot query | PROPOSED |
 
-| ID | Date | Decision | Rests on | Review | Status |
-|---|---|---|---|---|---|
-| TD-001 | 2026-12-28 | **UI types for v1.0 are the CLI and the PySide6 desktop only**, as the SSOT already says. A Web UI over local HTTP is out of v1.0: ADR-020 rejected loopback TCP. It would need a new ADR and an owner decision. The design brief's open question is closed on this basis. | ADR-013, ADR-020, `engine-boundaries.json` `clients`, MT-CP §6 | Fable 5.2 brief review, finding 16 | ACCEPTED |
-| TD-002 | 2026-12-28 | **The design brief is a direction document, not a re-scope.** Each brief item stays in its approved phase. P06 gets the engine registry and `EngineHost`, plus the Engineering engine, which the multi-task proof needs. The core worker process and named-pipe transport go to P10 (WBS P10 "IPC"; MT-CP §14). The `config.*` topics stay with the Settings Center work (P10 UI; any authority rules with P07). The proposal engines that use AI wait on A-2, S-2 and an owner decision. The package smoke and launchers are P12. Pulling any of these forward needs the owner. | WBS; blueprint §10, §14; MAC-APP-028; Fable brief review findings 1–4 | Fable 5.2 brief review | ACCEPTED |
-| TD-003 | 2026-12-28 | **P06 runtime details the documents leave open:**<br>- **Lease:** one active lease per task. `fence` is a per-task integer that increases strictly, starting at 1; it is stored in `lease` and `attempt.fence`. The lease expires at `min(now + task budget_minutes, run deadline)`, using the injected clock. The holder is the scheduler's Caller id.<br>- **Fences:** a transition or capture with an expired or superseded fence is refused (`stale_fence`).<br>- **Checkpoint:** one row per committed task transition: run, task, task revision, attempt, fence, candidate SHA or null, provider ref, journal sequence.<br>- **Failure classes:** `TEST_FAILURE` / `BUILD_FAILURE` → retry while attempts remain, but stop the task (BLOCKED) when the failure digest equals the previous one; `SCHEMA_INVALID` / `DB_LOCK` / `NETWORK_TRANSIENT` → retry while attempts remain; `QUOTA_EXHAUSTED` / `PROVIDER_UNAVAILABLE` → checkpoint, then a safe stop of the run (STOPPED, with no automatic retry); `AUTH_INVALID` / `DISK_FULL` → stop the run; `INTEGRITY` / `SECURITY` → QUARANTINE the task and stop the run; `CANCELLED` → CANCELLED.<br>- **Attempts:** at most `min(3, contract max_attempts)` per task (blueprint §7; `attempt.ordinal` 1..3).<br>- **Running:** the scheduler is synchronous and in-process. `run.step` advances one task. A run never resumes by itself (blueprint §7: "no auto resume by default"). | blueprint §7; MT-CP §4; `persistence.sql`; `state-machines.json` | Fable 5.2 plan review | PROPOSED |
-| TD-004 | 2026-12-28 | **Durable stream subscription in P06 is in-process.**<br>- The client-side `Subscription` reads through the existing `ApplicationPort.events` (pull) and the snapshot queries. The `ApplicationPort` method set does not change.<br>- Per-subscriber offsets are kept by a registered CONTROL topic `subscription.ack`: a scoped reader of the project, idempotent, monotonic, writing `subscriber_offset`. It emits no durable event, since an ACK is delivery state and not project state.<br>- The bounded queue defaults to 256 messages / 8 MiB per subscriber (MT-CP §8). A laggard is disconnected and resumes from its stored offset.<br>- An unknown `schema_version` makes the subscription raise `resync_required`.<br>- The pipe transport is added in P10 without changing these semantics. | MT-CP §3–§5, §8; COM-004..006, 009, 026..028 | Fable 5.2 plan review | PROPOSED |
+---
+
+## TD-001: UI types for v1.0 (ACCEPTED)
+- **Clients:** the v1.0 clients are those listed in `engine-boundaries.json` `clients` (desktop, CLI, headless, external), all through `ApplicationPort`.
+- **Interactive UIs:** only the CLI and the PySide6 desktop.
+- **Web UI:** a Web UI over local HTTP is out of v1.0, because ADR-020 rejected loopback TCP. It would need a new ADR and an owner decision.
+- **Rests on:** ADR-013, ADR-020, MT-CP §6.
+- **Review:** Fable 5.2 (brief review, finding 16; plan review, F18 wording fixed).
+
+## TD-002: the design brief is direction, not re-scope (ACCEPTED)
+Each brief item stays in its approved phase:
+- **P06:** the engine registry, `EngineHost` and an Engineering engine. The multi-task proof needs them.
+- **P10:** the core worker process and the named-pipe transport (WBS P10 "IPC"; MT-CP §14).
+- **P10 UI, with authority rules in P07:** the `config.*` topics and the Settings Center.
+- **Waiting on A-2, S-2 and an owner decision:** proposal engines that use AI.
+- **P12:** the package smoke and the launchers.
+
+Pulling any of these forward needs the owner.
+- **Rests on:** WBS; blueprint §10, §14; MAC-APP-028.
+- **Review:** Fable 5.2 (brief review, findings 1–4).
+
+## TD-003 rev 2: P06 runtime model (PROPOSED)
+**Rests on:** blueprint §7; `state-machines.json`; MT-CP §3–§4; `persistence.sql` (marked "DRAFT, synthetic P02/P03 vertical slice; not a production migration"). Revision 2 answers plan-review findings F3, F4 and F9–F12.
+
+1. **Runtime tasks belong to a run.**
+   - Identity is (project, run, task id). `run.materialize` copies the tasks of the run's approved plan (PLAN-01) into BACKLOG, with plan order and dependencies, then validates them with DAG-01.
+   - A task may run only if the approved acceptance design maps it to at least one oracle (TD-006); otherwise it is refused with `no_task_oracle`.
+   - **Attempts:** "3 total attempts" counts per task per run. Each READY→IMPLEMENTING uses one attempt, whatever the later failure class. The maximum is `min(3, contract max_attempts)`.
+   - **Deviation from the draft `persistence.sql`:** the code schema v16 is authoritative. It keys `task` by run and keeps requirements as a list. Tests keep the state enums identical to the spec.
+
+2. **Execution model.**
+   - The scheduler (`core/scheduler.py`) is a core service, not a `dispatch` handler. `bootstrap.build_scheduler` builds it.
+   - Only a foreground caller drives it: tests, or the offline proof harness. There is no timer, no service, no auto-start and no auto-resume (the `unattended_runs` ceiling; ADR-007). P10 moves the same loop into the worker without changing its semantics.
+   - Each `step()`:
+     - reads its state in one short read transaction;
+     - performs at most one effect (provider run, capture, verification) **outside** any transaction;
+     - commits the outcome in one short fenced write transaction: task transition, run or task revision, checkpoint and event.
+   - Scheduler commits change only run and task revisions, never the project revision.
+
+3. **Operator commands.**
+   - `run.cancel`, `run.pause` and `run.resume` (MT-CP §3 catalog) are COMMAND topics with OPERATOR authority.
+   - They check the **run** revision (catalog: "contract/run ID, revision"), and they commit an intent only: `stop_intent` or `pause_intent` on the run. ACCEPTED means durable receipt.
+   - The scheduler acts on an intent at its next step.
+
+4. **Run lifecycle** (edges as in the spec):
+   - **Schema v16** adds `stop_intent` and `pause_intent` to `run` (`persistence.sql` has `stop_intent`, with `CHECK(state!='COMPLETED' OR stop_intent=0)`).
+   - INITIALIZING→RUNNING happens at the first step, after a fresh preflight. INITIALIZING→STOPPED happens if the preflight fails.
+   - RUNNING→PAUSED happens on pause intent once no task is in flight. PAUSED→RUNNING happens on `run.resume`, at the next step, after a fresh preflight and with the same contract.
+   - RUNNING→COMPLETED happens when every task is ACCEPTED, the final full-suite check has passed (TD-006) and there is no stop intent.
+   - RUNNING or PAUSED→STOPPED happens on stop intent once nothing is in flight, or on a stopping failure class.
+   - RECOVERING is not entered in P06 (crash recovery is G08).
+
+5. **Pipeline outcomes on legal edges only:**
+
+   | Event | Task edge(s) |
+   |---|---|
+   | lease granted, attempt starts | READY→IMPLEMENTING |
+   | provider failed / empty candidate / timeout | IMPLEMENTING→BLOCKED |
+   | candidate captured | IMPLEMENTING→TESTING |
+   | security breach found at capture or launch | IMPLEMENTING→BLOCKED (class SECURITY), `security.policy_violation`, run → stop intent; not retried |
+   | verdict FAILED / TIMEOUT / CANCELLED (tests) | TESTING→BLOCKED |
+   | verdict PASSED | TESTING→VERIFYING→REVIEWING (one transaction; two events) |
+   | verdict INVALID for integrity or tamper (`suite.tampered*`, `candidate.changed_during_run`, `candidate.unverified`) | TESTING→VERIFYING→QUARANTINED; run → stop intent |
+   | verdict INVALID, other reasons (stale suite, staging error) | TESTING→BLOCKED (class UNCLASSIFIED: stop run) |
+   | gate passed (TD-007) | REVIEWING→ACCEPTED |
+   | gate failed (TD-007) | REVIEWING→BLOCKED (class REVIEW_REJECTED) |
+   | cancel | READY→CANCELLED; IMPLEMENTING→CANCELLED only after process-tree termination is verified; tasks in any other state keep their state, and the run stops once nothing is in flight |
+   | retry | BLOCKED→READY when the action is RETRY and attempts remain |
+
+   No new edge is introduced. The spec's unresolved "task cancellation in testing/verifying/reviewing" stays unresolved, for the owner or G08.
+
+6. **Leases** (blueprint §7 "task lease with fencing token and expiry"):
+   - There is one lease per task. The fence is a per-task integer that grows strictly, starting at 1. The holder is the scheduler's Caller principal.
+   - The lease expires at `min(now + max(task budget_minutes, 20 min), run deadline)`. 20 min covers the attempt timeout plus the verification timeout: `attempt.py` uses 900 s + 300 s.
+   - Every fenced commit checks the fence and expiry, and refuses with `stale_fence` or `lease_expired`.
+   - A commit refused for expiry discards the outcome, and the task goes IMPLEMENTING or TESTING→BLOCKED with class LEASE_EXPIRED. VERIFYING and REVIEWING are entered only inside a commit, so no long effect runs while the task is in either state.
+
+7. **Failure classes and actions** (blueprint §7):
+
+   | Class | Action |
+   |---|---|
+   | TEST_FAILURE, BUILD_FAILURE | RETRY; BLOCK_TASK when the failure digest equals the previous one ("identical failures stop") |
+   | TIMEOUT, EMPTY_CANDIDATE, LEASE_EXPIRED, SCHEMA_INVALID, DB_LOCK | RETRY |
+   | NETWORK_TRANSIENT | RETRY with `not_before = now + min(30 s · 2^(n−1), 10 min) · u`, u ∈ [0.5, 1) from an injected random source ("bounded exponential backoff with jitter") |
+   | QUOTA_EXHAUSTED, PROVIDER_UNAVAILABLE, RUN_DEADLINE | SAFE_STOP (checkpoint, run STOPPED, no automatic retry) |
+   | AUTH_INVALID, DISK_FULL, UNCLASSIFIED | STOP_RUN (fail closed) |
+   | INTEGRITY | QUARANTINE (VERIFYING→QUARANTINED) |
+   | SECURITY | BLOCK_TASK plus stop intent, per the table in item 5 |
+   | REVIEW_REJECTED, SSOT_CONFLICT | BLOCK_TASK (needs a human) |
+   | CANCELLED | CANCEL |
+
+   RETRY becomes BLOCK_TASK when no attempts remain. The core maps the actual reasons to classes in one table: `AttemptOutcome.reason`, the provider `ProviderStatus` and error class, and the verdict status and reason. Unknown reasons map to UNCLASSIFIED.
+
+8. **Checkpoint:** one row per committed task transition, holding run, task, task revision, attempt, fence, candidate SHA (or null), provider ref (or null), the journal sequence of its event, and the action and failure class.
+
+## TD-004 rev 2: durable stream subscription, ACK and relay in P06 (PROPOSED)
+**Rests on:** MT-CP §2–§5, §8; COM-004..006, 009, 026..028. Revision 2 answers plan-review findings F5, F6, F13 and F20.
+
+1. **Reads.** The client-side `Subscription` (`communication/subscription.py`) reads through the existing `ApplicationPort.events` and the snapshot query `run.tasks` (TD-008). The `ApplicationPort` method set does not change.
+
+2. **The ACK is a CONTROL message** (MT-CP §2: "CONTROL includes hello, subscribe, ack, resync_required and unsubscribe").
+   - `Topic` gains support for a non-durable CONTROL type, and `CoreFacade.dispatch` gains a CONTROL branch for `subscription.ack`:
+     - authority SCOPED_READER of the project;
+     - no `expected_revision`, no receipt, no project revision change;
+     - one transaction doing `last_ack = max(last_ack, n)`.
+   - An `n` above the stream head is refused with `resync_required`.
+   - `subscriber_id` = the caller principal + `:` + a client-local id (an ID pattern). One reader can never move another reader's offset (COM-026).
+   - In-process, `Command` is the carrier. The codec is unchanged until P10.
+
+3. **Epoch (C-7 stays undecided).** The client learns the epoch from the snapshot query's payload, and the server applies an ACK to the store's current epoch. The other MT-CP §5 resync triggers (epoch change, retention floor) are COM-021 at G08.
+
+4. **Resync.** An unknown event `schema_version` raises `resync_required` in the subscription, never a silent skip (COM-028).
+
+5. **Relay** (`communication/relay.py`, COM-009).
+   - It has one bounded queue per subscriber: 256 messages / 8 MiB, counted in both messages and bytes (MT-CP §8).
+   - It is fed by commit wakeups, from which it reads the journal, and by transient offers.
+   - Transient messages are coalesced by key with drop-oldest counters.
+   - A durable overflow disconnects the laggard, which resumes from its stored offset. The writer is never blocked.
+   - **Limitation, recorded for the G06 packet:** no product component emits transient events yet, so the transient half of COM-009 is shown with synthetic transient input.
+
+6. **Test double.** COM-004 and COM-006 use a fault-injecting `ApplicationPort` double that duplicates and reorders events.
+
+## TD-005: engine against core split; engine ports and roles (PROPOSED)
+**Rests on:** MT-CP §1, §3, §7; blueprint §4.1; `engine-boundaries.json` (`state_writer: trusted_core`, `engine_forbidden`); ROLE_CONTRACTS. Answers plan-review findings F7 and F15.
+
+1. **The Engineering engine** (`src/mtac/engines/engineering/`, operation `engineering.implement`) covers **agent execution only**. It takes a prepared attempt workspace and the task brief, runs the provider through a gateway port given in its context, and returns an `EngineResult` proposal: the provider outcome and session reference. **Capture, verification, gating and every state change stay core steps**, each committed with a fence check (TD-003). The engine publishes nothing and writes nothing to the store.
+
+2. **Engine ports.**
+   - `ExecutionContext` gains `ports`, a read-only mapping holding only the ports the request's role allows.
+   - `EngineRequest` gains `role`, one of the ROLE_CONTRACTS runtime roles.
+   - The core (`EngineHost`) refuses an operation that the role's allowlist does not contain.
+
+3. **ROLE-01:**
+   - Developer gets `gateway.run` only. Reviewer gets read-only candidate access and returns a recommendation (no reviewer engine in P06). Discovery, Research and Planner/Architect get no AI port in P06 (A-2, S-2).
+   - Developer and Reviewer can never be the same request. A role never changes its own permissions. Approval is only by an APPROVER caller.
+
+4. **Import rule.** `mtac.engines` may import only `mtac.ports`, `mtac.domain` and the standard library: never `mtac.core`, `mtac.infrastructure`, `mtac.providers`, Qt or credentials. An architecture test enforces this, together with `engine_forbidden`.
+
+5. **Registry.** `src/mtac/engines/registry.py` is the single list of engine factories. Only `bootstrap.py` reads it.
+
+## TD-006: multi-task candidate lineage and per-task oracle (PROPOSED)
+**Rests on:** blueprint §7 ("no shared writable candidate tree", "changes after verification invalidate relevant evidence"); `domain/acceptance.py` `task_oracles` ("what a P06 task run is checked by"); ADR-008. Answers plan-review finding F1.
+
+1. **Base.** A task's attempt workspace is prepared from the **latest ACCEPTED candidate of the same run**, or from the contract's base commit when there is none. With one worker, accepted candidates form a single chain. The chain is recorded in the checkpoints.
+
+2. **Verifier lineage.** The verifier accepts a candidate whose `base_commit` is the contract base or a candidate ACCEPTED earlier in the same run, as read from the trusted store by the core. Anything else stays `candidate.base_mismatch`.
+
+3. **Per-task expected set.** A task's verdict uses as its expected set the task's oracle references from the approved acceptance design.
+   - Each reference must exist in the protected suite (`expected_tests`); otherwise the verdict is INVALID `suite.missing_oracle`.
+   - The whole protected suite still runs. Results outside the task's set are recorded in the counts but do not decide the task verdict.
+   - The nonce control test, report parsing, manifest checks and every other verifier rule are unchanged.
+
+4. **Run completion** needs one more verification: the **full** protected suite on the last ACCEPTED candidate must PASS before RUNNING→COMPLETED. A failure stops the run (class TEST_FAILURE, run STOPPED with reason `final_suite_failed`).
+
+5. **Code under G03 evidence.** `core/verifier.py`, `domain/verification.py` and `core/attempt.py` (or its split) are G03-evidenced. Changes to them get dedicated tests and new mutation cases, and the G06 packet lists them. C-3 is unchanged: the candidate is still not isolated.
+
+## TD-007: review and approval step for a task (PROPOSED)
+**Rests on:** `state-machines.json` (REVIEWING→ACCEPTED "governor approves candidate"); `core/governor.py`; MT-CP §3 `approval.required` / `approval.submit`; the `require_independent_review` ceiling. Answers plan-review finding F2.
+
+1. **Stop at REVIEWING.** A step that reaches REVIEWING publishes the durable event `approval.required`: task, candidate SHA, verification id, scope and expiry. That event is registered now, as in the MT-CP §3 catalog. The task then waits. Other eligible tasks may still run.
+
+2. **Gate.** After an APPROVER's `approval.submit` bound to the exact candidate (existing code), the next step calls `Governor.decide_gate`. `gate.passed` leads to REVIEWING→ACCEPTED, provided there is no stop intent. `gate.failed` leads to REVIEWING→BLOCKED with class REVIEW_REJECTED.
+
+3. **Independent review.** In P06 the `require_independent_review` ceiling is met by the approver's review and approval of the exact candidate (human-in-the-loop). A reviewer engine is P07 work.
+   - **In the offline proof:** the approvals come from the harness and are labelled "harness approval, not an owner approval" (as in `tools/p03_slice.py`). They are not evidence of review.
+
+## TD-008: task and run events; snapshot query (PROPOSED)
+**Rests on:** MT-CP §3 catalog and §4 ("atomic state + event update"); COM-005 and COM-027 (snapshot, projection). Answers plan-review findings F8 and F13.
+
+1. **One durable event per transition.** Every committed task transition emits exactly one durable event, and every event uses the same payload: `{task_id, from, to, revision, attempt, fence, action, failure_class, candidate_sha}`.
+   - **Topic:** the catalog name where one exists (`task.started` for READY→IMPLEMENTING, `task.blocked` for →BLOCKED, `task.accepted` for →ACCEPTED). Every other transition uses the new topic `task.state_changed`.
+   - **Scope:** events carry run, task and attempt scope.
+
+2. **Run events.** `run.started`, `run.completed` and `run.stopped` follow the catalog. `run.paused` and `run.resumed` are new and use the same payload pattern.
+
+3. **Snapshot query `run.tasks`** (QUERY, scoped reader). It returns the run's state, revision and intents; every task's state, revision and attempts; and `as_of_sequence` and `epoch`, read in one read transaction.
+
+4. **Expansion rule.** This is a catalog expansion by team decision, as MT-CP §3 allows ("expand via versioned per-topic schemas"). Each new topic has a schema, an authority, a scope, a durability and a retention class in `communication/topics.py`.

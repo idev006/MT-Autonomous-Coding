@@ -5,7 +5,7 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 ## Kanban board
 
 **Last updated:** 2026-12-28.
-**Branch tip:** `phase/P05A-claude-cli` at `92e8754`. Last gate: G05A PASS (MAC-APP-028), candidate `882163b`.
+**Branch tip:** `phase/P06-workflow` (from `phase/P05A-claude-cli`). Last gate: G05A PASS (MAC-APP-028), candidate `882163b`.
 
 **How this board is kept:**
 - The AI team updates it in the same commit whenever a work package, gate or open item changes column. It is not left until a phase ends.
@@ -25,17 +25,15 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 
 **Closed open items:** A-9 (G05A): the owner confirmed that overage billing is off and that `claude.exe` is the official copy ("Both confirmed", MAC-APP-029, 2026-12-28).
 
-### 🔄 In progress
-- *(nothing in progress)*
-
-### ⏭️ Next: P06 workflow engine
+### 🔄 In progress: P06 autonomous core (branch `phase/P06-workflow`, under MAC-APP-030)
 | Card | State |
 |---|---|
-| Input ready: as-built architecture map and its gap list (`docs/architecture/AS_BUILT_ARCHITECTURE.md`, Fable 5.2 reviewed, 2026-12-28) | done |
-| Write the P06 plan (`docs/roadmap/P06_PLAN.md`) on a new branch `phase/P06-workflow` | waiting for the owner to start the proposed "P06 plan" session |
-| Owner approves the P06 plan and its decisions | after the plan |
-| P06 work packages: scheduler and DAG, leases and fencing, retries and checkpoints, outbox and replay, backpressure and roles | after plan approval |
-| G06: multi-task proof, DAG/REC/COM/ROLE and resource bounds | owner decision |
+| WP-P06-00 plan + team decisions TD-001..008 | plan rev 2 written; TD-003..008 in Fable re-review |
+| WP-P06-01 task runtime domain + DAG-01 | built, 20 tests pass; commit waits for TD-003 acceptance |
+| WP-P06-02 lease/fencing + failure taxonomy | drafting |
+| WP-P06-03..10 persistence, events, engines, verifier lineage, scheduler, subscription, proof, G06 evidence | waiting |
+| G06 decision | owner |
+
 
 ### 📌 Open items carried from gates
 | Item | What is needed | Who | Deadline |

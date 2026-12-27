@@ -30,24 +30,30 @@
 - **The `unattended_runs` ceiling and ADR-007:** the scheduler runs a bounded, owner-started run in the foreground. There is no background daemon.
 - **Blueprint §7:** at most 3 attempts per task, an 8 h deadline, one worker, no automatic quota retry, no paid fallback, and no auto-resume.
 
-## Work packages
-Each WP lists its SSOT source and its tests. Any design detail the documents do not fix is settled by a team decision (TD-xxx in `docs/governance/TEAM_DECISIONS.md`) before code.
+## Work packages (revision 2, after the Fable 5.2 plan review)
+Each WP lists its SSOT source and its tests. The design details the documents do not fix are team decisions TD-003..TD-008 in `docs/governance/TEAM_DECISIONS.md`, accepted before code.
 
 | WP | Content | Source | Tests |
 |---|---|---|---|
-| WP-P06-00 | this plan; the revised design brief; team decisions TD-001..TD-004 | MAC-APP-030 | Fable review |
-| WP-P06-01 | **Task runtime domain:** `TaskState` and its edges, identical to `state-machines.json` (with a spec-identity test); the runtime `TaskRecord` (revision, attempts used, last failure); `transition_task` with expected revision and lease checks; **DAG validation** for cycles, missing and duplicate dependencies, and dependencies on cancelled or quarantined tasks; **ready selection**, deterministic by plan order | §7; state machine `task`; DAG-01 | DAG-01 unit and property tests |
-| WP-P06-02 | **Lease and fencing domain:** a lease is (task, run, holder, fence, expires_at). The fence grows strictly per task. An expired or superseded fence is refused on every transition and capture. **Failure taxonomy:** typed failure classes mapped to actions: bounded retry, stop, safe stop or quarantine | §7 failure taxonomy; MT-CP §4 "validate fenced lease" | unit tests; fence race tests |
-| WP-P06-03 | **Persistence (schema v16):** the tables `task`, `task_dependency`, `attempt`, `lease`, `checkpoint` and `subscriber_offset`, following `persistence.sql`; StorePort methods in SQLite and the in-memory store; one migration transaction | §7 tables; `persistence.sql` | migration test; store parity tests (SQLite = memory) |
-| WP-P06-04 | **Scheduler (core):**<br>- `run.materialize` loads the approved plan's tasks into runtime tasks;<br>- `Scheduler.step` selects an eligible task (approval, budget, lease and security checks), takes a fenced lease, drives the attempt through an engine port, and commits each state change, event and checkpoint atomically;<br>- bounded retry follows the taxonomy (3 attempts; identical failures stop);<br>- run completion and stop;<br>- the `run.cancel`, `run.pause` and `run.resume` commands from the MT-CP catalog;<br>- the durable events `task.started`, `task.blocked`, `task.accepted`, `run.completed` and `run.stopped` | §7; MT-CP §3 catalog; REC-01 | scheduler tests with a fake engine; REC-01 checkpoint test |
-| WP-P06-05 | **Engine registry and `EngineHost` wiring:** `src/mtac/engines/registry.py` is a single list of factories. The **Engineering engine** is an `EnginePort` that wraps `AttemptRunner`; the scheduler reaches it only through `EngineHost`. An architecture test enforces `engine_forbidden` | blueprint §4.1; MT-CP §7; `engine-boundaries.json` | ARCH engine-import test; engine lifecycle tests |
-| WP-P06-06 | **Durable stream subscription and replay (in process):**<br>- `communication/subscription.py` holds a client-side projection with a cursor (stream, epoch, seq), dedup, gap detection and repair by replay, an ACK of the last contiguous sequence, and a bounded queue that disconnects a laggard;<br>- per-subscriber offsets are stored in `subscriber_offset`;<br>- a snapshot plus head is read in one transaction;<br>- an unknown event version causes a resync, never a silent skip.<br>The transport stays in-process (P10 adds the pipe) | MT-CP §4–§5, §8 | COM-004, 005, 006, 009, 026, 027 (randomized interleavings) and 028 |
-| WP-P06-07 | **Roles (ROLE-01):** each runtime role (ROLE_CONTRACTS: Discovery, Research, Planner/Architect, Developer, Reviewer) maps to its allowed operations and ports. An engine request carries one role, and the core refuses any operation outside it; no role changes its own permissions | ROLE_CONTRACTS; INT-09 | ROLE-01 tests |
-| WP-P06-08 | **Multi-task proof:** a synthetic three-task DAG (A, then B and C) runs through the scheduler, the Engineering engine, a recorded-stream Codex double, Git candidates and the protected oracle. It covers one injected failure with a bounded retry and one quarantine path. Offline, on scratch roots | blueprint §10 G06 | G06 proof script; evidence file |
-| WP-P06-09 | **G06 evidence:** FULL on the exact candidate, the mutation checks (existing ones plus a new scheduler and lease mutation set), a Fable 5.2 code review, the decision packet, and kanban, handover and traceability updates | EVIDENCE_PROTOCOL | FULL output; packet |
+| WP-P06-00 | this plan; design brief rev 2; TD-001..TD-008 | MAC-APP-030 | Fable review |
+| WP-P06-01 | **Task runtime domain:** `TaskState` and its edges, identical to the spec; `TaskRecord`; `transition_task` with expected revision; DAG validation; ready selection | §7; state machine `task`; DAG-01; TD-003 | DAG-01 unit and property tests |
+| WP-P06-02 | **Lease and fencing domain**, and the **failure taxonomy** with the backoff rule | §7; MT-CP §4; TD-003 items 6–7 | unit tests; fence race tests |
+| WP-P06-03 | **Persistence (schema v16):** runtime `task`, `task_dependency`, `attempt`, `lease`, `checkpoint`, `subscriber_offset`; `run.stop_intent` and `pause_intent`; StorePort methods in SQLite and in memory | §7; TD-003 item 1 | the v15→v16 migration test (the P06 share of MIG-01, RTM AES-006); SQLite = memory parity |
+| WP-P06-04 | **Events, snapshot, CONTROL ACK:** register `task.state_changed`, `run.paused`, `run.resumed`, `approval.required`, `subscription.ack` (CONTROL) and `run.cancel/pause/resume`; the `run.tasks` query; a facade CONTROL branch; task and attempt scope on events | MT-CP §2–§4; TD-004, TD-008 | topic schema tests; COM-012 authority on new topics |
+| WP-P06-05 | **Engine section:** `EngineRequest.role` and `ExecutionContext.ports`; the role allowlists (ROLE-01); `engines/registry.py`; the Engineering engine (agent execution only); `EngineHost` wiring | §4.1; MT-CP §7; TD-005 | ARCH engine import rule; ROLE-01; engine lifecycle |
+| WP-P06-06 | **Verifier lineage and per-task oracle** (changes to G03-evidenced code) | TD-006; ADR-008 | dedicated tests; new mutation cases |
+| WP-P06-07 | **Scheduler:** materialize, step, fenced commits, outcome table, failure actions, backoff, review/approval stop, gate step, operator intents, run lifecycle, final full-suite check, checkpoints (REC-01) | §7; TD-003, TD-006, TD-007 | scheduler tests with a fake engine, fake capture and a fake verifier; REC-01 |
+| WP-P06-08 | **Subscription and relay:** cursor, dedup, gap repair, ACK, resync on unknown version; bounded relay | MT-CP §4–§5, §8; TD-004 | COM-004, 005, 006, 009, 026, 027 (randomized interleavings) and 028, with a fault-injecting port double |
+| WP-P06-09 | **Multi-task proof:** a synthetic three-task DAG through the real composition (recorded-stream Codex double, Git candidates, protected oracle), with harness approvals labelled as such. One injected failure with a bounded retry, plus one quarantine run. An **offline dry run on Windows, not live** | blueprint §10 G06 | proof script; evidence file |
+| WP-P06-10 | **G06 evidence:** FULL on the exact candidate; mutation checks (existing ones plus lease, taxonomy, scheduler and verifier sets); Fable code review; decision packet; kanban, handover and traceability updates | EVIDENCE_PROTOCOL | FULL output; packet |
 
 ## Order
-WP-01, then 02, then 03, then 04, then 05, then 07, then 08, then 09. WP-06 depends only on WP-03 (offsets), so it can run in parallel with WP-04 and 05.
+WP-01, then 02, then 03, then 04, then 05, then 06, then 07. WP-08 follows WP-04 and can run alongside WP-05 to 07. Then WP-09, then WP-10.
+
+## Notes from the plan review
+- **AES-006 (RTM: P06/G06 and P11/G11):** P06 covers the schema migration test. ARCH-02 provider swap and compatibility stay at G11, as the test plan says.
+- **Settings:** `config.*` and the Settings Center are P10 UI work, with authority rules in P07 (TD-002).
+- **No owner plan approval step:** MAC-APP-030 replaces the "owner approves the P06 plan" card. The G06 decision stays with the owner.
 
 ## Definition of done (G06 candidate)
 - All the listed G06 tests exist and pass in FULL on the exact candidate. Nothing skipped counts as a pass.
