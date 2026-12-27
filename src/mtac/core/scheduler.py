@@ -108,11 +108,12 @@ def _utc(dt):
 
 class Scheduler:
     def __init__(self, facade, store, runtime, governor, effects, clock, new_id, holder, jitter=None,
-                 poll_s=0.5, notify=None):
+                 poll_s=0.5, notify=None, security=None):
         """`holder` is the scheduler's principal (lease holder). `jitter()` returns u in [0.5, 1) for the
         NETWORK_TRANSIENT backoff (injected random source, TD-003 item 7). `notify()` wakes the relay after each
         step's commits (TD-004 R9); it never blocks or fails the writer."""
         self._notify = notify
+        self._security = security                       # TD-009: publishes capture/launch security findings
         self._f, self._s, self._rt, self._gov, self._fx = facade, store, runtime, governor, effects
         self._clock, self._new_id, self._holder = clock, new_id, holder
         self._jitter = jitter or (lambda: 0.5)          # the composition root injects the random source
@@ -390,6 +391,14 @@ class Scheduler:
             self._task_move(tx, task, T.BLOCKED, corr, attempt=attempt, fence=attempt.fence, action=action,
                             failure=failure, candidate=candidate, provider_ref=provider_ref, last_failure=last,
                             hold=hold, not_before=not_before)
+        if failure is F.SECURITY:                        # TD-003 item 5 row, TD-009: in the same commit
+            if self._security is None:
+                raise ContractError('security_identity_required', 'security')
+            self._f.publish(self._security, 'security.policy_violation', task.project_id, task.run_id, {
+                'kind': 'CAPTURE' if (source or '').startswith('candidate.') else 'LAUNCH',
+                'finding': source or 'unknown', 'manifest_kind': None, 'manifest_hash': None, 'changed': None,
+                'missing': None, 'extra': None, 'task_id': task.task_id,
+                'attempt_id': attempt.attempt_id if attempt is not None else None}, corr, tx=tx)
         self._release(tx, task)
         if action in STOPPING:
             self._mark_stop(tx, task.project_id, task.run_id, failure.value.lower())

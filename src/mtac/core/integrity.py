@@ -30,7 +30,8 @@ class IntegrityGuard:
             findings = Findings(unreadable=exc.reason)
         if not findings.ok:
             self._facade.publish(self._identity, 'security.policy_violation', project_id, None, {
-                'manifest_kind': kind.value, 'manifest_hash': manifest.hash, 'changed': len(findings.changed),
-                'missing': len(findings.missing), 'extra': len(findings.extra),
-                'finding': findings.unreadable or 'tree.mismatch'}, correlation_id)
+                'kind': 'MANIFEST', 'manifest_kind': kind.value, 'manifest_hash': manifest.hash,
+                'changed': len(findings.changed), 'missing': len(findings.missing), 'extra': len(findings.extra),
+                'finding': findings.unreadable or 'tree.mismatch', 'task_id': None, 'attempt_id': None},
+                correlation_id)                                            # TD-009: v2, kind MANIFEST
         return findings

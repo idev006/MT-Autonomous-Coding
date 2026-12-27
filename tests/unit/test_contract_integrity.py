@@ -266,8 +266,9 @@ class IntegrityGuardTests(unittest.TestCase):                                   
         f = self.verify()
         self.assertEqual((f.ok, f.changed), (False, ('policy/security.toml',)))
         v = self.violations()
-        self.assertEqual(v, [{'manifest_kind': 'POLICY', 'manifest_hash': cf.policy_manifest('demo').hash,
-                              'changed': 1, 'missing': 0, 'extra': 0, 'finding': 'tree.mismatch'}])
+        self.assertEqual(v, [{'kind': 'MANIFEST', 'manifest_kind': 'POLICY',                      # TD-009 v2
+                              'manifest_hash': cf.policy_manifest('demo').hash, 'changed': 1, 'missing': 0,
+                              'extra': 0, 'finding': 'tree.mismatch', 'task_id': None, 'attempt_id': None}])
         self.assertNotIn('auto_merge', str(v))                         # contents never leave the guard
 
     def test_adv11_acceptance_test_edit_add_and_delete_are_detected(self):
@@ -316,8 +317,9 @@ class IntegrityGuardTests(unittest.TestCase):                                   
     def test_agent_cannot_forge_a_clean_report_or_a_violation(self):
         with self.assertRaises(ContractError):
             self.r.core.publish(tc.AGENT, 'security.policy_violation', 'demo', None,
-                                {'manifest_kind': 'POLICY', 'manifest_hash': 'a' * 64, 'changed': 0, 'missing': 0,
-                                 'extra': 0, 'finding': 'tree.mismatch'}, self.r.ids())
+                                {'kind': 'MANIFEST', 'manifest_kind': 'POLICY', 'manifest_hash': 'a' * 64,
+                                 'changed': 0, 'missing': 0, 'extra': 0, 'finding': 'tree.mismatch', 'task_id': None,
+                                 'attempt_id': None}, self.r.ids())
 
 
 if __name__ == '__main__':

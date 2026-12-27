@@ -220,11 +220,19 @@ CORE_TOPICS = (
         'type': 'object', 'additionalProperties': False,
         'required': ['approval_id', 'candidate_sha', 'policy_hash', 'expires_at'],
         'properties': {'approval_id': _REF, 'candidate_sha': _SHA40, 'policy_hash': _HEX64, 'expires_at': _UTC}}),
-    Topic('security.policy_violation', MessageType.EVENT, 1, Role.SECURITY_GOVERNOR, ('project_id',), True, {
+    Topic('security.policy_violation', MessageType.EVENT, 2, Role.SECURITY_GOVERNOR, ('project_id',), True, {
+        # TD-009: v2 carries manifest findings (kind MANIFEST) and capture/launch findings of a task attempt
         'type': 'object', 'additionalProperties': False,
-        'required': ['manifest_kind', 'manifest_hash', 'changed', 'missing', 'extra', 'finding'],
-        'properties': {'manifest_kind': {'enum': ['POLICY', 'ACCEPTANCE', 'SSOT']}, 'manifest_hash': _HEX64,
-                       'changed': _REV, 'missing': _REV, 'extra': _REV, 'finding': _REF}}),
+        'required': ['kind', 'finding', 'manifest_kind', 'manifest_hash', 'changed', 'missing', 'extra', 'task_id',
+                     'attempt_id'],
+        'properties': {'kind': {'enum': ['MANIFEST', 'CAPTURE', 'LAUNCH']}, 'finding': _REF,
+                       'manifest_kind': {'enum': ['POLICY', 'ACCEPTANCE', 'SSOT', None]},
+                       'manifest_hash': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'},
+                       'changed': {'type': ['integer', 'null'], 'minimum': 0},
+                       'missing': {'type': ['integer', 'null'], 'minimum': 0},
+                       'extra': {'type': ['integer', 'null'], 'minimum': 0},
+                       'task_id': {'type': ['string', 'null'], 'minLength': 1, 'maxLength': 64},
+                       'attempt_id': {'type': ['string', 'null'], 'minLength': 1, 'maxLength': 128}}}),
     Topic('provider.quota_exhausted', MessageType.EVENT, 1, Role.GATEWAY, ('project_id', 'run_id'), True, {
         'type': 'object', 'additionalProperties': False, 'required': ['provider_id', 'usage_status', 'reason'],
         'properties': {'provider_id': _REF, 'usage_status': {'enum': ['EXHAUSTED']}, 'reason': _REF}}),

@@ -63,6 +63,9 @@ muts = [
     (S, "                if v.status == 'INVALID' and failure is not F.INTEGRITY:",
      "                if v.status == 'INVALID' and failure not in (F.INTEGRITY, F.SECURITY):",
      'INVALID candidate.* treated as SECURITY'),
+    # TD-009 (review finding 2)
+    (S, "        if failure is F.SECURITY:                        # TD-003 item 5 row, TD-009: in the same commit",
+     "        if False:", 'security finding not published'),
     # runtime store trigger (fence)
     ('src/mtac/infrastructure/sqlite_store.py', "SCHEMA_VERSION = 16", "SCHEMA_VERSION = 16  # control",
      'CONTROL: comment only'),

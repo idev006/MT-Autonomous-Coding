@@ -30,6 +30,7 @@ import test_acceptance as tac                                                   
 import test_core as tc                                                                     # noqa: E402
 
 TASKS = ('t-model', 't-store', 't-service')
+SECURITY = Caller('core.security', frozenset({Role.SECURITY_GOVERNOR}), frozenset({'demo'}))
 TASK_TOPICS = ('task.started', 'task.state_changed', 'task.blocked', 'task.accepted')
 
 
@@ -111,7 +112,8 @@ class Rig:
 
     def scheduler(self):
         return Scheduler(self.core, self.store, self.rt, self.gov, self.fx, self.clock, self.ids, 'core.scheduler',
-                         jitter=lambda: 0.5, poll_s=0.05)
+                         jitter=lambda: 0.5, poll_s=0.05,
+                         security=SECURITY)
 
     def materialize(self):
         return self.sched.materialize('demo', self.run_id, self.plan_id, self.acc_id)
@@ -298,6 +300,50 @@ class Lifecycle(unittest.TestCase):
                 t = rig.tasks()['t-model']
                 self.assertEqual(t.state, T.BLOCKED)
                 self.assertEqual(t.attempts_used, 1)                                      # no automatic retry
+
+    def test_security_findings_publish_policy_violation_in_the_same_commit(self):
+        # TD-003 item 5 row, TD-009: capture and launch findings, one v2 event each, committed with task.blocked
+        for reason, kind in (('candidate.git_metadata', 'CAPTURE'), ('gateway.paid_spend_denied', 'LAUNCH')):
+            with self.subTest(reason=reason):
+                rig = Rig(self)
+                rig.materialize()
+                rig.fx.impl[('t-model', 1)] = reason
+                res = rig.drive()
+                self.assertEqual((res[-1].kind, res[-1].detail), ('stopped', 'security'))
+                ev = [e for e in rig.events() if e.topic == 'security.policy_violation']
+                self.assertEqual(len(ev), 1)
+                p = ev[0].payload
+                self.assertEqual((ev[0].schema_version, p['kind'], p['finding'], p['task_id'], ev[0].source),
+                                 (2, kind, reason, 't-model', 'core.security'))
+                blocked = [e for e in rig.events() if e.topic == 'task.blocked'][0]
+                self.assertEqual(blocked.sequence + 1, ev[0].sequence)                # same commit, in order
+                self.assertEqual(blocked.payload['failure_class'], 'SECURITY')
+                self.assertTrue(rig.tasks()['t-model'].hold)
+
+    def test_a_crash_in_a_security_commit_leaves_neither_event(self):
+        self.rig.materialize()
+        self.rig.fx.impl[('t-model', 1)] = 'candidate.git_metadata'
+        self.rig.step(); self.rig.step(); self.rig.step()                                  # IMPLEMENTING
+
+        def crash(*a, **kw):
+            raise OSError('power loss')
+        self.rig.rt.add_checkpoint = crash
+        with self.assertRaises(OSError):
+            self.rig.step()
+        del self.rig.rt.add_checkpoint
+        topics = [e.topic for e in self.rig.events()]
+        self.assertNotIn('security.policy_violation', topics)
+        self.assertNotIn('task.blocked', topics)
+
+    def test_a_security_outcome_without_the_identity_is_refused(self):
+        self.rig.materialize()
+        self.rig.sched = Scheduler(self.rig.core, self.rig.store, self.rig.rt, self.rig.gov, self.rig.fx,
+                                   self.rig.clock, self.rig.ids, 'core.scheduler', jitter=lambda: 0.5)
+        self.rig.fx.impl[('t-model', 1)] = 'candidate.git_metadata'
+        self.rig.step(); self.rig.step(); self.rig.step()
+        with self.assertRaises(ContractError):
+            self.rig.step()                                                                # fail closed, rolled back
+        self.assertIs(self.rig.tasks()['t-model'].state, T.IMPLEMENTING)
 
     def test_integrity_quarantines_and_stops(self):
         self.rig.materialize()
