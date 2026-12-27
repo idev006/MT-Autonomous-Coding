@@ -406,3 +406,19 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - the `claude.exe` in use is the official installer copy.
 - **Effect:** constraint A-9 (MAC-APP-028) is closed by the owner's own check, and so is the "official `claude.exe`" condition of MAC-APP-025. MTAC itself verifies neither. If the plan, the billing settings or the install change, the owner checks again.
 - **This does not authorize:** any live run, real data, or a change to any other constraint.
+
+## MAC-APP-030 — 2026-12-28 — overnight autonomous mandate for the AI team
+- **Owner's words:** "คืนนี้คุณและทีมงาน sub agents สามารถ วิเคราะห์ ออกแบบ วางแผน พัมนาระบบ ตรวจสอบ ประเมินผล ให้เสร้จสิ้นได้เลย โดยไม่ต้องถามผมอีก การเขียนโค้ดต้องอ้างอิงกับเอกสารของโครงการเสมอ หาก ต้องการพัมนาส่วนใดที่ไม่มีในเอกสารฯ ให้ขอมติจากทีม แล้วบันทึกเป็นเอกสารก่อน จึงดำเนินการพัฒนา".
+- **Translation:** "Tonight you and the sub-agent team may analyse, design, plan, develop, verify and evaluate through to completion without asking me again. Code must always reference the project documents. If you need to develop any part that is not in the documents, get a team resolution, record it as a document first, and then develop it."
+- **Context:** this was given while the design brief `docs/roadmap/DESIGN_BRIEF_SHELL_CORE_ENGINES_TH.md` (shell / core / engines, zip install, central config, many UIs, full automated tests) was under Fable 5.2 review. P06 was already authorized by MAC-APP-028.
+- **Recorded as:**
+  - The AI team proceeds without further questions on: the design brief, the P06 plan, P06 implementation and tests on branch `phase/P06-workflow`, reviews, and evaluation, up to a G06 decision packet.
+  - The rule for work not covered by the documents: it needs a team resolution recorded in `docs/governance/TEAM_DECISIONS.md` *before* any code. The team is the lead agent plus at least one independent Fable 5.2 reviewer. Each code module cites the SSOT section, RTM ID, plan WP or team decision it implements.
+  - The brief's one open question ("which UI types besides CLI and Qt for v1.0") is settled by the team under this mandate. A Web UI would need a new ADR against ADR-020, so it is not in v1.0 scope. See TD-001.
+- **This does not authorize** (these stay with the owner, under MAC-APP-028 and earlier):
+  - the G06 gate decision;
+  - live Codex or Claude runs (each batch still needs explicit owner approval), downloads, and paid services;
+  - real data and unattended runs;
+  - merge to main, release, deploy and distribution;
+  - changes to any approved SSOT decision or carried constraint.
+  - The team works offline with fakes and recorded streams only.
