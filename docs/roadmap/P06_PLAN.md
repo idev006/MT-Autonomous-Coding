@@ -17,7 +17,7 @@
   - the multi-task proof.
 - **Out of scope** (later phases; nothing here pulls them forward):
   - IPC transport, the core worker process and the Qt bridge (P10);
-  - `config.*` topics and the security/QA collector (P07);
+  - `config.*` topics and the Settings Center (P10 UI; authority rules P07) and the security/QA collector (P07);
   - crash recovery, backup and the watchdog (P08);
   - publishing (P09);
   - performance (P11);
@@ -58,7 +58,7 @@ WP-01, then 02, then 03, then 04, then 05, then 06, then 07. WP-08 follows WP-04
 ## Definition of done (G06 candidate)
 - All the listed G06 tests exist and pass in FULL on the exact candidate. Nothing skipped counts as a pass.
 - The existing FULL suite still passes: product, lab and specs.
-- `specs/v060/state-machines.json` and `persistence.sql` agree with the code, checked by tests.
+- The state enums are identical to `specs/v060/state-machines.json` and `persistence.sql`, checked by tests. Schema deviations from the draft `persistence.sql` are as listed in TD-003.
 - The multi-task proof evidence is recorded with the command, exit code and counts.
 - The Fable 5.2 review has no open MAJOR finding.
 - The G06 decision is the owner's. The AI team prepares the packet only.

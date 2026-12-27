@@ -13,12 +13,12 @@
 |---|---|---|---|
 | TD-001 | 2026-12-28 | UI types for v1.0 | ACCEPTED |
 | TD-002 | 2026-12-28 | the design brief is direction, not re-scope | ACCEPTED |
-| TD-003 | 2026-12-28 | P06 runtime model: tasks, execution, run lifecycle, outcomes, leases, failures (rev 2) | PROPOSED |
-| TD-004 | 2026-12-28 | durable stream subscription, ACK and relay in P06 (rev 2) | PROPOSED |
-| TD-005 | 2026-12-28 | engine against core split; engine ports and roles | PROPOSED |
-| TD-006 | 2026-12-28 | multi-task candidate lineage and per-task oracle | PROPOSED |
-| TD-007 | 2026-12-28 | review and approval step for a task | PROPOSED |
-| TD-008 | 2026-12-28 | task and run events; snapshot query | PROPOSED |
+| TD-003 | 2026-12-28 | P06 runtime model: tasks, execution, run lifecycle, outcomes, leases, failures (rev 2) | ACCEPTED (rev 2 + R1–R6) |
+| TD-004 | 2026-12-28 | durable stream subscription, ACK and relay in P06 (rev 2) | ACCEPTED (rev 2 + R7–R9) |
+| TD-005 | 2026-12-28 | engine against core split; engine ports and roles | ACCEPTED (+ R10–R12) |
+| TD-006 | 2026-12-28 | multi-task candidate lineage and per-task oracle | PROPOSED rev 3 |
+| TD-007 | 2026-12-28 | review and approval step for a task | PROPOSED rev 3 |
+| TD-008 | 2026-12-28 | task and run events; snapshot query | PROPOSED rev 3 |
 
 ---
 
@@ -115,6 +115,16 @@ Pulling any of these forward needs the owner.
 
 8. **Checkpoint:** one row per committed task transition, holding run, task, task revision, attempt, fence, candidate SHA (or null), provider ref (or null), the journal sequence of its event, and the action and failure class.
 
+**Amendments after the re-review (R1–R6; accepted with them):**
+- **R1, in flight.** "In flight" means an effect is executing, which is never true at a step boundary. On stop intent, READY and IMPLEMENTING tasks go to CANCELLED, TESTING and REVIEWING tasks keep their state, and the run goes to STOPPED. On pause intent, the run goes to PAUSED at the next step boundary.
+- **R2, approval wait.** The lease is released on entering REVIEWING. The gate commit is guarded by the task revision and the exact candidate SHA instead of the fence.
+- **R3, cancel during an effect.** The step's `CancellationToken` polls `stop_intent`. A provider run sees the cancel within the poll interval and stops through the existing cancellation path. Emergency stop under load (COM-014, COM-024) stays G08.
+- **R4, revisions.** The `run.cancel/pause/resume` path neither checks nor bumps the project revision. It checks and bumps the run revision.
+- **R5, plan binding.** `run.materialize` records on the run the plan id, version and content hash and the acceptance-design id, version and hash, and stores each task's oracle references at that moment. A later plan or acceptance revision never changes a running run.
+- **R6, promotion and final check.** The core makes BACKLOG→READY when every dependency is ACCEPTED, the task has oracle references, and the run is RUNNING without intents. `final_suite_failed` is a run-level stop reason (run STOPPED), not a task failure class.
+- **Fields.** `TaskRecord` gains `not_before` (for backoff). `Lease.released` records the release. The checkpoint stores the action names exactly as in `domain/lease.py`, where SECURITY is `BLOCK_AND_STOP`.
+- **For the G06 packet:** a security breach before VERIFYING ends as BLOCKED (SECURITY) plus a run stop, not as QUARANTINED, because the spec has no such edge. This differs from the §7 wording "quarantine and stop run", and it is the owner's to note.
+
 ## TD-004 rev 2: durable stream subscription, ACK and relay in P06 (PROPOSED)
 **Rests on:** MT-CP §2–§5, §8; COM-004..006, 009, 026..028. Revision 2 answers plan-review findings F5, F6, F13 and F20.
 
@@ -142,6 +152,11 @@ Pulling any of these forward needs the owner.
 
 6. **Test double.** COM-004 and COM-006 use a fault-injecting `ApplicationPort` double that duplicates and reorders events.
 
+**Amendments after the re-review (R7–R9; accepted with them):**
+- **R7.** The ACK payload carries the epoch the client holds. If it differs from the store's current epoch, the answer is `resync_required`.
+- **R8.** An ACK on a stream that has no head row yet is refused with `nothing_to_ack`, for every `n`, including 0.
+- **R9.** Live delivery comes from the relay queue. Replay and gap repair go through `events()`. The relay is woken after commit and never blocks the writer.
+
 ## TD-005: engine against core split; engine ports and roles (PROPOSED)
 **Rests on:** MT-CP §1, §3, §7; blueprint §4.1; `engine-boundaries.json` (`state_writer: trusted_core`, `engine_forbidden`); ROLE_CONTRACTS. Answers plan-review findings F7 and F15.
 
@@ -160,6 +175,11 @@ Pulling any of these forward needs the owner.
 
 5. **Registry.** `src/mtac/engines/registry.py` is the single list of engine factories. Only `bootstrap.py` reads it.
 
+**Amendments after the re-review (R10–R12; accepted with them):**
+- **R10.** The core pre-binds the `gateway.run` port given to the engine to this attempt's contract, run, workspace and required capabilities. The engine cannot choose another workspace, provider or contract.
+- **R11.** `EngineRequest.role` is required and has no default. The existing request builders in `core/acceptance.py`, `core/architecture.py` and `core/planning.py` pass PLANNER_ARCHITECT.
+- **R12.** The enum is `RuntimeRole`, which is distinct from the authority enum `ports.messages.Role`.
+
 ## TD-006: multi-task candidate lineage and per-task oracle (PROPOSED)
 **Rests on:** blueprint §7 ("no shared writable candidate tree", "changes after verification invalidate relevant evidence"); `domain/acceptance.py` `task_oracles` ("what a P06 task run is checked by"); ADR-008. Answers plan-review finding F1.
 
@@ -176,6 +196,21 @@ Pulling any of these forward needs the owner.
 
 5. **Code under G03 evidence.** `core/verifier.py`, `domain/verification.py` and `core/attempt.py` (or its split) are G03-evidenced. Changes to them get dedicated tests and new mutation cases, and the G06 packet lists them. C-3 is unchanged: the candidate is still not isolated.
 
+**Revision 3 (answers M1, R13 and R14):**
+- **M1, scope in the evidence.** `test.completed` gets schema version 2, which adds:
+  - `scope` (TASK or FULL);
+  - `task_id` (null for FULL);
+  - `expected_set_sha256`, the SHA-256 of the sorted expected test ids. The core computes it from the oracle references stored at materialize time (TD-003 R5).
+
+  The existing v1 producer path (the G03 slice) keeps emitting v1 FULL semantics unchanged.
+- **Gate rules.**
+  - A task gate (TD-007) requires a TASK-scope PASS for that task, that set hash and that exact candidate.
+  - RUNNING→COMPLETED requires a FULL-scope PASS on the chain head.
+  - `Governor.verification_reason` (the G03 path) keeps accepting only full-suite PASS results (v1, or v2 FULL), so the G03 QA-01 meaning of PASSED is unchanged.
+- **Strictness.** Every protected test must still be reported exactly once (no missing, unknown or duplicate results), and the nonce control must pass. For a TASK scope, PASS means that every test in the cumulative set passed and that the exit-code rule holds over the cumulative set's results. The exit code of the full process is recorded but not used for a TASK verdict. In the evidence, `counts` reports the full-suite results separately. For FULL scope the existing rule is unchanged, exit code included.
+- **R13, lineage.** The base must equal the **chain head recorded at attempt start** (in the attempt row). Anything else is `candidate.base_mismatch`.
+- **R14, cumulative set.** A task's expected set is its own oracle references plus those of every task already ACCEPTED in the chain, so regressions are caught at once ("changes after verification invalidate relevant evidence").
+
 ## TD-007: review and approval step for a task (PROPOSED)
 **Rests on:** `state-machines.json` (REVIEWING→ACCEPTED "governor approves candidate"); `core/governor.py`; MT-CP §3 `approval.required` / `approval.submit`; the `require_independent_review` ceiling. Answers plan-review finding F2.
 
@@ -185,6 +220,11 @@ Pulling any of these forward needs the owner.
 
 3. **Independent review.** In P06 the `require_independent_review` ceiling is met by the approver's review and approval of the exact candidate (human-in-the-loop). A reviewer engine is P07 work.
    - **In the offline proof:** the approvals come from the harness and are labelled "harness approval, not an owner approval" (as in `tools/p03_slice.py`). They are not evidence of review.
+
+**Revision 3 (answers M2 and R2):**
+- **M2.** While any task of the run is in TESTING or REVIEWING, no other task starts. Only one candidate is in the pipeline, so the chain stays linear. A task in REVIEWING blocks the run's progress until its gate is decided or the run is stopped.
+- **R2.** The lease is released on entering REVIEWING (TD-003 R2).
+- **For the G06 packet:** the proof shows no independent review, only harness approvals.
 
 ## TD-008: task and run events; snapshot query (PROPOSED)
 **Rests on:** MT-CP §3 catalog and §4 ("atomic state + event update"); COM-005 and COM-027 (snapshot, projection). Answers plan-review findings F8 and F13.
@@ -198,3 +238,7 @@ Pulling any of these forward needs the owner.
 3. **Snapshot query `run.tasks`** (QUERY, scoped reader). It returns the run's state, revision and intents; every task's state, revision and attempts; and `as_of_sequence` and `epoch`, read in one read transaction.
 
 4. **Expansion rule.** This is a catalog expansion by team decision, as MT-CP §3 allows ("expand via versioned per-topic schemas"). Each new topic has a schema, an authority, a scope, a durability and a retention class in `communication/topics.py`.
+
+**Revision 3 (answers M3):**
+- `task.started` keeps its v1 schema exactly as `specs/v060/topic-registry.json` defines it: `{revision, status: IMPLEMENTING}`. Task and attempt ids travel in the envelope scope; fence and action live in the checkpoint.
+- The uniform payload applies only to `task.blocked`, `task.accepted` and `task.state_changed`, which the spec file does not define.
