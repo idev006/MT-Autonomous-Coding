@@ -7,11 +7,58 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / 'lab' / 'p06'))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import multi_task_proof as mp                                                              # noqa: E402
+import p06_proof_rig as mp                                                              # noqa: E402
 from mtac import bootstrap                                                                 # noqa: E402
+from mtac.core.pipeline import gateway_reason, verdict_digest                             # noqa: E402
+from mtac.core.scheduler import classify                                                   # noqa: E402
+from mtac.domain.lease import FailureClass as F                                            # noqa: E402
+from mtac.ports.messages import ErrorClass, ErrorInfo                                      # noqa: E402
+
+
+class R:
+    def __init__(self, code=None):
+        self.error = ErrorInfo(code, ErrorClass.BLOCKED, 'x') if code else None
+
+
+class V:
+    reason = 'tests.failed'
+
+
+class O:
+    def __init__(self, report):
+        self.observation = type('Obs', (), {'report': report})()
+
+
+def report(results, control='ctl.C.test_nonce'):
+    import json
+    return json.dumps({'schema': 'mtac-oracle-report-v1', 'control': control, 'complete': True,
+                       'results': [{'id': control, 'outcome': 'failed'}] +
+                       [{'id': i, 'outcome': o} for i, o in results.items()]}).encode()
+
+
+class ReasonMapping(unittest.TestCase):
+    """TD-003 item 7: the real effects' reason codes land on the table's classes."""
+
+    def test_gateway_refusals(self):
+        cases = {'provider_unavailable': F.PROVIDER_UNAVAILABLE, 'provider_not_registered': F.PROVIDER_UNAVAILABLE,
+                 'provider_version_changed': F.PROVIDER_UNAVAILABLE,
+                 'provider_capabilities_changed': F.PROVIDER_UNAVAILABLE, 'paid_spend_denied': F.SECURITY,
+                 'cancelled': F.CANCELLED}
+        for refused, cls in cases.items():
+            with self.subTest(refused=refused):
+                self.assertIs(classify(gateway_reason(refused, R())), cls)
+        self.assertIs(classify(gateway_reason(None, R('engineering.cancelled'))), F.CANCELLED)
+        self.assertIs(classify(gateway_reason(None, R('engineering.invalid_request'))), F.UNCLASSIFIED)
+
+    def test_digest_names_the_failing_tests(self):
+        a = verdict_digest(V(), O(report({'m.A.test_a': 'failed', 'm.A.test_b': 'passed'})))
+        b = verdict_digest(V(), O(report({'m.A.test_a': 'passed', 'm.A.test_b': 'failed'})))
+        c = verdict_digest(V(), O(report({'m.A.test_b': 'passed', 'm.A.test_a': 'failed'}, control='ctl.X.t2')))
+        self.assertNotEqual(a, b)                                       # different failure: not "identical"
+        self.assertEqual(a, c)                                          # same failure, another nonce: identical
+        self.assertEqual(verdict_digest(V(), O(None)), 'tests.failed')
 
 
 class PipelineTests(unittest.TestCase):

@@ -11,8 +11,10 @@ A shell (any UI type) keeps a projection of one run through the unchanged `Appli
   replay refills it from the journal.
 - **ACK.** `ack()` sends the CONTROL `subscription.ack` with the last contiguous applied sequence and the epoch the
   client holds (R7). The server keeps one offset per caller and client id (COM-026).
-- **Resync.** An unknown topic or schema version, an epoch change, or a cursor the server refuses raises
-  `ResyncRequired`; the caller takes a fresh snapshot (`open()` again). Nothing is skipped silently (COM-028).
+- **Resync.** An unknown topic or schema version (in `pull()`/`offer()`), or an epoch change or a cursor the server
+  refuses (detected at `ack()`, the server holding the epoch) raises `ResyncRequired`; the caller takes a fresh
+  snapshot (`open()` again). Nothing is skipped silently (COM-028). Epoch change during replay without an ACK is G08
+  scope (TD-004 item 3). `known_versions` must list every topic of the project stream, other runs' included.
 
 The projection is the run state plus each task's state; every other durable topic still advances the cursor (no
 filtering holes, MT-CP §5).

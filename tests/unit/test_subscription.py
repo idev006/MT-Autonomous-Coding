@@ -143,6 +143,14 @@ class Subscriptions(unittest.TestCase):
         self.assertEqual(a.ack(), head(self.rig))
         self.assertEqual(b.ack(), b.cursor)                                                # b's offset unchanged
         self.assertLess(b.cursor, a.cursor)
+        # the offsets are held by the server: a reconnecting client resumes from the stored ACK, not its memory
+        self.assertEqual(self.rig.rt.last_ack('demo', 'viewer:ui-1', 'project:demo'), a.cursor)
+        self.assertEqual(self.rig.rt.last_ack('demo', 'viewer-2:ui-1', 'project:demo'), b.cursor)
+        again = Subscription(self.rig.core, VIEWER2, 'demo', self.rig.run_id, 'ui-1', KNOWN)
+        again.epoch, again.run_state, again.tasks = b.epoch, b.run_state, dict(b.tasks)
+        again.cursor = self.rig.rt.last_ack('demo', 'viewer-2:ui-1', 'project:demo')
+        again.pull()
+        self.assertEqual((again.run_state, again.tasks), oracle(self.rig)[:2])
         relay = Relay(lambda after, n: self.rig.core.events(VIEWER, 'project:demo', after, n))
         relay.connect('a', a.cursor)
         relay.connect('b', b.cursor)
@@ -185,6 +193,33 @@ class RelayBackpressure(unittest.TestCase):
         resumed.pull()
         self.assertEqual(resumed.applied, list(range(slow.cursor + 1, head(rig) + 1)))
         self.assertEqual((resumed.run_state, resumed.tasks), oracle(rig)[:2])
+
+    def test_disconnect_is_signalled_and_bytes_bound_durable_queue(self):
+        rig = ts.Rig(self)
+        rig.materialize()
+        relay = Relay(lambda after, n: rig.core.events(VIEWER, 'project:demo', after, n), max_messages=100,
+                      max_bytes=1500)                                                      # byte bound trips first
+        relay.connect('ui', 0)
+        rig.drive()
+        relay.wake()
+        st = relay.state('ui')
+        self.assertFalse(st.connected)
+        self.assertLess(st.sent, head(rig))
+        self.assertEqual(relay.take('ui'), [('disconnected', st.sent)])                  # never silently empty
+        relay.connect('ui', st.sent)
+        relay.wake()
+        self.assertTrue(relay.state('ui').connected or relay.state('ui').disconnects == 1)
+
+    def test_transient_size_is_validated(self):
+        relay = Relay(lambda after, n: (), max_messages=4, max_bytes=1000)
+        relay.connect('ui', 0)
+        for bad in (0, -5, 1.5, None):
+            with self.assertRaises(ValueError):
+                relay.offer_transient('k', {}, bad)
+        relay.offer_transient('a', {}, 100)
+        relay.offer_transient('huge', {}, 5000)                                            # cannot fit: dropped
+        st = relay.state('ui')
+        self.assertEqual((list(st.transient), st.dropped_transient), (['a'], 1))         # nothing evicted for it
 
     def test_com009_transients_coalesce_and_drop_oldest(self):
         relay = Relay(lambda after, n: (), max_messages=4, max_bytes=10_000)

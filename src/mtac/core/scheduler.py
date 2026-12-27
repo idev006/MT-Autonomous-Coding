@@ -182,12 +182,12 @@ class Scheduler:
         if control is None:
             return StepResult('not_materialized')
         corr = self._new_id()
-        if run.state is RunState.INITIALIZING:
-            return self._open(project_id, run_id, corr, RunState.RUNNING)
         if control.stop_intent:
             return self._stop(project_id, run_id, corr, control.stop_reason or 'stop_intent')
         if now >= contract.deadline:
             return self._stop(project_id, run_id, corr, 'run_deadline')
+        if run.state is RunState.INITIALIZING:
+            return self._open(project_id, run_id, corr, RunState.RUNNING)
         if run.state is RunState.RUNNING and control.pause_intent:
             return self._run_move(project_id, run_id, corr, RunState.PAUSED, None, 'paused')
         if run.state is RunState.PAUSED:
@@ -401,6 +401,10 @@ class Scheduler:
         IMPLEMENTING→TESTING with the candidate, or a failure per the table."""
         attempt = self._attempt(project_id, run_id, task)
         brief, budget = self._rt.brief(project_id, run_id, task.task_id)
+        with self._s.transaction() as tx:                # TD-003 item 6: no effect under a lost lease
+            refused = self._fenced(tx, task, attempt)
+            if refused is not None:
+                return self._fail(tx, task, attempt, F.LEASE_EXPIRED, corr, source=refused)
         token, done = self._watch(project_id, run_id)
         try:
             out = self._fx.implement(project_id=project_id, run_id=run_id, task_id=task.task_id, attempt=attempt,
@@ -453,7 +457,7 @@ class Scheduler:
                 return self._fail(tx, task, attempt, F.LEASE_EXPIRED, corr, source=refused, candidate=sha)
             if v.status != 'PASSED':
                 failure = classify(v.reason)
-                if v.status == 'INVALID' and failure not in (F.INTEGRITY, F.SECURITY):
+                if v.status == 'INVALID' and failure is not F.INTEGRITY:
                     failure = F.UNCLASSIFIED                 # stale suite, staging error, unknown oracle: stop run
                 return self._fail(tx, task, attempt, failure, corr, digest=v.digest or v.reason, source=v.reason,
                                   candidate=sha)
@@ -475,20 +479,20 @@ class Scheduler:
         if not approvals:
             return StepResult('awaiting_approval', task.task_id, sha)
         refs = self._cumulative(project_id, run_id, task)
-        passed, reason, _ = self._gov.decide_task_gate(project_id, run_id, task.task_id, sha, refs_sha256(refs),
-                                                       contract.policy_manifest_hash, corr)
         attempt = self._attempt(project_id, run_id, task)
-        with self._s.transaction() as tx:
+        with self._s.transaction() as tx:                # MT-CP §4: gate decision, task outcome and checkpoint commit
             stored = [t for t in self._rt.tasks(project_id, run_id, tx=tx) if t.task_id == task.task_id][0]
             if stored.revision != task.revision or self._candidate_tx(tx, task) != sha:
                 return StepResult('stale', task.task_id)
             control = self._rt.control(project_id, run_id, tx=tx)
-            if passed and not control.stop_intent:
+            if control.stop_intent:
+                return StepResult('stopping', task.task_id)
+            passed, reason, _ = self._gov.decide_task_gate(project_id, run_id, task.task_id, sha, refs_sha256(refs),
+                                                           contract.policy_manifest_hash, corr, tx=tx)
+            if passed:
                 self._task_move(tx, task, T.ACCEPTED, corr, attempt=attempt, candidate=sha)
                 self._rt.put_control(control.with_(chain_head=sha), tx=tx)
                 return StepResult('accepted', task.task_id, sha)
-            if passed:
-                return StepResult('stopping', task.task_id)
             self._task_move(tx, task, T.BLOCKED, corr, attempt=attempt, action=Action.BLOCK_TASK,
                             failure=F.REVIEW_REJECTED, candidate=sha,
                             last_failure=failure_digest(F.REVIEW_REJECTED.value, reason or ''),

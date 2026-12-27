@@ -22,6 +22,8 @@ from types import MappingProxyType
 
 from mtac.core.attempt import MAX_ATTEMPT_SECONDS, REQUIRED
 from mtac.core.scheduler import ImplementResult, VerifyResult
+from mtac.domain.common import DomainError
+from mtac.domain.verification import parse_report
 from mtac.ports.engine import EngineRequest, ExecutionContext, RuntimeRole
 from mtac.ports.messages import ContractError, Role
 from mtac.ports.provider import Budget, DataClass, ProviderRequest, ProviderStatus
@@ -77,16 +79,15 @@ class Pipeline:
         result = self._engines.execute(ENGINE_ID, request, ctx)
         outcome = record.get('outcome')
         if outcome is None:                               # the provider never ran
-            reason = record.get('refused') or (result.error.code if result.error else 'engineering.no_provider_run')
-            return ImplementResult(reason=reason)
+            return ImplementResult(reason=gateway_reason(record.get('refused'), result))
         provider = outcome.result                         # the core's record, not the engine's proposal
         ref = provider.session_id
         if provider.status is not ProviderStatus.COMPLETED:
             return ImplementResult(reason='provider.' + provider.status.value.lower(), provider_ref=ref)
         try:
             candidate = self._vcs.capture(workspace, run_id, self._clock())
-        except ContractError as exc:
-            reason = exc.reason if exc.reason.startswith('candidate') else 'candidate.' + exc.reason
+        except ContractError as exc:                      # capture refusals are candidate.*; anything else is a
+            reason = exc.reason if exc.reason.startswith('candidate.') else 'vcs.' + exc.reason   # VCS fault
             return ImplementResult(reason=reason, provider_ref=ref)
         self._f.publish(self._capture, 'candidate.created', project_id, run_id, {
             'attempt_id': attempt.attempt_id, 'candidate_sha': candidate.commit, 'base_commit': candidate.base_commit,
@@ -120,5 +121,27 @@ class Pipeline:
         out = self._verifier.verify(candidate, vid, self._oracle_root, self._oracle_base, self._verify_s, token,
                                     correlation_id, scope=scope)
         v = out.verdict
-        digest = '%s|%d|%d|%d' % (v.reason, v.counts.passed, v.counts.failed, v.counts.errors)
-        return VerifyResult(v.status.value, v.reason, out.verification_id, digest=digest)
+        return VerifyResult(v.status.value, v.reason, out.verification_id, digest=verdict_digest(v, out))
+
+
+def gateway_reason(refused, result):
+    """Stable reason when the provider never ran (TD-003 item 7 table keys): gateway refusals are `gateway.*`, a
+    cancellation before start is `provider.cancelled`, an engine refusal keeps its engine code."""
+    if refused == 'cancelled' or (result.error and result.error.code == 'engineering.cancelled'):
+        return 'provider.cancelled'
+    if refused:
+        return refused if refused.startswith(('gateway.', 'provider.')) else 'gateway.' + refused
+    return result.error.code if result.error else 'engineering.no_provider_run'
+
+
+def verdict_digest(verdict, outcome):
+    """Failure digest for "identical failures stop" (blueprint §7, TD-003 item 7): the reason plus the sorted ids of
+    every test that did not pass, from the trusted report (the nonce control excluded). Without a parsable report,
+    the reason alone."""
+    obs = outcome.observation
+    try:
+        control, results = parse_report(obs.report if obs is not None else None)
+    except DomainError:
+        return verdict.reason
+    bad = sorted(i for i, o in results.items() if i != control and o != 'passed')
+    return verdict.reason + '|' + ','.join(bad)

@@ -837,23 +837,30 @@ class CoreFacade:
         with self._store.read() as r:
             return r.events_after(stream_id, after, limit)
 
-    def publish(self, caller, topic_name, project_id, run_id, payload, correlation_id, causation_id=None):
+    def publish(self, caller, topic_name, project_id, run_id, payload, correlation_id, causation_id=None, tx=None):
         """Trusted services publish durable events here. Authority is the caller's role, never `source`.
-        Returns the sequence, or raises ContractError('auth_denied') without writing anything (COM-012)."""
+        Returns the sequence, or raises ContractError('auth_denied') without writing anything (COM-012). `tx` appends
+        inside the caller's open write transaction (the scheduler's gate step, MT-CP §4)."""
+        if tx is not None:
+            return self._publish(tx, caller, topic_name, project_id, run_id, payload, correlation_id, causation_id)
+        with self._store.transaction() as work:
+            return self._publish(work, caller, topic_name, project_id, run_id, payload, correlation_id,
+                                 causation_id)
+
+    def _publish(self, tx, caller, topic_name, project_id, run_id, payload, correlation_id, causation_id):
         topic = self._reg.get(topic_name)
         if topic.message_type is not MessageType.EVENT or not topic.durable:
             raise ContractError('not_a_durable_event', topic_name)
         if not caller.has(topic.authority) or not caller.may_access(project_id):
             raise ContractError('auth_denied', topic_name)
         now = self._clock()
-        with self._store.transaction() as tx:
-            stream = stream_of(project_id)
-            ev = Event(topic_name, topic.schema_version, self._new_id(), caller.principal, correlation_id,
-                       causation_id, now, payload, project_id=project_id, run_id=run_id, stream_id=stream,
-                       sequence=tx.last_sequence(stream) + 1)
-            for scope in topic.required_scope:
-                if getattr(ev, scope) is None:
-                    raise ContractError('missing_scope', scope)
-            validate(ev.payload, topic.payload_schema)
-            tx.append_event(ev)
+        stream = stream_of(project_id)
+        ev = Event(topic_name, topic.schema_version, self._new_id(), caller.principal, correlation_id,
+                   causation_id, now, payload, project_id=project_id, run_id=run_id, stream_id=stream,
+                   sequence=tx.last_sequence(stream) + 1)
+        for scope in topic.required_scope:
+            if getattr(ev, scope) is None:
+                raise ContractError('missing_scope', scope)
+        validate(ev.payload, topic.payload_schema)
+        tx.append_event(ev)
         return ev.sequence

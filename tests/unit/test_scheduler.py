@@ -72,8 +72,9 @@ class Rig:
     def __init__(self, test, seed=None):
         d = Path(tempfile.mkdtemp(prefix='mtac sched ทดสอบ '))
         test.addCleanup(shutil.rmtree, d, True)
-        self.store = SQLiteStore(d / 'core.sqlite3')
-        test.addCleanup(self.store.close)
+        self.db = d / 'core.sqlite3'
+        self.store = SQLiteStore(self.db)
+        test.addCleanup(lambda: self.store.close())
         self.store.register_project('demo')
         cf.register_demo(self.store, 'demo')
         self.contract = cf.demo_contract('demo')
@@ -96,6 +97,17 @@ class Rig:
         res = self.core.dispatch(rig.cmd(contract_hash=self.contract.hash))
         assert res.status.value == 'ACCEPTED', res.error
         self.run_id = res.result['run_id']
+
+    def reopen(self):
+        """A real restart: close the database, open it again and rebuild every service from durable state."""
+        self.store.close()
+        self.store = SQLiteStore(self.db)
+        self.rt = SQLiteRuntimeStore(self.store)
+        self.core = CoreFacade(core_registry(), self.store, self.clock, self.ids, tc.STATE, lambda: cf.CONFIG_HASH,
+                               runtime=self.rt)
+        self.gov = Governor(self.core, self.store, self.clock, tc.GOVERNOR)
+        self.cmds.core, self.cmds.store = self.core, self.store
+        self.sched = self.scheduler()
 
     def scheduler(self):
         return Scheduler(self.core, self.store, self.rt, self.gov, self.fx, self.clock, self.ids, 'core.scheduler',
@@ -157,6 +169,31 @@ def send_intent(rig, topic):
     return rig.core.dispatch(Command(topic, 1, rig.ids(), rig.ids(), tc.OWNER, 'demo',
                                      {'expected_revision': run.revision, 'idempotency_key': key}, run.revision, key,
                                      rig.run_id))
+
+
+RUN_TOPICS = ('run.state_changed', 'run.paused', 'run.resumed', 'run.completed', 'run.stopped')
+
+
+def replay(events, run_id):
+    """REC-01 replay: run state and, per task, state, revision, attempts and current candidate rebuilt from the
+    journal alone (payloads of the durable task and run events)."""
+    tasks, run = {}, 'INITIALIZING'
+    for e in events:
+        if e.run_id != run_id:
+            continue
+        if e.topic in RUN_TOPICS:
+            run = e.payload['to']
+        if e.topic not in TASK_TOPICS:
+            continue
+        t = tasks.setdefault(e.task_id, {'attempts': 0, 'candidate': None})
+        if e.topic == 'task.started':
+            t.update(state='IMPLEMENTING', revision=e.payload['revision'])
+            t['attempts'] += 1
+        else:
+            t.update(state=e.payload['to'], revision=e.payload['revision'])
+            if e.payload['candidate_sha'] is not None:
+                t['candidate'] = e.payload['candidate_sha']
+    return run, tasks
 
 
 def projection(events, run_id):
@@ -353,6 +390,38 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(r.kind, 'stopped')
         self.assertTrue(r.detail.startswith('preflight_'))
 
+    def test_cancel_after_approval_publishes_no_gate(self):
+        self.rig.materialize()
+        sha = self.rig.drive()[-1].detail
+        self.rig.approve(sha)
+        send_intent(self.rig, 'run.cancel')
+        self.assertEqual(self.rig.step().kind, 'stopped')
+        topics = [e.topic for e in self.rig.events()]
+        self.assertNotIn('gate.passed', topics)
+        self.assertNotIn('gate.failed', topics)
+
+    def test_cancel_before_open_stops_without_running(self):
+        self.rig.materialize()
+        self.assertEqual(send_intent(self.rig, 'run.cancel').status.value, 'ACCEPTED')
+        r = self.rig.step()
+        self.assertEqual((r.kind, r.detail), ('stopped', 'operator_cancel'))
+        self.assertNotIn('RUNNING', [e.payload.get('to') for e in self.rig.events() if e.topic == 'run.state_changed'])
+
+    def test_no_effect_under_an_expired_lease(self):
+        self.rig.materialize()
+        self.rig.step(); self.rig.step(); self.rig.step()                                  # IMPLEMENTING
+        self.rig.clock.now += timedelta(minutes=121)
+        self.rig.fx.calls.clear()
+        r = self.rig.step()
+        self.assertEqual(r.detail.split('/')[0], 'LEASE_EXPIRED')
+        self.assertEqual(self.rig.fx.calls, [])                                            # the provider never ran
+
+    def test_invalid_non_integrity_verdict_is_unclassified(self):
+        self.rig.materialize()
+        self.rig.fx.verdict[('t-model', 1)] = ('INVALID', 'candidate.base_mismatch')
+        res = self.rig.drive()
+        self.assertEqual((res[-1].kind, res[-1].detail), ('stopped', 'unclassified'))
+
     def test_classification_table(self):
         self.assertIs(classify('tests.failed'), F.TEST_FAILURE)
         self.assertIs(classify('suite.tampered'), F.INTEGRITY)
@@ -363,14 +432,27 @@ class Lifecycle(unittest.TestCase):
 
 
 class Rec01(unittest.TestCase):
-    """REC-01: every committed transition is durable with its event and checkpoint; the journal replays to the
-    stored state after every step, under randomized interleavings of outcomes, intents, approvals and restarts."""
+    """REC-01: every committed transition is durable with its event and checkpoint; after every step the journal
+    alone replays to the stored run state and to each task's state, revision, attempts and candidate. Randomized
+    interleavings of outcomes, operator intents, approvals, clock advances (lease expiry, approval expiry), crashes
+    inside a commit (rolled back) and real restarts (database closed and reopened). The oracle is the durable store
+    read back independently of the scheduler; there is no separate model of expected outcomes (G06 packet note)."""
 
     def check(self, rig):
         events = rig.events()
         stored = {t: s.state.value for t, s in rig.tasks().items() if s.state is not T.BACKLOG}
         self.assertEqual(projection(events, rig.run_id), stored)
         cps = rig.rt.checkpoints('demo', rig.run_id)
+        run_state, replayed = replay(events, rig.run_id)
+        self.assertEqual(run_state, rig.run().state.value)
+        for tid, s in rig.tasks().items():
+            r = replayed.get(tid)
+            if r is None:
+                self.assertEqual((s.state, s.revision, s.attempts_used), (T.BACKLOG, 1, 0))
+                continue
+            last_cand = [c.candidate_sha for c in cps if c.task_id == tid and c.candidate_sha]
+            self.assertEqual((r['state'], r['revision'], r['attempts'], r['candidate']),
+                             (s.state.value, s.revision, s.attempts_used, last_cand[-1] if last_cand else None))
         task_events = [e for e in events if e.run_id == rig.run_id and e.topic in TASK_TOPICS]
         self.assertEqual(len(cps), len(task_events))                                     # one per transition
         by_seq = {e.sequence: e for e in events}
@@ -408,13 +490,45 @@ class Rec01(unittest.TestCase):
                         send_intent(rig, 'run.resume')
                     elif roll < 0.12:
                         send_intent(rig, 'run.cancel')
-                    elif roll < 0.2:
-                        rig.sched = rig.scheduler()                                       # restart: no memory
-                    r = rig.step()
-                    if r.kind == 'awaiting_approval' and rng.random() < 0.8:
+                    elif roll < 0.17:
+                        rig.reopen()                                                      # real restart
+                    elif roll < 0.22:
+                        rig.clock.now += timedelta(minutes=rng.choice((5, 61, 125)))     # leases, approvals
+                    crash = rng.random() < 0.1
+                    if crash:
+                        def power_loss(*a, **kw):
+                            raise OSError('power loss')
+                        rig.rt.add_checkpoint = power_loss
+                    try:
+                        r = rig.step()
+                    except OSError:
+                        r = None                                                         # rolled back
+                    finally:
+                        if crash:
+                            del rig.rt.add_checkpoint
+                    if r is not None and r.kind == 'awaiting_approval' and rng.random() < 0.8:
                         rig.approve(r.detail)
                     self.check(rig)
                 self.check(rig)
+
+    def test_a_crash_in_the_gate_commit_leaves_no_gate_event(self):
+        rig = Rig(self)
+        rig.materialize()
+        sha = rig.drive()[-1].detail
+        rig.approve(sha)
+
+        def crash(*a, **kw):
+            raise OSError('power loss')
+        rig.rt.add_checkpoint = crash
+        with self.assertRaises(OSError):
+            rig.step()                                                                     # gate + ACCEPTED fails
+        del rig.rt.add_checkpoint
+        topics = [e.topic for e in rig.events()]
+        self.assertNotIn('gate.passed', topics)                                            # MT-CP §4: all or nothing
+        self.assertIs(rig.tasks()['t-model'].state, T.REVIEWING)
+        self.assertEqual(rig.step().kind, 'accepted')
+        self.assertEqual([e.topic for e in rig.events()].count('gate.passed'), 1)
+        self.check(rig)
 
     def test_a_failed_commit_leaves_nothing_behind(self):
         rig = Rig(self)

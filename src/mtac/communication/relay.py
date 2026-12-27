@@ -10,6 +10,10 @@ COM-026).
   reached, the oldest transient is dropped with a counter. Transients have no sequence and never affect gap
   detection. Limitation (G06 packet): no product component emits transient events yet; tests use synthetic input.
 - There is no shared delivery marker: one subscriber's progress or ACK never marks anything delivered for another.
+- A disconnected subscriber is told so: `take()` returns `('disconnected', last enqueued sequence)` until it
+  reconnects from a cursor (its stored ACK or a fresh snapshot). It never silently gets nothing.
+- Limitation (G06 packet): the relay is not yet wired into a composition (there is no UI or IPC client before P10);
+  the scheduler's `notify` hook is its only waker so far.
 """
 import json
 from collections import OrderedDict, deque
@@ -93,8 +97,13 @@ class Relay:
 
     # ------------------------------------------------------------------ transient
     def offer_transient(self, key, message, size):
+        if type(size) is not int or size <= 0:
+            raise ValueError('transient size must be a positive int')
         for q in self._subs.values():
             if not q.connected:
+                continue
+            if size > self._max_b:
+                q.dropped_transient += 1                 # can never fit: evict nothing for it
                 continue
             if key in q.transient:
                 _, old = q.transient.pop(key)
@@ -114,6 +123,8 @@ class Relay:
     def take(self, subscriber_id, n=MAX_MESSAGES):
         """Up to n messages: durable first, in sequence order, then the latest transients."""
         q = self._subs[subscriber_id]
+        if not q.connected:
+            return [('disconnected', q.sent)]
         out = []
         while q.durable and len(out) < n:
             e = q.durable.popleft()

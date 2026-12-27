@@ -12,6 +12,7 @@ contract hash and the acceptance suite hash the contract froze, while that suite
 FAILED/INVALID result for the same candidate wins over an earlier PASS. `gate.passed` names that verification as its
 evidence; no caller-supplied evidence reference is accepted. Review and security results join in later phases.
 """
+from contextlib import nullcontext
 from mtac.communication.codec import parse_timestamp
 from mtac.domain.manifest import ManifestKind
 from mtac.core.errors import Rejected
@@ -107,12 +108,13 @@ class Governor:
             raise ContractError('governor_identity_required', 'identity')
         self._facade, self._store, self._clock, self._identity = facade, store, clock, identity
 
-    def decide_gate(self, project_id, run_id, candidate_sha, policy_hash, correlation_id, task=None):
+    def decide_gate(self, project_id, run_id, candidate_sha, policy_hash, correlation_id, task=None, tx=None):
         """Publish gate.passed or gate.failed for this exact candidate. Returns (passed, reason, sequence).
-        `task` = (task_id, expected_set_sha256) decides a P06 task gate (TD-007 N1) instead of the full-suite one."""
+        `task` = (task_id, expected_set_sha256) decides a P06 task gate (TD-007 N1) instead of the full-suite one.
+        `tx`: read and publish inside the caller's write transaction, so the decision commits with the task outcome."""
         now = self._clock()
         evidence_ref = None
-        with self._store.read() as r:
+        with (nullcontext(tx) if tx is not None else self._store.read()) as r:
             run = r.get_run(project_id, run_id)
             reason = gate_reason(run, r.approvals(project_id, run_id), candidate_sha, policy_hash, now)
             if reason is None:
@@ -127,16 +129,17 @@ class Governor:
         if reason is None:
             seq = self._facade.publish(self._identity, 'gate.passed', project_id, run_id,
                                        {'candidate_sha': candidate_sha, 'policy_hash': policy_hash,
-                                        'evidence_ref': evidence_ref}, correlation_id)
+                                        'evidence_ref': evidence_ref}, correlation_id, tx=tx)
             return True, None, seq
         seq = self._facade.publish(self._identity, 'gate.failed', project_id, run_id,
                                    {'candidate_sha': candidate_sha, 'policy_hash': policy_hash, 'reason': reason},
-                                   correlation_id)
+                                   correlation_id, tx=tx)
         return False, reason, seq
 
-    def decide_task_gate(self, project_id, run_id, task_id, candidate_sha, set_sha256, policy_hash, correlation_id):
+    def decide_task_gate(self, project_id, run_id, task_id, candidate_sha, set_sha256, policy_hash, correlation_id,
+                         tx=None):
         """TD-007 N1: the task gate. Same approval binding as `decide_gate`; the evidence must be the latest result for
         the candidate and a TASK-scope PASS for this task and set hash. `gate.passed` keeps its schema; its evidence
         reference names the v2 `test.completed`, which carries the scope (N2)."""
         return self.decide_gate(project_id, run_id, candidate_sha, policy_hash, correlation_id,
-                                task=(task_id, set_sha256))
+                                task=(task_id, set_sha256), tx=tx)
