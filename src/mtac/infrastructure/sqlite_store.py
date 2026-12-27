@@ -38,7 +38,7 @@ from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey, check_baseline_refs
 
-SCHEMA_VERSION = 15
+SCHEMA_VERSION = 16
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -606,10 +606,101 @@ CREATE TRIGGER interview_answer_write_once_u BEFORE UPDATE ON interview_answer
 CREATE TRIGGER interview_answer_write_once_d BEFORE DELETE ON interview_answer
   BEGIN SELECT RAISE(ABORT,'append_only'); END;
 """.format(hex_context=_HEX.format('context_hash'), hex_content=_HEX.format('content_hash'))
+SCHEMA_V16 = """
+CREATE TABLE run_control (
+  project_id TEXT NOT NULL, run_id TEXT NOT NULL,
+  plan_id TEXT NOT NULL, plan_version INTEGER NOT NULL CHECK(plan_version>=1), plan_hash TEXT NOT NULL {hex_plan},
+  acceptance_id TEXT NOT NULL, acceptance_version INTEGER NOT NULL CHECK(acceptance_version>=1),
+  acceptance_hash TEXT NOT NULL {hex_acc},
+  base_commit TEXT NOT NULL, chain_head TEXT NOT NULL,
+  stop_intent INTEGER NOT NULL DEFAULT 0 CHECK(stop_intent IN (0,1)),
+  pause_intent INTEGER NOT NULL DEFAULT 0 CHECK(pause_intent IN (0,1)),
+  final_suite_passed INTEGER NOT NULL DEFAULT 0 CHECK(final_suite_passed IN (0,1)),
+  stop_reason TEXT,
+  PRIMARY KEY(project_id,run_id),
+  FOREIGN KEY(project_id,run_id) REFERENCES run(project_id,id)
+) STRICT;
+CREATE TRIGGER run_control_binding_fixed BEFORE UPDATE OF plan_id,plan_version,plan_hash,acceptance_id,
+  acceptance_version,acceptance_hash,base_commit ON run_control
+  BEGIN SELECT RAISE(ABORT,'binding_fixed'); END;
+CREATE TRIGGER run_control_no_delete BEFORE DELETE ON run_control BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TABLE runtime_task (
+  project_id TEXT NOT NULL, run_id TEXT NOT NULL, task_id TEXT NOT NULL,
+  plan_order INTEGER NOT NULL CHECK(plan_order>=0),
+  requirement_ids_json TEXT NOT NULL CHECK(json_valid(requirement_ids_json)),
+  oracle_refs_json TEXT NOT NULL CHECK(json_valid(oracle_refs_json)),
+  state TEXT NOT NULL CHECK(state IN ('BACKLOG','READY','IMPLEMENTING','TESTING','VERIFYING','REVIEWING','ACCEPTED',
+                                      'BLOCKED','QUARANTINED','CANCELLED')),
+  revision INTEGER NOT NULL CHECK(revision>=1),
+  attempts_used INTEGER NOT NULL CHECK(attempts_used BETWEEN 0 AND 3),
+  max_attempts INTEGER NOT NULL CHECK(max_attempts BETWEEN 1 AND 3),
+  last_failure TEXT, not_before TEXT, hold INTEGER NOT NULL DEFAULT 0 CHECK(hold IN (0,1)),
+  PRIMARY KEY(project_id,run_id,task_id),
+  CHECK(attempts_used<=max_attempts), CHECK(hold=0 OR state='BLOCKED'),
+  FOREIGN KEY(project_id,run_id) REFERENCES run_control(project_id,run_id)
+) STRICT;
+CREATE TRIGGER runtime_task_no_delete BEFORE DELETE ON runtime_task BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER runtime_task_revision BEFORE UPDATE ON runtime_task
+  WHEN NEW.revision != OLD.revision + 1 OR NEW.plan_order != OLD.plan_order
+    OR NEW.requirement_ids_json != OLD.requirement_ids_json OR NEW.oracle_refs_json != OLD.oracle_refs_json
+    OR NEW.max_attempts != OLD.max_attempts OR NEW.attempts_used < OLD.attempts_used
+  BEGIN SELECT RAISE(ABORT,'task_write_rejected'); END;
+CREATE TABLE runtime_dependency (
+  project_id TEXT NOT NULL, run_id TEXT NOT NULL, task_id TEXT NOT NULL, depends_on TEXT NOT NULL,
+  PRIMARY KEY(project_id,run_id,task_id,depends_on), CHECK(task_id!=depends_on),
+  FOREIGN KEY(project_id,run_id,task_id) REFERENCES runtime_task(project_id,run_id,task_id),
+  FOREIGN KEY(project_id,run_id,depends_on) REFERENCES runtime_task(project_id,run_id,task_id)
+) STRICT;
+CREATE TRIGGER runtime_dependency_write_once_u BEFORE UPDATE ON runtime_dependency
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER runtime_dependency_write_once_d BEFORE DELETE ON runtime_dependency
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TABLE attempt (
+  project_id TEXT NOT NULL, attempt_id TEXT NOT NULL, run_id TEXT NOT NULL, task_id TEXT NOT NULL,
+  ordinal INTEGER NOT NULL CHECK(ordinal BETWEEN 1 AND 3), fence INTEGER NOT NULL CHECK(fence>0),
+  base_commit TEXT NOT NULL, started_at TEXT NOT NULL,
+  PRIMARY KEY(project_id,attempt_id), UNIQUE(project_id,run_id,task_id,ordinal), UNIQUE(project_id,run_id,task_id,fence),
+  FOREIGN KEY(project_id,run_id,task_id) REFERENCES runtime_task(project_id,run_id,task_id)
+) STRICT;
+CREATE TRIGGER attempt_write_once_u BEFORE UPDATE ON attempt BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER attempt_write_once_d BEFORE DELETE ON attempt BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TABLE lease (
+  project_id TEXT NOT NULL, run_id TEXT NOT NULL, task_id TEXT NOT NULL, holder TEXT NOT NULL,
+  fence INTEGER NOT NULL CHECK(fence>0), expires_at TEXT NOT NULL,
+  released INTEGER NOT NULL DEFAULT 0 CHECK(released IN (0,1)),
+  PRIMARY KEY(project_id,run_id,task_id),
+  FOREIGN KEY(project_id,run_id,task_id) REFERENCES runtime_task(project_id,run_id,task_id)
+) STRICT;
+CREATE TRIGGER lease_fence_grows BEFORE UPDATE ON lease
+  WHEN NOT ((NEW.fence = OLD.fence + 1) OR (NEW.fence = OLD.fence AND OLD.released = 0 AND NEW.released = 1
+            AND NEW.holder = OLD.holder AND NEW.expires_at = OLD.expires_at))
+  BEGIN SELECT RAISE(ABORT,'stale_fence'); END;
+CREATE TRIGGER lease_no_delete BEFORE DELETE ON lease BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TABLE checkpoint (
+  project_id TEXT NOT NULL, run_id TEXT NOT NULL, seq INTEGER NOT NULL CHECK(seq>=1), task_id TEXT NOT NULL,
+  from_state TEXT NOT NULL, to_state TEXT NOT NULL, task_revision INTEGER NOT NULL CHECK(task_revision>=1),
+  attempt_id TEXT, fence INTEGER, candidate_sha TEXT, provider_ref TEXT,
+  journal_seq INTEGER NOT NULL CHECK(journal_seq>=1), action TEXT, failure_class TEXT, at TEXT NOT NULL,
+  PRIMARY KEY(project_id,run_id,seq), CHECK((action IS NULL) = (failure_class IS NULL)),
+  FOREIGN KEY(project_id,run_id,task_id) REFERENCES runtime_task(project_id,run_id,task_id)
+) STRICT;
+CREATE TRIGGER checkpoint_write_once_u BEFORE UPDATE ON checkpoint BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER checkpoint_write_once_d BEFORE DELETE ON checkpoint BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER checkpoint_no_gap BEFORE INSERT ON checkpoint
+  WHEN NEW.seq != (SELECT COALESCE(MAX(seq),0) + 1 FROM checkpoint WHERE project_id=NEW.project_id AND run_id=NEW.run_id)
+  BEGIN SELECT RAISE(ABORT,'checkpoint_gap'); END;
+CREATE TABLE subscriber_offset (
+  project_id TEXT NOT NULL, subscriber_id TEXT NOT NULL, stream_id TEXT NOT NULL, epoch TEXT NOT NULL,
+  last_ack INTEGER NOT NULL CHECK(last_ack>=0), PRIMARY KEY(project_id,subscriber_id,stream_id,epoch),
+  FOREIGN KEY(project_id,stream_id,epoch) REFERENCES stream_head(project_id,stream_id,epoch)
+) STRICT;
+CREATE TRIGGER subscriber_offset_monotonic BEFORE UPDATE ON subscriber_offset
+  WHEN NEW.last_ack < OLD.last_ack BEGIN SELECT RAISE(ABORT,'ack_regressed'); END
+""".format(hex_plan=_HEX.format('plan_hash'), hex_acc=_HEX.format('acceptance_hash'))
 MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5,
               6: SCHEMA_V6, 7: SCHEMA_V7, 8: SCHEMA_V8, 9: SCHEMA_V9, 10: SCHEMA_V10,
               11: SCHEMA_V11, 12: SCHEMA_V12, 13: SCHEMA_V13,
-              14: SCHEMA_V14, 15: SCHEMA_V15}   # version -> statements; one tx each
+              14: SCHEMA_V14, 15: SCHEMA_V15, 16: SCHEMA_V16}   # version -> statements; one tx each
 
 
 def _approval_json(a):
