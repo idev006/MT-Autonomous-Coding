@@ -19,6 +19,7 @@
 | TD-006 | 2026-12-28 | multi-task candidate lineage and per-task oracle | ACCEPTED (rev 3 + C1–C3) |
 | TD-007 | 2026-12-28 | review and approval step for a task | ACCEPTED (rev 3 + N1–N2) |
 | TD-008 | 2026-12-28 | task and run events; snapshot query | ACCEPTED (rev 3) |
+| TD-009 | 2026-12-28 | `security.policy_violation` v2 for capture and launch findings (implements TD-003 item 5) | ACCEPTED |
 
 ---
 
@@ -128,6 +129,11 @@ Pulling any of these forward needs the owner.
 **Amendment after the third pass (T1, T2):**
 - **T1.** `TaskRecord.hold` is set with a →BLOCKED transition whose action is BLOCK_TASK or BLOCK_AND_STOP. While `hold` is set, BLOCKED→READY is refused (`task_on_hold`) and the task counts as unable to progress, so the run can report "stuck" and stop (blueprint §7: no infinite loop). Only a recorded human action clears `hold`. A RETRY action that finds no attempts left also sets `hold`.
 - **T2.** `next_ready` requires `now`. A task with `not_before` set is never ready without it.
+
+**Open notes from the G06 code review (O2, O3; recorded 2026-12-28; for the owner at G06, not decided here):**
+- **O1 (closed by TD-009).** The TD-003 item 5 row "security breach found at capture or launch → `security.policy_violation`" was not implemented in the first P06 candidate (Fable review finding 2, open MAJOR). TD-009 implements it.
+- **O2, implement-failure digest.** A provider run that ends FAILED is BUILD_FAILURE, and its digest is the reason code alone, so two FAILED runs in a row are "identical" and the task is held after 2 of its 3 attempts. Verification failures use the reason plus the sorted ids of the failing tests, so different failures are not identical. This fails safe; adding the provider error code to the implement digest is a possible later refinement.
+- **O3, fencing between scheduler instances.** Each fenced commit checks the lease fence and expiry, and the lease is also checked before the implement and task-verification effects (the final FULL check holds no lease). `stale_fence` cannot fire in P06 because the scheduler presents the fence it has just read from the attempt row, so a second scheduler instance would pass the same check. Exclusion between instances rests on the task-revision check in `put_task` and the store owner lock. The `domain/lease.py` claim "a superseded holder can never commit" is therefore not demonstrated through the fence. Entry condition for P10 (more than one worker): per-worker holder identities, the fence carried from the lease grant rather than re-read, and a test where a superseded holder's commit is refused by `stale_fence`.
 
 ## TD-004 rev 2: durable stream subscription, ACK and relay in P06 (ACCEPTED)
 **Rests on:** MT-CP §2–§5, §8; COM-004..006, 009, 026..028. Revision 2 answers plan-review findings F5, F6, F13 and F20.
@@ -262,3 +268,15 @@ Pulling any of these forward needs the owner.
 - The uniform payload applies only to `task.blocked`, `task.accepted` and `task.state_changed`, which the spec file does not define.
 
 **Amendment A1 (WP-04, team decision recorded before coding):** item 2 names no event for INITIALIZING→RUNNING. All run transitions after `run.started` use one payload `{revision, from, to, reason}` (`reason` is a stop reason or null). `run.completed`, `run.stopped`, `run.paused` and `run.resumed` keep their catalog or TD names, and every other run transition (INITIALIZING→RUNNING) uses the new topic `run.state_changed`. `approval.required` (TD-007 item 1) carries `{task_id, candidate_sha, verification_id, scope, expected_set_sha256, expires_at}`.
+
+---
+
+## TD-009: `security.policy_violation` v2 for capture and launch findings (ACCEPTED)
+- **Date:** 2026-12-28, under MAC-APP-030 (AI team decision recorded before the code it governs).
+- **Why:** the G06 code review (finding 2, kept as the one open MAJOR in the third pass) showed that the accepted TD-003 item 5 row "security breach found at capture or launch → `security.policy_violation`" was not implemented. The v1 payload is manifest-shaped (`manifest_kind`, `manifest_hash`, `changed`, `missing`, `extra`, `finding`), so a capture refusal (`candidate.git_metadata`, links, paths outside the workspace) or a launch refusal (`gateway.paid_spend_denied`) could not be published under it. This decision implements the TD-003 row; it changes no SSOT document, no state-machine edge and no carried constraint.
+- **Decision:**
+  1. `security.policy_violation` moves to schema **v2**, same authority (SECURITY_GOVERNOR) and scope (`project_id`). Payload, every field required, `additionalProperties: false`: `kind` ∈ {MANIFEST, CAPTURE, LAUNCH}; `finding` (reason code); `manifest_kind`, `manifest_hash`, `changed`, `missing`, `extra` (set for MANIFEST, null otherwise); `task_id`, `attempt_id` (set for CAPTURE and LAUNCH, null for MANIFEST).
+  2. One producer per version (as TD-006 C3 did for `test.completed`): the integrity guard publishes v2 with `kind: MANIFEST` and its existing fields; no v1 producer remains. Readers that know only v1 get `resync_required` (COM-028), never a silent skip.
+  3. The scheduler publishes v2 with `kind: CAPTURE` (reason `candidate.*`) or `kind: LAUNCH` (any other SECURITY reason, e.g. `gateway.paid_spend_denied`) under a security-governor identity, **inside the same write transaction** as the task's →BLOCKED (SECURITY) outcome and its checkpoint (MT-CP §4). A SECURITY outcome without that identity is refused (fail closed).
+  4. Nothing else changes: the task is still BLOCKED with class SECURITY and `hold`, and the run still stops (TD-003, including the "BLOCKED, not QUARANTINED" note for the G06 packet).
+- **Tests:** a capture refusal and a launch refusal each produce exactly one v2 event in the same commit as `task.blocked`; a crash in that commit leaves neither; the manifest path publishes v2 with kind MANIFEST; a v1-only reader resyncs.
