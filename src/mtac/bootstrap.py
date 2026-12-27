@@ -264,5 +264,6 @@ def build_scheduler(core: Core, execution: Execution, verifier: TrustedVerifier,
     capture = Caller('core.capture', frozenset({Role.TRUSTED_CAPTURE}), core.projects)
     effects = Pipeline(core.facade, core.store, engines, execution.gateway, execution.candidates, verifier, capture,
                        clock, new_uuid, oracle_root, oracle_base)
+    rng = secrets.SystemRandom()                         # TD-003 item 7: the injected random source for backoff
     return Scheduler(core.facade, core.store, SQLiteRuntimeStore(core.store), core.governor, effects, clock,
-                     new_uuid, 'core.scheduler', notify=notify)
+                     new_uuid, 'core.scheduler', jitter=lambda: 0.5 + rng.random() / 2, notify=notify)

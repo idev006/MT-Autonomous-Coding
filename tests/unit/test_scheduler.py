@@ -400,6 +400,65 @@ class Lifecycle(unittest.TestCase):
         self.assertNotIn('gate.passed', topics)
         self.assertNotIn('gate.failed', topics)
 
+    def test_intent_landing_inside_the_review_step_prevents_the_gate(self):
+        # N1: the stop intent commits after the step read the run but before the gate transaction
+        self.rig.materialize()
+        sha = self.rig.drive()[-1].detail
+        self.rig.approve(sha)
+        original = self.rig.sched._cumulative
+
+        def racing(*a, **kw):
+            send_intent(self.rig, 'run.cancel')
+            return original(*a, **kw)
+        self.rig.sched._cumulative = racing
+        r = self.rig.step()
+        del self.rig.sched._cumulative
+        self.assertEqual(r.kind, 'stopping')
+        topics = [e.topic for e in self.rig.events()]
+        self.assertNotIn('gate.passed', topics)
+        self.assertNotIn('gate.failed', topics)
+        self.assertIs(self.rig.tasks()['t-model'].state, T.REVIEWING)
+
+    def test_a_lease_lost_during_an_effect_discards_the_outcome(self):
+        # N2: the post-effect fenced commit refuses an outcome whose lease expired while the effect ran
+        self.rig.materialize()
+        self.rig.step(); self.rig.step(); self.rig.step()                                  # IMPLEMENTING
+        impl = self.rig.fx.implement
+
+        def slow_implement(**kw):
+            out = impl(**kw)
+            self.rig.clock.now += timedelta(minutes=121)
+            return out
+        self.rig.fx.implement = slow_implement
+        r = self.rig.step()
+        self.assertEqual(r.detail.split('/')[0], 'LEASE_EXPIRED')
+        self.assertIs(self.rig.tasks()['t-model'].state, T.BLOCKED)
+        self.assertNotIn(T.TESTING, [c.to_state for c in self.rig.rt.checkpoints('demo', self.rig.run_id)])
+        self.rig.fx.implement = impl
+        self.rig.clock.now += timedelta(minutes=1)
+        self.assertEqual(self.rig.step().kind, 'promoted')                                 # bounded retry
+        rig2 = Rig(self)                                                                   # same during verification
+        rig2.materialize()
+        rig2.step(); rig2.step(); rig2.step(); rig2.step()                                 # TESTING
+        v2 = rig2.fx.verify
+
+        def slow_verify2(**kw):
+            out = v2(**kw)
+            rig2.clock.now += timedelta(minutes=121)
+            return out
+        rig2.fx.verify = slow_verify2
+        r = rig2.step()
+        self.assertEqual(r.detail.split('/')[0], 'LEASE_EXPIRED')
+        self.assertIs(rig2.tasks()['t-model'].state, T.BLOCKED)
+
+    def test_an_engine_cancel_claim_without_a_cancelled_token_is_not_a_cancel(self):
+        # N3: only the core's token makes a cancel
+        self.rig.materialize()
+        self.rig.fx.impl[('t-model', 1)] = 'provider.cancelled'
+        res = self.rig.drive()
+        self.assertEqual((res[-1].kind, res[-1].detail), ('stopped', 'unclassified'))
+        self.assertIsNot(self.rig.tasks()['t-model'].state, T.CANCELLED)
+
     def test_cancel_before_open_stops_without_running(self):
         self.rig.materialize()
         self.assertEqual(send_intent(self.rig, 'run.cancel').status.value, 'ACCEPTED')

@@ -3,6 +3,7 @@ COM-004, COM-005, COM-006, COM-009, COM-026, COM-027, COM-028 on the offline fak
 ApplicationPort, plus a fault-injecting double that duplicates and reorders, TD-004 item 6). Synthetic, offline.
 The transient half of COM-009 uses synthetic transient input (no product component emits transients yet)."""
 import random
+import uuid
 import sys
 import unittest
 from dataclasses import replace
@@ -19,6 +20,7 @@ import test_scheduler as ts                                                     
 
 VIEWER = Caller('viewer', frozenset({Role.SCOPED_READER}), frozenset({'demo'}))
 VIEWER2 = Caller('viewer-2', frozenset({Role.SCOPED_READER}), frozenset({'demo'}))
+NEW_ID = lambda: str(uuid.uuid4())                                                # noqa: E731
 KNOWN = {name: core_registry().get(name).schema_version for name in core_registry().names()}
 
 
@@ -47,7 +49,7 @@ class FaultyPort:
 
 def oracle(rig):
     """Independent state query: run.tasks through the port (authoritative snapshot)."""
-    sub = Subscription(rig.core, VIEWER, 'demo', rig.run_id, 'oracle', KNOWN).open()
+    sub = Subscription(rig.core, VIEWER, 'demo', rig.run_id, 'oracle', KNOWN, NEW_ID).open()
     return sub.run_state, sub.tasks, sub.cursor
 
 
@@ -62,7 +64,7 @@ class Subscriptions(unittest.TestCase):
         self.rig.materialize()
 
     def sub(self, port=None, caller=VIEWER, client='ui-1'):
-        return Subscription(port or self.rig.core, caller, 'demo', self.rig.run_id, client, KNOWN).open()
+        return Subscription(port or self.rig.core, caller, 'demo', self.rig.run_id, client, KNOWN, NEW_ID).open()
 
     def test_com005_reconnect_replays_the_missed_range(self):
         sub = self.sub()
@@ -75,7 +77,7 @@ class Subscriptions(unittest.TestCase):
         sha = self.rig.drive()[-1].detail
         self.rig.approve(sha)
         self.rig.drive()                                                                   # commits after the cut
-        sub2 = Subscription(self.rig.core, VIEWER, 'demo', self.rig.run_id, 'ui-1', KNOWN)
+        sub2 = Subscription(self.rig.core, VIEWER, 'demo', self.rig.run_id, 'ui-1', KNOWN, NEW_ID)
         sub2.epoch, sub2.cursor = sub.epoch, cut                                           # resume from the ACK
         sub2.run_state, sub2.tasks = sub.run_state, dict(sub.tasks)
         n = sub2.pull()
@@ -103,7 +105,7 @@ class Subscriptions(unittest.TestCase):
         self.assertEqual(sub2.cursor, events[2].sequence)
         self.assertEqual(sub2.applied, [e.sequence for e in events[:3]])
         # a live gap is repaired by replay from the journal, in order (MT-CP §5)
-        sub3 = Subscription(self.rig.core, VIEWER, 'demo', self.rig.run_id, 'ui-3', KNOWN)
+        sub3 = Subscription(self.rig.core, VIEWER, 'demo', self.rig.run_id, 'ui-3', KNOWN, NEW_ID)
         sub3.epoch, sub3.cursor, sub3.run_state, sub3.tasks = sub.epoch, events[0].sequence - 1, None, {}
         sub3.offer(events[3])
         self.assertEqual(sub3.applied, [e.sequence for e in events])
@@ -112,7 +114,7 @@ class Subscriptions(unittest.TestCase):
     def test_com028_unknown_schema_version_forces_resync(self):
         sub = self.sub()
         old = Subscription(self.rig.core, VIEWER, 'demo', self.rig.run_id, 'ui-9',
-                           {k: v for k, v in KNOWN.items() if k != 'task.started'}).open()
+                           {k: v for k, v in KNOWN.items() if k != 'task.started'}, NEW_ID).open()
         self.rig.drive()
         e = self.rig.core.events(VIEWER, 'project:demo', sub.cursor, 1)[0]
         with self.assertRaises(ResyncRequired):
@@ -146,7 +148,7 @@ class Subscriptions(unittest.TestCase):
         # the offsets are held by the server: a reconnecting client resumes from the stored ACK, not its memory
         self.assertEqual(self.rig.rt.last_ack('demo', 'viewer:ui-1', 'project:demo'), a.cursor)
         self.assertEqual(self.rig.rt.last_ack('demo', 'viewer-2:ui-1', 'project:demo'), b.cursor)
-        again = Subscription(self.rig.core, VIEWER2, 'demo', self.rig.run_id, 'ui-1', KNOWN)
+        again = Subscription(self.rig.core, VIEWER2, 'demo', self.rig.run_id, 'ui-1', KNOWN, NEW_ID)
         again.epoch, again.run_state, again.tasks = b.epoch, b.run_state, dict(b.tasks)
         again.cursor = self.rig.rt.last_ack('demo', 'viewer-2:ui-1', 'project:demo')
         again.pull()
@@ -167,8 +169,8 @@ class RelayBackpressure(unittest.TestCase):
         rig.sched = ts.Scheduler(rig.core, rig.store, rig.rt, rig.gov, rig.fx, rig.clock, rig.ids,
                                  'core.scheduler', jitter=lambda: 0.5, poll_s=0.05, notify=relay.wake)
         rig.materialize()
-        fast = Subscription(rig.core, VIEWER, 'demo', rig.run_id, 'fast', KNOWN).open()
-        slow = Subscription(rig.core, VIEWER2, 'demo', rig.run_id, 'slow', KNOWN).open()
+        fast = Subscription(rig.core, VIEWER, 'demo', rig.run_id, 'fast', KNOWN, NEW_ID).open()
+        slow = Subscription(rig.core, VIEWER2, 'demo', rig.run_id, 'slow', KNOWN, NEW_ID).open()
         relay.connect('fast', fast.cursor)
         relay.connect('slow', slow.cursor)
         slow.ack()
@@ -177,6 +179,7 @@ class RelayBackpressure(unittest.TestCase):
                 break
             r = rig.step()
             for kind, msg in relay.take('fast'):
+                self.assertEqual(kind, 'durable')                                         # fast is never cut off
                 fast.offer(msg)
             if r.kind == 'awaiting_approval':
                 rig.approve(r.detail)
@@ -187,7 +190,7 @@ class RelayBackpressure(unittest.TestCase):
         self.assertTrue(relay.state('fast').connected)
         self.assertEqual(fast.cursor, head(rig))
         # the laggard resumes from its stored offset through the journal, with no gap
-        resumed = Subscription(rig.core, VIEWER2, 'demo', rig.run_id, 'slow', KNOWN)
+        resumed = Subscription(rig.core, VIEWER2, 'demo', rig.run_id, 'slow', KNOWN, NEW_ID)
         resumed.epoch, resumed.cursor = slow.epoch, slow.cursor
         resumed.run_state, resumed.tasks = slow.run_state, dict(slow.tasks)
         resumed.pull()
@@ -205,10 +208,17 @@ class RelayBackpressure(unittest.TestCase):
         st = relay.state('ui')
         self.assertFalse(st.connected)
         self.assertLess(st.sent, head(rig))
-        self.assertEqual(relay.take('ui'), [('disconnected', st.sent)])                  # never silently empty
-        relay.connect('ui', st.sent)
+        self.assertEqual(relay.take('ui'), [('disconnected', 0)])                        # nothing was taken
+        # MT-CP §8: the laggard replays from the journal (never through the relay) from the cursor it was handed,
+        # then reconnects at its new cursor; nothing is skipped
+        sub = Subscription(rig.core, VIEWER, 'demo', rig.run_id, 'ui', KNOWN, NEW_ID)
+        sub.epoch, sub.cursor, sub.run_state, sub.tasks = 'e', 0, None, {}
+        sub.pull()
+        self.assertEqual(sub.applied, list(range(1, head(rig) + 1)))
+        relay.connect('ui', sub.cursor)
         relay.wake()
-        self.assertTrue(relay.state('ui').connected or relay.state('ui').disconnects == 1)
+        self.assertEqual(relay.take('ui'), [])                                             # caught up, connected
+        self.assertTrue(relay.state('ui').connected)
 
     def test_transient_size_is_validated(self):
         relay = Relay(lambda after, n: (), max_messages=4, max_bytes=1000)
@@ -220,6 +230,12 @@ class RelayBackpressure(unittest.TestCase):
         relay.offer_transient('huge', {}, 5000)                                            # cannot fit: dropped
         st = relay.state('ui')
         self.assertEqual((list(st.transient), st.dropped_transient), (['a'], 1))         # nothing evicted for it
+        full = Relay(lambda after, n: (), max_messages=2, max_bytes=10_000)
+        full.connect('ui', 0)
+        q = full.state('ui')
+        q.durable.extend(['d1', 'd2'])                                                     # durables fill the queue
+        full.offer_transient('t', {}, 10)
+        self.assertEqual((list(q.transient), q.dropped_transient), ([], 1))
 
     def test_com009_transients_coalesce_and_drop_oldest(self):
         relay = Relay(lambda after, n: (), max_messages=4, max_bytes=10_000)
@@ -253,7 +269,7 @@ class Com027(unittest.TestCase):
                                          'core.scheduler', jitter=lambda: 0.5, poll_s=0.05, notify=relay.wake)
                 rig.materialize()
                 port = FaultyPort(rig.core, rng)
-                sub = Subscription(port, VIEWER, 'demo', rig.run_id, 'ui', KNOWN).open()
+                sub = Subscription(port, VIEWER, 'demo', rig.run_id, 'ui', KNOWN, NEW_ID).open()
                 relay.connect('ui', sub.cursor)
                 start = sub.cursor
                 for _ in range(80):
@@ -267,6 +283,9 @@ class Com027(unittest.TestCase):
                     elif roll < 0.7:
                         msgs = relay.take('ui', rng.randint(1, 5))
                         rng.shuffle(msgs)
+                        if msgs and msgs[0][0] == 'disconnected':
+                            relay.connect('ui', sub.cursor)
+                            msgs = []
                         for _, m in msgs:
                             sub.offer(m)
                             if rng.random() < 0.3:

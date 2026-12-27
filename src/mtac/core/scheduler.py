@@ -18,7 +18,6 @@ another is IMPLEMENTING, TESTING, VERIFYING or REVIEWING. Accepted candidates fo
 the chain head recorded in its attempt row (TD-006 R13), and its verification uses the cumulative oracle set (R14).
 """
 import hashlib
-import random
 import threading
 from dataclasses import dataclass
 from datetime import timedelta, timezone
@@ -26,6 +25,7 @@ from typing import Protocol
 
 from mtac.core import design_workflow as dw
 from mtac.core.errors import Rejected
+from mtac.communication.codec import format_timestamp
 from mtac.core.verifier import VerificationScope
 from mtac.domain import acceptance as ac
 from mtac.domain.common import DomainError
@@ -103,7 +103,7 @@ class StepResult:
 
 
 def _utc(dt):
-    return dt.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    return format_timestamp(dt.astimezone(timezone.utc).replace(microsecond=0))
 
 
 class Scheduler:
@@ -115,7 +115,7 @@ class Scheduler:
         self._notify = notify
         self._f, self._s, self._rt, self._gov, self._fx = facade, store, runtime, governor, effects
         self._clock, self._new_id, self._holder = clock, new_id, holder
-        self._jitter = jitter or (lambda: 0.5 + random.random() / 2)
+        self._jitter = jitter or (lambda: 0.5)          # the composition root injects the random source
         self._poll = poll_s
 
     # ------------------------------------------------------------------ materialize (TD-003 item 1, R5)
@@ -409,6 +409,8 @@ class Scheduler:
         try:
             out = self._fx.implement(project_id=project_id, run_id=run_id, task_id=task.task_id, attempt=attempt,
                                      brief=brief, budget_minutes=budget, token=token, correlation_id=corr)
+            if out.reason == 'provider.cancelled' and not token.cancelled:
+                out = ImplementResult(reason='engine.cancel_claim_unconfirmed', provider_ref=out.provider_ref)
         except Exception as exc:                          # noqa: BLE001 - an effect bug fails closed, never retried
             out = ImplementResult(reason='effect.error_' + type(exc).__name__)
         finally:
@@ -443,6 +445,10 @@ class Scheduler:
         sha = self._candidate(project_id, run_id, task.task_id)
         refs = self._cumulative(project_id, run_id, task)
         scope = VerificationScope('TASK', attempt.base_commit, task.task_id, refs)
+        with self._s.transaction() as tx:                # TD-003 item 6: no effect under a lost lease
+            refused = self._fenced(tx, task, attempt)
+            if refused is not None:
+                return self._fail(tx, task, attempt, F.LEASE_EXPIRED, corr, source=refused, candidate=sha)
         token, done = self._watch(project_id, run_id)
         try:
             v = self._fx.verify(project_id=project_id, run_id=run_id, candidate_sha=sha,

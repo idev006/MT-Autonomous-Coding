@@ -12,7 +12,6 @@ contract hash and the acceptance suite hash the contract froze, while that suite
 FAILED/INVALID result for the same candidate wins over an earlier PASS. `gate.passed` names that verification as its
 evidence; no caller-supplied evidence reference is accepted. Review and security results join in later phases.
 """
-from contextlib import nullcontext
 from mtac.communication.codec import parse_timestamp
 from mtac.domain.manifest import ManifestKind
 from mtac.core.errors import Rejected
@@ -102,6 +101,19 @@ def _completed(r, project_id, run_id):
         after = batch[-1].sequence
 
 
+
+class _Given:
+    """The caller's open transaction used as the read scope (no new transaction, nothing closed here)."""
+
+    def __init__(self, tx):
+        self._tx = tx
+
+    def __enter__(self):
+        return self._tx
+
+    def __exit__(self, *exc):
+        return False
+
 class Governor:
     def __init__(self, facade, store, clock, identity):
         if not identity.has(Role.POLICY_GOVERNOR):
@@ -114,7 +126,7 @@ class Governor:
         `tx`: read and publish inside the caller's write transaction, so the decision commits with the task outcome."""
         now = self._clock()
         evidence_ref = None
-        with (nullcontext(tx) if tx is not None else self._store.read()) as r:
+        with (_Given(tx) if tx is not None else self._store.read()) as r:
             run = r.get_run(project_id, run_id)
             reason = gate_reason(run, r.approvals(project_id, run_id), candidate_sha, policy_hash, now)
             if reason is None:

@@ -10,8 +10,9 @@ COM-026).
   reached, the oldest transient is dropped with a counter. Transients have no sequence and never affect gap
   detection. Limitation (G06 packet): no product component emits transient events yet; tests use synthetic input.
 - There is no shared delivery marker: one subscriber's progress or ACK never marks anything delivered for another.
-- A disconnected subscriber is told so: `take()` returns `('disconnected', last enqueued sequence)` until it
-  reconnects from a cursor (its stored ACK or a fresh snapshot). It never silently gets nothing.
+- A disconnected subscriber is told so: `take()` returns `('disconnected', last sequence handed out)` until it
+  reconnects from a cursor (its stored ACK, the sequence it last applied, or a fresh snapshot). It never silently
+  gets nothing, and the cursor it is given never skips an event that was queued but not taken.
 - Limitation (G06 packet): the relay is not yet wired into a composition (there is no UI or IPC client before P10);
   the scheduler's `notify` hook is its only waker so far.
 """
@@ -43,6 +44,7 @@ def _plain(v):
 @dataclass
 class _Queue:
     sent: int                        # last durable sequence enqueued
+    taken: int = 0                   # last durable sequence handed to the consumer (a safe resume cursor)
     connected: bool = True
     durable: deque = field(default_factory=deque)
     transient: OrderedDict = field(default_factory=OrderedDict)
@@ -61,7 +63,7 @@ class Relay:
     # ------------------------------------------------------------------ subscribers
     def connect(self, subscriber_id, after):
         """(Re)connect from a cursor (a snapshot head or the stored ACK)."""
-        self._subs[subscriber_id] = _Queue(sent=after)
+        self._subs[subscriber_id] = _Queue(sent=after, taken=after)
 
     def state(self, subscriber_id):
         return self._subs[subscriber_id]
@@ -109,6 +111,10 @@ class Relay:
                 _, old = q.transient.pop(key)
                 q.bytes -= old
                 q.coalesced += 1
+            durable_bytes = q.bytes - sum(s for _, s in q.transient.values())
+            if len(q.durable) + 1 > self._max_n or durable_bytes + size > self._max_b:
+                q.dropped_transient += 1                 # durables alone leave no room: evict nothing for it
+                continue
             while q.transient and (self._count(q) + 1 > self._max_n or q.bytes + size > self._max_b):
                 _, (_, tsize) = q.transient.popitem(last=False)
                 q.bytes -= tsize
@@ -124,11 +130,12 @@ class Relay:
         """Up to n messages: durable first, in sequence order, then the latest transients."""
         q = self._subs[subscriber_id]
         if not q.connected:
-            return [('disconnected', q.sent)]
+            return [('disconnected', q.taken)]
         out = []
         while q.durable and len(out) < n:
             e = q.durable.popleft()
             q.bytes -= size_of(e)
+            q.taken = e.sequence
             out.append(('durable', e))
         while q.transient and len(out) < n:
             key, (msg, size) = q.transient.popitem(last=False)

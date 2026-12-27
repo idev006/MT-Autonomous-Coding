@@ -19,7 +19,6 @@ A shell (any UI type) keeps a projection of one run through the unchanged `Appli
 The projection is the run state plus each task's state; every other durable topic still advances the cursor (no
 filtering holes, MT-CP §5).
 """
-import uuid
 
 from mtac.ports.messages import Command, ContractError, Query, ResultStatus
 
@@ -34,13 +33,12 @@ class ResyncRequired(Exception):
         self.reason = reason
 
 
-def _id():
-    return str(uuid.uuid4())
-
 
 class Subscription:
-    def __init__(self, port, caller, project_id, run_id, client_id, known_versions, page=200):
-        """`known_versions` is {topic: highest schema version this client can decode}."""
+    def __init__(self, port, caller, project_id, run_id, client_id, known_versions, new_id, page=200):
+        """`known_versions` is {topic: highest schema version this client can decode}; `new_id()` returns a fresh
+        UUID string for message and correlation ids (injected: communication stays pure)."""
+        self._id = new_id
         self._port, self._caller = port, caller
         self.project_id, self.run_id, self.client_id = project_id, run_id, client_id
         self.stream = 'project:' + project_id
@@ -54,7 +52,8 @@ class Subscription:
 
     # ------------------------------------------------------------------ snapshot
     def open(self):
-        res = self._port.query(Query('run.tasks', 1, _id(), _id(), self._caller, self.project_id, {}, self.run_id))
+        res = self._port.query(Query('run.tasks', 1, self._id(), self._id(), self._caller, self.project_id, {},
+                                     self.run_id))
         if res.status is not ResultStatus.SUCCEEDED:
             raise ContractError('snapshot_refused', res.error.code if res.error else 'run.tasks')
         r = res.result
@@ -118,7 +117,7 @@ class Subscription:
 
     # ------------------------------------------------------------------ ACK
     def ack(self):
-        res = self._port.dispatch(Command('subscription.ack', 1, _id(), _id(), self._caller, self.project_id, {
+        res = self._port.dispatch(Command('subscription.ack', 1, self._id(), self._id(), self._caller, self.project_id, {
             'client_id': self.client_id, 'stream_id': self.stream, 'epoch': self.epoch, 'sequence': self.cursor}))
         if res.status is ResultStatus.SUCCEEDED:
             return res.result['last_ack']
