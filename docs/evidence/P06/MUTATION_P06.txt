@@ -1,10 +1,11 @@
-# P06 mutation check on c15b301
+# P06 mutation check on a18b807
 Command: .venv\Scripts\python.exe tests\mutation_check_p06.py . <new scratch dir>
 Exit: 0
 
 SURVIVED BASELINE: unmutated tree | OK
-KILLED   implement commit (after the effect) not fenced | FAILED (failures=1)
-KILLED   implement runs under a lost lease | FAILED (failures=1)
+KILLED   implement commit (after the effect) not fenced | FAILED (failures=1, errors=2)
+KILLED   implement runs under a lost lease | FAILED (failures=3)
+KILLED   fenced commit after the run ended | FAILED (failures=1)
 KILLED   engine cancel claim trusted | FAILED (failures=1)
 KILLED   INVALID verdict retried as a test failure | FAILED (failures=1)
 KILLED   final full suite ignored | FAILED (failures=1)
@@ -19,8 +20,11 @@ KILLED   laggard never disconnected | FAILED (failures=2)
 KILLED   gateway refusal unprefixed | FAILED (failures=5)
 KILLED   digest ignores failing tests | FAILED (failures=1)
 KILLED   gate decided after a stop intent | FAILED (failures=1)
-KILLED   gate published outside the outcome transaction | FAILED (errors=26)
+KILLED   gate published outside the outcome transaction | FAILED (errors=27)
 KILLED   INVALID candidate.* treated as SECURITY | FAILED (failures=1)
+KILLED   lease holder not checked | FAILED (failures=2)
+KILLED   superseded outcome committed | FAILED (failures=1, errors=2)
+KILLED   stop intent never cancels the effect | FAILED (failures=1)
 KILLED   security finding not published | FAILED (failures=3)
 SURVIVED CONTROL: comment only | OK
-summary: killed 19/19; control ['SURVIVED']
+summary: killed 23/23; control ['SURVIVED']

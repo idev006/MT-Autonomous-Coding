@@ -14,6 +14,6 @@
   "quarantine.integrity_reason": true,
   "quarantine.rec01": true
  },
- "elapsed_s": 14.9
+ "elapsed_s": 18.5
 }
 EXIT=0

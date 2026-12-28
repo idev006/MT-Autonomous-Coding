@@ -64,3 +64,24 @@ Verdict: **finding 2 CLOSED** by trace (conditional on FULL and the mutation run
 
 ## After pass 4: mutation check
 The valid mutation run (baseline passing) found one survivor, "task oracle not cumulative": no test could tell a cumulative task oracle from a per-task one, because the test rig gives every task the same reference. `c15b301` adds `Lifecycle.test_task_oracle_is_cumulative_over_accepted_tasks` (distinct references per task); `src/` is unchanged. Final run on `c15b301`: 19/19 killed, control survives (`MUTATION_P06.txt`). This test was not seen by the reviewer.
+
+## After the owner's MAC-APP-031 ("ทำ W-2/W-4 ก่อน")
+The owner held G06 open and asked for W-2 (fencing between scheduler workers) and W-4 (cancel-during-effect test, stronger REC-01) first. The AI team recorded TD-010 and TD-011 (`48462f2`) before the code (`092dffc`).
+
+## Pass 5 — on `092dffc` (read-only, nothing run)
+Verdict: **W-2 closed, W-4 closed; no blocker, no major.** Nine minors:
+
+| # | Finding | Handling |
+|---|---|---|
+| m1 | a TESTING task (which keeps its lease when the run stops, TD-003 R1) could commit after another worker stopped the run | fixed in `a18b807` (TD-010 A1): a fenced commit requires an active run → `superseded`/`run_ended`; test `Workers.test_a_stop_by_another_worker_during_verification_discards_the_outcome`; model rule `after_run_end`; mutant added |
+| m2 | the final FULL check holds no lease; two workers may both run it (the second commit fails closed) | open P10 condition (TD-010 A1) |
+| m3 | lost races on unleased steps fail closed with different errors, not one `stale_revision` | TD-010 item 4 text corrected |
+| m4 | two instances with the same worker id are separated only by the store owner lock | stated in TD-010 item 1 |
+| m5 | "same worker resumes its attempt" holds only before the effect started; with the real pipeline the run then stops UNCLASSIFIED (fails closed) | caveat added to TD-010 item 1 (recovery is P08) |
+| m6 | the model is an invariant checker, not an expected-outcome model; no rule for FULL-scope PASS before completion | TD-011 item 3 renamed "invariant model", gaps listed |
+| m7 | the non-vacuity test covered 3 of 8 rules | fixed in `a18b807`: `Rec01.test_every_model_rule_fires` (hand-made journals) plus the gate half |
+| m8 | `_promote` retries any BLOCKED task without hold, regardless of the last action (unreachable today) | open P10 condition (TD-010 A1) |
+| m9 | cancel through the real engine/gateway/provider tree, and cancel during verification, not tested | open (P08) |
+
+## Pass 6 — on `a18b807` (read-only, nothing run)
+Verdict: **m1 and m7 fixed; the `run_ended` check cannot affect a single-worker path** (only `_implement` and `_test` use the guard, and a single worker's run cannot change state during an effect); texts accurate; **no MAJOR remains** against the P06 definition of done. Cosmetic: the "does not cover" paragraph omits run-state edge rules; the `_fenced` docstring does not mention `run_ended`.

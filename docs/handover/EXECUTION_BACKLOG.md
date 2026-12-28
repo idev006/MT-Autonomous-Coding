@@ -28,11 +28,12 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 ### 🔄 In progress: P06 autonomous core (branch `phase/P06-workflow`, under MAC-APP-030)
 | Card | State |
 |---|---|
-| WP-P06-00 plan + team decisions TD-001..009 | done: plan rev 2; TD-001..009 ACCEPTED by the AI team before the code they govern; TD-003 notes O2, O3 open for the owner |
-| WP-P06-01..08 runtime domain, leases, failure table, persistence, events, engines, verifier lineage, scheduler, subscription/relay | built and tested (`c15b301`) |
-| WP-P06-09 real pipeline + multi-task proof | built; proof PASS 12/12 offline on `c15b301` (`docs/evidence/P06/multi_task_proof.json`) |
-| WP-P06-10 G06 evidence + review | FULL EXIT 0 on `c15b301` (`docs/evidence/P06/FULL_c15b301.md`); P06 mutation check (`docs/evidence/P06/MUTATION_P06.txt`); Fable review passes 1–4, no open MAJOR (`docs/evidence/P06/G06_REVIEW_FABLE52.md`) |
-| **G06 decision** | **waiting for the owner**: packet `docs/handover/G06_DECISION_PACKET.md` |
+| WP-P06-00 plan + team decisions TD-001..011 | done: plan rev 2; TD-001..011 ACCEPTED by the AI team before the code they govern; TD-003 O3 closed by TD-010; O2 open for the owner |
+| WP-P06-01..08 runtime domain, leases, failure table, persistence, events, engines, verifier lineage, scheduler, subscription/relay | built and tested (`a18b807`) |
+| WP-P06-09 real pipeline + multi-task proof | built; proof PASS 12/12 offline on `a18b807` (`docs/evidence/P06/multi_task_proof.json`) |
+| WP-P06-10 G06 evidence + review | FULL EXIT 0 on `a18b807` (`docs/evidence/P06/FULL_a18b807.md`); P06 mutation 23/23 (`docs/evidence/P06/MUTATION_P06.txt`); Fable review passes 1–6, no open MAJOR (`docs/evidence/P06/G06_REVIEW_FABLE52.md`) |
+| W-2 worker fencing (TD-010) + W-4 cancel test and REC-01 model (TD-011), owner MAC-APP-031 | done on `a18b807`; Fable passes 5–6 |
+| **G06 decision** | **waiting for the owner**: packet `docs/handover/G06_DECISION_PACKET.md` (revision 2) |
 
 ### 📌 Open items carried from gates
 | Item | What is needed | Who | Deadline |

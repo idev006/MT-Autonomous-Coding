@@ -832,3 +832,10 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - **Packet:** `docs/handover/G06_DECISION_PACKET.md`. Recommendation: G06 = PASS offline/synthetic with W-1..W-4. **The decision is the owner's**; no RTM row or gate status was changed.
 - **Not done / not authorized:** no live provider run, no real data, no merge, release or deploy.
 
+## Update 2026-12-28 - W-2/W-4 done before G06 (MAC-APP-031)
+- The owner answered "ทำ W-2/W-4 ก่อน": G06 stays open until W-2 and W-4 are done (MAC-APP-031).
+- Team decisions recorded before the code: TD-010 (fencing between scheduler workers; closes TD-003 O3), TD-011 (REC-01 hold/chain-head replay, independent invariant model, cancel-during-effect test), TD-010 A1 (fenced commit requires an active run; every model rule shown to fire).
+- **New candidate:** `a18b807`. FULL EXIT 0 (1169 product tests), P06 mutation 23/23 with a passing baseline, multi-task proof 12/12 offline.
+- Fable 5.2 passes 5 and 6: W-2 and W-4 closed, no MAJOR; remaining minors recorded as P-1..P-3 in the packet.
+- **Packet revision 2:** `docs/handover/G06_DECISION_PACKET.md`. Recommendation: G06 = PASS offline/synthetic with W-1, W-3, P-1..P-3. **The decision is the owner's.**
+

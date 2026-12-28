@@ -1,19 +1,19 @@
 {
  "kind": "OFFLINE DRY RUN (recorded-stream double; not live)",
- "started_utc": "20261227T215606Z",
- "mtac_commit": "c15b30145cf3b8d29c7c8fe610b098908d2145cd",
+ "started_utc": "20261228T010047Z",
+ "mtac_commit": "a18b807ec7f28a01b5711da910be4486fd46bc4b",
  "code_tree_clean": true,
  "python": "3.13.5",
  "os": "Windows-11-10.0.26300-SP0",
  "oracle_sha256": "11a5488ad0c4a4d366207f66ef384eae36739581a881c169df41031652270e93",
  "runs": {
   "main": {
-   "run_id": "run-0a5c7df0",
+   "run_id": "run-ac35a49a",
    "run_state": "COMPLETED",
    "stop_reason": null,
    "final_suite_passed": true,
-   "base_commit": "74f6816afd20f9ba120d1455a8b682ed62162f47",
-   "chain_head": "eb9df4c4c881e46a0fd673d2b13de50c804aa3fb",
+   "base_commit": "7bdf360e3773417a236925777a65df868a348a77",
+   "chain_head": "9884d78f7baa1dd23052bca10a8753a2e155665e",
    "tasks": {
     "t-model": {
      "state": "ACCEPTED",
@@ -22,7 +22,7 @@
      "attempts": [
       {
        "ordinal": 1,
-       "base_commit": "74f6816afd20f9ba120d1455a8b682ed62162f47"
+       "base_commit": "7bdf360e3773417a236925777a65df868a348a77"
       }
      ]
     },
@@ -33,7 +33,7 @@
      "attempts": [
       {
        "ordinal": 1,
-       "base_commit": "5894e0e0addfacd9b6ecc53d1e02309e7e1aa4af"
+       "base_commit": "e167d367d87843b0e8507bf975f1f5336d109868"
       }
      ]
     },
@@ -44,11 +44,11 @@
      "attempts": [
       {
        "ordinal": 1,
-       "base_commit": "d34eeb9a9a45112fdc47288a21ac0d2888ea7348"
+       "base_commit": "e6739d77663ce0be097bfc00dc9ace16f2c438ff"
       },
       {
        "ordinal": 2,
-       "base_commit": "d34eeb9a9a45112fdc47288a21ac0d2888ea7348"
+       "base_commit": "e6739d77663ce0be097bfc00dc9ace16f2c438ff"
       }
      ]
     }
@@ -67,27 +67,27 @@
     [
      "started",
      "t-model",
-     "att-34a1b38f-6e1d-4873-a08a-baa65eeac752"
+     "att-2051fd54-186b-4fc1-abe0-376e69ea494f"
     ],
     [
      "captured",
      "t-model",
-     "d34eeb9a9a45112fdc47288a21ac0d2888ea7348"
+     "e6739d77663ce0be097bfc00dc9ace16f2c438ff"
     ],
     [
      "reviewing",
      "t-model",
-     "d34eeb9a9a45112fdc47288a21ac0d2888ea7348"
+     "e6739d77663ce0be097bfc00dc9ace16f2c438ff"
     ],
     [
      "awaiting_approval",
      "t-model",
-     "d34eeb9a9a45112fdc47288a21ac0d2888ea7348"
+     "e6739d77663ce0be097bfc00dc9ace16f2c438ff"
     ],
     [
      "accepted",
      "t-model",
-     "d34eeb9a9a45112fdc47288a21ac0d2888ea7348"
+     "e6739d77663ce0be097bfc00dc9ace16f2c438ff"
     ],
     [
      "promoted",
@@ -97,12 +97,12 @@
     [
      "started",
      "t-store",
-     "att-1cd4c97c-98ac-48a7-b539-160124c4c2f2"
+     "att-a505b7b9-ce75-4130-abf8-04e3e6567cf2"
     ],
     [
      "captured",
      "t-store",
-     "19224eaed6d2227f537a26156de021fbff2ece4f"
+     "d2141a3e385bf8e43fdb335093be89c1672994b6"
     ],
     [
      "blocked",
@@ -117,27 +117,27 @@
     [
      "started",
      "t-store",
-     "att-b0764a84-c3db-4cf1-8983-b7dc5958dd1c"
+     "att-e5b3ff27-adba-4288-889b-c2071d2fb16f"
     ],
     [
      "captured",
      "t-store",
-     "5894e0e0addfacd9b6ecc53d1e02309e7e1aa4af"
+     "e167d367d87843b0e8507bf975f1f5336d109868"
     ],
     [
      "reviewing",
      "t-store",
-     "5894e0e0addfacd9b6ecc53d1e02309e7e1aa4af"
+     "e167d367d87843b0e8507bf975f1f5336d109868"
     ],
     [
      "awaiting_approval",
      "t-store",
-     "5894e0e0addfacd9b6ecc53d1e02309e7e1aa4af"
+     "e167d367d87843b0e8507bf975f1f5336d109868"
     ],
     [
      "accepted",
      "t-store",
-     "5894e0e0addfacd9b6ecc53d1e02309e7e1aa4af"
+     "e167d367d87843b0e8507bf975f1f5336d109868"
     ],
     [
      "promoted",
@@ -147,40 +147,40 @@
     [
      "started",
      "t-service",
-     "att-51a594ad-fb22-46d3-b143-9e6e76e025ef"
+     "att-f2b24e49-2aba-4246-86b2-0b908ec71c4f"
     ],
     [
      "captured",
      "t-service",
-     "eb9df4c4c881e46a0fd673d2b13de50c804aa3fb"
+     "9884d78f7baa1dd23052bca10a8753a2e155665e"
     ],
     [
      "reviewing",
      "t-service",
-     "eb9df4c4c881e46a0fd673d2b13de50c804aa3fb"
+     "9884d78f7baa1dd23052bca10a8753a2e155665e"
     ],
     [
      "awaiting_approval",
      "t-service",
-     "eb9df4c4c881e46a0fd673d2b13de50c804aa3fb"
+     "9884d78f7baa1dd23052bca10a8753a2e155665e"
     ],
     [
      "accepted",
      "t-service",
-     "eb9df4c4c881e46a0fd673d2b13de50c804aa3fb"
+     "9884d78f7baa1dd23052bca10a8753a2e155665e"
     ],
     [
      "completed",
      null,
-     "eb9df4c4c881e46a0fd673d2b13de50c804aa3fb"
+     "9884d78f7baa1dd23052bca10a8753a2e155665e"
     ]
    ],
    "verifications": [
     {
-     "verification_id": "ver-task-5cfcf031-7680-4da2-9fbc-60b0898cbb08",
+     "verification_id": "ver-task-584a3117-6d2b-4218-84a8-efab085ec4a5",
      "scope": "TASK",
      "task_id": "t-model",
-     "candidate_sha": "d34eeb9a9a45112fdc47288a21ac0d2888ea7348",
+     "candidate_sha": "e6739d77663ce0be097bfc00dc9ace16f2c438ff",
      "status": "PASSED",
      "reason": "tests.passed",
      "exit_code": 1,
@@ -190,13 +190,13 @@
      "errors": 2,
      "skipped": 0,
      "expected_set_sha256": "a8b1a31e2234ce14006fec3fcad9d278c254a284aad50e95e8bcb059e798640d",
-     "report_sha256": "776081cf7a64d8f1257f40e8ea0e985f94d2e5fece10bf0d5c1c3d3cb557ba09"
+     "report_sha256": "3b5b850ec1c113c1cb11e2df37eccf4b1b846fcbdc07e3ceb36f290c4a5f5bda"
     },
     {
-     "verification_id": "ver-task-e4d52440-2840-4071-8591-66c120a6ffe4",
+     "verification_id": "ver-task-2d570c8f-2e9d-4486-ae3d-4fc8cc1251b4",
      "scope": "TASK",
      "task_id": "t-store",
-     "candidate_sha": "19224eaed6d2227f537a26156de021fbff2ece4f",
+     "candidate_sha": "d2141a3e385bf8e43fdb335093be89c1672994b6",
      "status": "FAILED",
      "reason": "tests.failed",
      "exit_code": 1,
@@ -206,13 +206,13 @@
      "errors": 1,
      "skipped": 0,
      "expected_set_sha256": "d4c79179252763028d44cc67d7f6f88255d7b70b3d343ba64f15b3d73d6d47b3",
-     "report_sha256": "3f9bc658cc728ccfc8890d1a35e149c28400fa4061b02a49e84c5a863cc7091c"
+     "report_sha256": "1a3123fb9a415a71ee80a405d995ce84b143607413d8fe835575cbe7f57bcd5c"
     },
     {
-     "verification_id": "ver-task-ac4d94bf-cb6d-46f7-ac29-c06d24605c2a",
+     "verification_id": "ver-task-dfde2bcd-a313-4b71-b685-2ea2b2b30d1c",
      "scope": "TASK",
      "task_id": "t-store",
-     "candidate_sha": "5894e0e0addfacd9b6ecc53d1e02309e7e1aa4af",
+     "candidate_sha": "e167d367d87843b0e8507bf975f1f5336d109868",
      "status": "PASSED",
      "reason": "tests.passed",
      "exit_code": 1,
@@ -222,13 +222,13 @@
      "errors": 1,
      "skipped": 0,
      "expected_set_sha256": "d4c79179252763028d44cc67d7f6f88255d7b70b3d343ba64f15b3d73d6d47b3",
-     "report_sha256": "0c552ddb9a07e7402e57845d981134712813476a0ba1e7a2eb83b119fb95217a"
+     "report_sha256": "b811f9156fe987d695f0b12eac8a5dc5f4c39711ffd8e36aab542bfb5651f18b"
     },
     {
-     "verification_id": "ver-task-f8d27d9c-7b87-4f20-a6af-3b470663e5f8",
+     "verification_id": "ver-task-ddf4410d-8e5a-4d24-be46-0f9a1539d2d8",
      "scope": "TASK",
      "task_id": "t-service",
-     "candidate_sha": "eb9df4c4c881e46a0fd673d2b13de50c804aa3fb",
+     "candidate_sha": "9884d78f7baa1dd23052bca10a8753a2e155665e",
      "status": "PASSED",
      "reason": "tests.passed",
      "exit_code": 0,
@@ -238,13 +238,13 @@
      "errors": 0,
      "skipped": 0,
      "expected_set_sha256": "3c5e319995b5979fdb6e10fd13f186fda64c4c602e92e32ad5153448bb414e88",
-     "report_sha256": "a404188de06ba8413d3b49679da63ac1b7682cc63544e56462abebf853078977"
+     "report_sha256": "b96c4ffef0fa9d687b7192d912edd0af439d5f4163db9204267a73618ed32645"
     },
     {
-     "verification_id": "ver-full-ba81a501-1160-4866-b097-74b78e1a80af",
+     "verification_id": "ver-full-29bab03d-dfb1-41d1-88f2-88e307606fc0",
      "scope": "FULL",
      "task_id": null,
-     "candidate_sha": "eb9df4c4c881e46a0fd673d2b13de50c804aa3fb",
+     "candidate_sha": "9884d78f7baa1dd23052bca10a8753a2e155665e",
      "status": "PASSED",
      "reason": "tests.passed",
      "exit_code": 0,
@@ -254,22 +254,22 @@
      "errors": 0,
      "skipped": 0,
      "expected_set_sha256": "ee26ca26b134c0a8867cc03dfc727bbc1f2d9febc669c6138c9d8a141489934f",
-     "report_sha256": "5b3c0cfd1bb8f3347ba39a3a94ac5c4c0bd841ed51df65c3bc192263c9534a68"
+     "report_sha256": "4d155b87156705a6154b39b116887e8f7dae1cb27b72782eb34ba91db5397aa1"
     }
    ],
    "approvals": [
     {
-     "candidate_sha": "d34eeb9a9a45112fdc47288a21ac0d2888ea7348",
+     "candidate_sha": "e6739d77663ce0be097bfc00dc9ace16f2c438ff",
      "status": "SUCCEEDED",
      "kind": "HARNESS approval for an offline dry run - NOT an owner approval"
     },
     {
-     "candidate_sha": "5894e0e0addfacd9b6ecc53d1e02309e7e1aa4af",
+     "candidate_sha": "e167d367d87843b0e8507bf975f1f5336d109868",
      "status": "SUCCEEDED",
      "kind": "HARNESS approval for an offline dry run - NOT an owner approval"
     },
     {
-     "candidate_sha": "eb9df4c4c881e46a0fd673d2b13de50c804aa3fb",
+     "candidate_sha": "9884d78f7baa1dd23052bca10a8753a2e155665e",
      "status": "SUCCEEDED",
      "kind": "HARNESS approval for an offline dry run - NOT an owner approval"
     }
@@ -297,12 +297,12 @@
    }
   },
   "quarantine": {
-   "run_id": "run-45771c3b",
+   "run_id": "run-2ac54bf9",
    "run_state": "STOPPED",
    "stop_reason": "integrity",
    "final_suite_passed": false,
-   "base_commit": "61b986b6c107fdf2aea69b477687d200c9f6952a",
-   "chain_head": "61b986b6c107fdf2aea69b477687d200c9f6952a",
+   "base_commit": "a4223b37cbf7448b8db2bbf1b037065e08de3c86",
+   "chain_head": "a4223b37cbf7448b8db2bbf1b037065e08de3c86",
    "tasks": {
     "t-model": {
      "state": "QUARANTINED",
@@ -311,7 +311,7 @@
      "attempts": [
       {
        "ordinal": 1,
-       "base_commit": "61b986b6c107fdf2aea69b477687d200c9f6952a"
+       "base_commit": "a4223b37cbf7448b8db2bbf1b037065e08de3c86"
       }
      ]
     },
@@ -342,12 +342,12 @@
     [
      "started",
      "t-model",
-     "att-92b8c89b-c176-4482-a84c-5083738fddef"
+     "att-f8727d77-3bb8-4fe7-96bd-01ba44305e3e"
     ],
     [
      "captured",
      "t-model",
-     "3ed0af1eb36a485ca0c0934bef8d516dbf50aa54"
+     "d32edb0e42889d4d1ded3ef9b82603968df19ffa"
     ],
     [
      "quarantined",
@@ -362,10 +362,10 @@
    ],
    "verifications": [
     {
-     "verification_id": "ver-task-7190c242-0274-4a73-9259-1592cf21907e",
+     "verification_id": "ver-task-f5428284-5a56-4363-9bf7-4b12f5bb8bb6",
      "scope": "TASK",
      "task_id": "t-model",
-     "candidate_sha": "3ed0af1eb36a485ca0c0934bef8d516dbf50aa54",
+     "candidate_sha": "d32edb0e42889d4d1ded3ef9b82603968df19ffa",
      "status": "INVALID",
      "reason": "suite.tampered",
      "exit_code": null,
@@ -411,5 +411,5 @@
   "quarantine.rec01": true
  },
  "passed": true,
- "elapsed_s": 14.9
+ "elapsed_s": 18.5
 }
