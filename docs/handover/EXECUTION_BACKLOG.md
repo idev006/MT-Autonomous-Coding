@@ -5,7 +5,7 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 ## Kanban board
 
 **Last updated:** 2026-12-28.
-**Branch tip:** `phase/P06-workflow` (from `phase/P05A-claude-cli`). Last gate: G05A PASS (MAC-APP-028), candidate `882163b`.
+**Branch tip:** `phase/P06-workflow` (from `phase/P05A-claude-cli`). Last gate: G06 PASS (MAC-APP-032, 2026-12-28), candidate `a18b807`.
 
 **How this board is kept:**
 - The AI team updates it in the same commit whenever a work package, gate or open item changes column. It is not left until a phase ends.
@@ -22,18 +22,15 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 | P04 Research and knowledge | WP-P04-00..09: provenance, injection defence, trusted fetcher, scoped memory, lessons, research workflow, corpus (labels by AI-team review, MAC-APP-019) | G04 PASS offline with R-1..R-6 (MAC-APP-020, 2026-12-03) |
 | P05 Product and architecture | WP-P05-00..09: BRD, PRD and baseline, ADR records, WBS and task DAG, acceptance, trace engine, design workflow, intake, corpus (MAC-APP-022), design accepted (MAC-APP-023) | G05 PASS with S-1..S-5 (MAC-APP-024, 2026-12-08) |
 | P05A Claude CLI (CR-001) | WP-P05A-00..05: terms (MAC-APP-025), install and doctor, sign-in and secret isolation, PROPOSAL-mode isolation, adapter and conformance, ADR-028 (MAC-APP-027) | G05A PASS with A-1..A-9 (MAC-APP-028, 2026-12-16) |
+| P06 Autonomous core | WP-P06-00..10: plan and team decisions TD-001..011, runtime domain, leases and fencing, failure table, persistence, events, engines, scheduler, subscription/relay, real pipeline and multi-task proof (12/12), W-2/W-4 (MAC-APP-031); FULL EXIT 0, mutation 23/23, Fable passes 1–6 | G06 PASS offline with W-1, W-3, P-1..P-3 (MAC-APP-032, 2026-12-28) |
 
 **Closed open items:** A-9 (G05A): the owner confirmed that overage billing is off and that `claude.exe` is the official copy ("Both confirmed", MAC-APP-029, 2026-12-28).
 
-### 🔄 In progress: P06 autonomous core (branch `phase/P06-workflow`, under MAC-APP-030)
+### 🔄 In progress
 | Card | State |
 |---|---|
-| WP-P06-00 plan + team decisions TD-001..011 | done: plan rev 2; TD-001..011 ACCEPTED by the AI team before the code they govern; TD-003 O3 closed by TD-010; O2 open for the owner |
-| WP-P06-01..08 runtime domain, leases, failure table, persistence, events, engines, verifier lineage, scheduler, subscription/relay | built and tested (`a18b807`) |
-| WP-P06-09 real pipeline + multi-task proof | built; proof PASS 12/12 offline on `a18b807` (`docs/evidence/P06/multi_task_proof.json`) |
-| WP-P06-10 G06 evidence + review | FULL EXIT 0 on `a18b807` (`docs/evidence/P06/FULL_a18b807.md`); P06 mutation 23/23 (`docs/evidence/P06/MUTATION_P06.txt`); Fable review passes 1–6, no open MAJOR (`docs/evidence/P06/G06_REVIEW_FABLE52.md`) |
-| W-2 worker fencing (TD-010) + W-4 cancel test and REC-01 model (TD-011), owner MAC-APP-031 | done on `a18b807`; Fable passes 5–6 |
-| **G06 decision** | **waiting for the owner**: packet `docs/handover/G06_DECISION_PACKET.md` (revision 2) |
+| P07 security and QA | **not started**: may start on a new phase branch from `a18b807` (MAC-APP-032); nothing in P06 starts it |
+| Merge of `phase/P06-workflow` | not authorized; branch pushed, not merged |
 
 ### 📌 Open items carried from gates
 | Item | What is needed | Who | Deadline |
@@ -42,7 +39,11 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 | A-7 (G05A) | offline existence/ACL probe: could the Codex sandbox read the Claude credential file? Or the owner accepts the risk | AI team, then owner | before any run that uses both providers |
 | R5-1 (G05A review) | the AI-07 driver prints UNMAPPED details and the model check for every run | AI team | before the next AI-07 batch |
 | G04 decisions 2 and 4 | live research egress and live Codex for research stay unapproved | Owner | when P06+ needs them |
-| Carried constraints | S-1..S-5 (G05), R-1..R-6 (G04), C-2..C-7 (G03), A-1..A-9 (G05A), the MAC-APP-025 conditions | everyone | until a later owner decision |
+| P-1 (G06) | cancel through the real provider process tree and during verification tested; restart after an effect began recovered | AI team | before P08 closes |
+| P-2 (G06) | lease or single-runner rule for the final FULL check; `_promote` aligned with TD-003 item 5 | AI team | before any multi-worker composition (P10) |
+| P-3 (G06) | review TD-003 O2 (implement-failure digest) | AI team | when real provider error classes are mapped |
+| W-3 (G06) | wire the relay; client reads its stored offset; re-run COM-009 transient input with a real producer | AI team | before the UI depends on it (P10) |
+| Carried constraints | W-1 (G06), S-1..S-5 (G05), R-1..R-6 (G04), C-2..C-7 (G03), A-1..A-8 (G05A; A-9 closed), the MAC-APP-025 conditions | everyone | until a later owner decision |
 
 ### ⬜ Later (v1.0)
 | Phase | Work packages | Gate evidence |
@@ -66,8 +67,8 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 | P04 DONE (G04) | research source/provenance, injection handling, scoped knowledge/lessons/context | G04 RSH/MEM and relevant SEC/ADV tests |
 | P05 DONE (G05) | PRD/SRS derivation; architecture/ADR; DAG/backlog design; approval and traceability | G05 approved design and acceptance, BA/PLAN/TRACE |
 | P05A DONE (G05A) | Claude CLI as a second provider (CR-001): terms, doctor, sign-in, isolation, adapter, ADR-028 | G05A both providers conformant through one gateway; ADR accepted |
-| P06 IN PROGRESS (G06 with owner) | scheduler/DAG, leases/fencing, retries/checkpoints, outbox/replay, backpressure and roles | G06 multi-task proof, DAG/REC/COM/ROLE and resource bounds |
-| P07 QUEUED | independent QA collector and protected oracle, evidence integrity, redaction, security and architecture fitness | G07 full mandatory QA/EVD/SEC/ADV/COM per RTM |
+| P06 DONE (G06) | scheduler/DAG, leases/fencing, retries/checkpoints, outbox/replay, backpressure and roles | G06 multi-task proof, DAG/REC/COM/ROLE and resource bounds |
+| P07 NEXT (not started) | independent QA collector and protected oracle, evidence integrity, redaction, security and architecture fitness | G07 full mandatory QA/EVD/SEC/ADV/COM per RTM |
 | P08 QUEUED | reconciliation/backup/restore, emergency stop/watchdog, 1/4/8h workload, evidence reporting | G08 actual endurance and recovery; quota stop is not endurance pass |
 | P09 QUEUED | trusted GitHub broker, permissions, phase branch/PR/CI verification and receipts | G09 exact candidate remote SHA and actual CI, no auto merge |
 | P10 QUEUED | PySide6 shell and Qt bridge, theme/digits/i18n, detach/reconnect, notification, headless parity | G10 UI/COM real Windows tests |

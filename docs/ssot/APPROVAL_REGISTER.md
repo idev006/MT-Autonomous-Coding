@@ -433,3 +433,23 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
     - **W-4:** a test of the legitimate cancel-during-effect path (R3), and REC-01 strengthened (hold, chain head and an independent expected-state model).
   - The work follows the MAC-APP-030 rules (team decision recorded before code, Fable review, offline fakes only). The packet is then revised on the new candidate.
 - **This does not authorize:** the G06 decision, live provider runs, real data, unattended runs, merge, release or deploy.
+
+## MAC-APP-032 — 2026-12-28 — G06 gate decision
+- **Owner's words:** "Pass G06 as recommended" (in answer to "คุณจะให้ G06 ผ่านตามข้อเสนอนี้ หรือยังไม่ให้ผ่าน?", asked after packet revision 2 on candidate `a18b807`, whose recommendation named W-1, W-3 and P-1..P-3).
+- **Recorded as:** **G06 = PASS (offline and synthetic; fakes and a recorded-stream Codex double only)**, on the evidence in `docs/handover/G06_DECISION_PACKET.md` (revision 2, evidence commit `5e2ae86`):
+  - **candidate:** commit `a18b807ec7f28a01b5711da910be4486fd46bc4b` (tree `235d0a8095e2058aa6a4aa88dd35458f6f5c63f7`) on `phase/P06-workflow`;
+  - **FULL** on this candidate (`docs/evidence/P06/FULL_a18b807.md`): run_suite EXIT 0; product 1169 tests OK (1 skipped); lab 102 OK (18 skipped); specs OK; the known-gap sandbox canary fails as expected;
+  - **mutation check:** baseline passes; 23/23 guard mutants killed, with the control surviving;
+  - **multi-task proof:** exit 0, 12/12 checks, `code_tree_clean` true;
+  - **review:** AI review only (six Fable 5.2 passes, `docs/evidence/P06/G06_REVIEW_FABLE52.md`); no independent human technical review.
+  - **W-2 and W-4** (MAC-APP-031) were done before this decision (TD-010, TD-011).
+- **G06 constraints carried forward**, binding on P07 and later. The full text is in the packet:
+  - **W-1:** no live provider, real data or unattended run is covered; P06 evidence is fakes and a recorded-stream Codex double only.
+  - **W-3:** the relay is wired, and a client can read its stored offset, before the UI depends on it (P10); COM-009 transient input is re-run with a real producer then.
+  - **P-1:** before P08 closes: cancel through the real provider process tree and cancel during verification are tested; restart after an effect began is recovered, not just stopped.
+  - **P-2:** before any multi-worker composition (P10): a lease (or single-runner rule) for the final FULL check, and `_promote` aligned with TD-003 item 5.
+  - **P-3:** TD-003 O2 is reviewed when real provider error classes are mapped.
+- **AI-team decisions:** TD-009, TD-010 (with A1) and TD-011 were offered for review with the packet. The owner made no separate comment on them; they remain AI-team decisions under MAC-APP-030/031.
+- **Still in force:** A-1..A-8 (G05A), the MAC-APP-025 conditions, MAC-APP-026, S-1..S-5, R-1..R-6, C-1..C-7, and the G01 and G02 constraints.
+- **This authorizes:** P07 (security and QA) may start on a new phase branch from this candidate. Nothing in P06 starts it.
+- **This does not authorize:** live Codex or Claude runs without a batch approval, real data, unattended runs, downloads, paid services, fallback between providers, merge to main, release, deployment, or gate bypasses.

@@ -2,7 +2,8 @@
 
 **Prepared:** 2026-12-28 by Claude Code (Opus 5.5) under the owner's overnight mandate MAC-APP-030. **Revision 2** after the owner's MAC-APP-031 ("ทำ W-2/W-4 ก่อน"): W-2 and W-4 are done; new candidate `a18b807`.
 **Review status:** AI work reviewed by a Fable 5.2 sub-agent in six read-only passes (`docs/evidence/P06/G06_REVIEW_FABLE52.md`). This is AI review, not an independent human review.
-**Decision owner:** the Product Owner. This packet recommends; it does not decide. Nothing here marks the gate passed, and no RTM row changes status until the owner decides.
+**Decision owner:** the Product Owner. This packet recommends; it does not decide.
+**Decision (2026-12-28):** the owner answered "Pass G06 as recommended". Recorded as **MAC-APP-032: G06 = PASS** offline/synthetic on candidate `a18b807`, with W-1, W-3 and P-1..P-3 carried forward. The text below is the packet as decided; it is not changed.
 
 ## สรุปสำหรับเจ้าของ (ภาษาไทย)
 - **G06 ต้องพิสูจน์อะไร:** แกนอัตโนมัติ (DAG, สถานะงาน, ลองซ้ำแบบมีขอบเขต, journal/replay, event stream) ผ่าน "multi-task proof + COM replay tests" ตาม blueprint §10

@@ -839,3 +839,8 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - Fable 5.2 passes 5 and 6: W-2 and W-4 closed, no MAJOR; remaining minors recorded as P-1..P-3 in the packet.
 - **Packet revision 2:** `docs/handover/G06_DECISION_PACKET.md`. Recommendation: G06 = PASS offline/synthetic with W-1, W-3, P-1..P-3. **The decision is the owner's.**
 
+## Update 2026-12-28 - G06 PASS (MAC-APP-032)
+- The owner answered "Pass G06 as recommended" to packet revision 2. Recorded as MAC-APP-032: **G06 = PASS**, offline and synthetic, candidate `a18b807` (tree `235d0a8`), evidence commit `5e2ae86`.
+- Carried forward: W-1 (no live, real or unattended coverage), W-3 (relay wiring and stored offset before the UI, P10), P-1 (real provider-tree cancel, cancel during verification, restart recovery before P08 closes), P-2 (final FULL lease and `_promote` alignment before multi-worker P10), P-3 (TD-003 O2 when provider error classes are mapped), plus every earlier constraint.
+- RTM companion updated: AES-006, AES-013, AES-016, AES-018, INT-09, MAC-006 and MAC-009 carry their G06 status; later-gate parts stay open.
+- **Next:** P07 (security and QA) may start on a new phase branch from `a18b807`; it has not been started. `phase/P06-workflow` is pushed and not merged; merge, release, deploy, live runs and real data stay unauthorized.
