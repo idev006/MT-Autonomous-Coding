@@ -19,14 +19,16 @@ PL = 'src/mtac/core/pipeline.py'
 S, V, D = 'src/mtac/core/scheduler.py', 'src/mtac/domain/verification.py', 'src/mtac/communication/subscription.py'
 muts = [
     # scheduler (TD-003, TD-006, TD-007)
-    (S, "                return self._fail(tx, task, attempt, F.LEASE_EXPIRED, corr, source=refused)\n"
+    (S, "                return self._refused(tx, task, attempt, outcome, reason, corr, pre=False)\n"
         "            if out.candidate_sha is None:",
      "                pass\n            if out.candidate_sha is None:", 'implement commit (after the effect) not fenced'),
-    (S, "        with self._s.transaction() as tx:                # TD-003 item 6: no effect under a lost lease\n"
-        "            refused = self._fenced(tx, task, attempt)\n            if refused is not None:\n"
-        "                return self._fail(tx, task, attempt, F.LEASE_EXPIRED, corr, source=refused)\n"
+    (S, "        with self._s.transaction() as tx:                # TD-003 item 6, TD-010: no effect under a lost lease\n"
+        "            outcome, reason = self._fenced(tx, task, attempt)\n            if outcome is not None:\n"
+        "                return self._refused(tx, task, attempt, outcome, reason, corr, pre=True)\n"
         "        token, done",
      "        token, done", 'implement runs under a lost lease'),
+    (S, "        if not tx.get_run(task.project_id, task.run_id).active:", "        if False:",
+     'fenced commit after the run ended'),
     (S, "            if out.reason == 'provider.cancelled' and not token.cancelled:",
      "            if False:", 'engine cancel claim trusted'),
     (S, "                if v.status == 'INVALID' and failure is not F.INTEGRITY:",

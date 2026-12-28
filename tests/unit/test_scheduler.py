@@ -14,6 +14,7 @@ import time
 import unittest
 from datetime import timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -227,10 +228,12 @@ def model_violations(events, run_id, depends_on):
     """W-4 / TD-011 item 3: an independent expected-state model of the journal (written here, from the spec's task
     edges and TD-003/TD-007 rules, without the scheduler's domain functions). Returns the list of violations."""
     bad, state, attempts, last_action = [], {}, {}, {}
-    approved, gated = set(), set()
+    approved, gated, ended = set(), set(), False
     for e in events:
         if e.run_id != run_id:
             continue
+        if ended and e.topic in TASK_TOPICS:
+            bad.append(('after_run_end', e.sequence))                                    # TD-010 A1 (m1)
         if e.topic == 'approval.granted':
             approved.add(e.payload['candidate_sha'])
         elif e.topic == 'gate.passed':
@@ -238,6 +241,8 @@ def model_violations(events, run_id, depends_on):
         elif e.topic == 'run.completed':
             if any(state.get(t) != 'ACCEPTED' for t in depends_on):
                 bad.append(('completed_early', e.sequence))
+        if e.topic in ('run.completed', 'run.stopped'):
+            ended = True
         if e.topic not in TASK_TOPICS:
             continue
         tid = e.task_id
@@ -712,6 +717,25 @@ class Workers(unittest.TestCase):
         self.assertIs(self.rig.tasks()['t-model'].state, T.CANCELLED)
         self.assertNotIn(T.TESTING, [c.to_state for c in self.rig.rt.checkpoints('demo', self.rig.run_id)])
 
+    def test_a_stop_by_another_worker_during_verification_discards_the_outcome(self):
+        # TD-010 A1 (m1): a TESTING task keeps its lease when the run stops (TD-003 R1); its late commit must not
+        # change the task of an ended run
+        self.assertEqual(self.a.step('demo', self.rig.run_id).kind, 'captured')            # TESTING
+        verify = self.rig.fx.verify
+
+        def stopped_meanwhile(**kw):
+            out = verify(**kw)
+            send_intent(self.rig, 'run.cancel')
+            self.assertEqual(self.b.step('demo', self.rig.run_id).kind, 'stopped')
+            return out
+        self.rig.fx.verify = stopped_meanwhile
+        r = self.a.step('demo', self.rig.run_id)
+        self.assertEqual((r.kind, r.detail), ('superseded', 'run_ended'))
+        self.assertIs(self.rig.tasks()['t-model'].state, T.TESTING)                        # R1: keeps its state
+        topics = [e.topic for e in self.rig.events()]
+        self.assertEqual(topics[-1], 'run.stopped')                                        # nothing after the stop
+        self.assertNotIn('approval.required', topics)
+
     def test_the_same_worker_resumes_its_own_attempt_after_a_restart(self):
         self.rig.reopen()                                                                  # same worker id
         self.assertEqual(self.rig.step().kind, 'captured')
@@ -826,6 +850,40 @@ class Rec01(unittest.TestCase):
         self.assertIn('dependency', {v[0] for v in model_violations(no_dep, rig.run_id, deps)})
         started = [e for e in events if e.topic == 'task.started'][0]
         self.assertIn('edge', {v[0] for v in model_violations(list(events) + [started], rig.run_id, deps)})
+        no_gate = [e for e in events if e.topic != 'gate.passed']
+        self.assertIn('accepted_without_approval_and_gate',
+                      {v[0] for v in model_violations(no_gate, rig.run_id, deps)})
+
+    def test_every_model_rule_fires(self):
+        # TD-010 A1 (m7): each rule on a small hand-made journal
+        R, n = 'run-x', iter(range(1, 1000))
+
+        def ev(topic, task=None, **payload):
+            return SimpleNamespace(run_id=R, topic=topic, task_id=task, payload=payload, sequence=next(n))
+
+        def mv(task, a, b, action=None, sha=None):
+            topic = 'task.blocked' if b == 'BLOCKED' else 'task.accepted' if b == 'ACCEPTED' else 'task.state_changed'
+            return ev(topic, task, **{'from': a, 'to': b, 'action': action, 'candidate_sha': sha})
+
+        def start(task):
+            return ev('task.started', task, revision=1, status='IMPLEMENTING')
+
+        def fires(journal, deps):
+            return {v[0] for v in model_violations(journal, R, deps)}
+        one = {'a': ()}
+        def attempt():
+            return [start('a'), mv('a', 'IMPLEMENTING', 'BLOCKED', 'RETRY'), mv('a', 'BLOCKED', 'READY')]
+        base = [mv('a', 'BACKLOG', 'READY')]
+        self.assertEqual(fires(base + attempt(), one), set())
+        self.assertIn('retry', fires(base + [start('a'), mv('a', 'IMPLEMENTING', 'BLOCKED', 'BLOCK_TASK'),
+                                             mv('a', 'BLOCKED', 'READY')], one))
+        self.assertIn('attempts', fires(base + attempt() + attempt() + attempt() + [start('a')], one))
+        two = {'a': (), 'b': ()}
+        self.assertIn('pipeline', fires([mv('a', 'BACKLOG', 'READY'), mv('b', 'BACKLOG', 'READY'), start('a'),
+                                         start('b')], two))
+        self.assertIn('completed_early', fires(base + [ev('run.completed')], one))
+        self.assertIn('from_mismatch', fires(base + [mv('a', 'TESTING', 'VERIFYING')], one))
+        self.assertIn('after_run_end', fires(base + [ev('run.stopped'), start('a')], one))
 
     def test_a_crash_in_the_gate_commit_leaves_no_gate_event(self):
         rig = Rig(self)

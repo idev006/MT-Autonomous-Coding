@@ -369,6 +369,8 @@ class Scheduler:
         now = self._clock()
         if current is None or current.released or current.fence != attempt.fence:
             return 'superseded', 'stale_fence'
+        if not tx.get_run(task.project_id, task.run_id).active:     # TD-010 A1 (m1): stopped by another worker
+            return 'superseded', 'run_ended'
         stored = [t for t in self._rt.tasks(task.project_id, task.run_id, tx=tx) if t.task_id == task.task_id][0]
         if stored.revision != task.revision:
             return 'superseded', 'stale_revision'
