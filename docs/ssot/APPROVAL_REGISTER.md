@@ -422,3 +422,14 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
   - merge to main, release, deploy and distribution;
   - changes to any approved SSOT decision or carried constraint.
   - The team works offline with fakes and recorded streams only.
+
+## MAC-APP-031 — 2026-12-28 — G06 held open: W-2 and W-4 before the decision
+- **Owner's words:** "ทำ W-2/W-4 ก่อน" (in answer to the choice between passing G06 with W-1..W-4 and requiring W-2/W-4 first, after the G06 packet on candidate `c15b301`).
+- **Translation:** "Do W-2/W-4 first."
+- **Recorded as:**
+  - G06 is **not decided**; it stays with the owner.
+  - The AI team completes, before the G06 decision:
+    - **W-2:** fencing between scheduler instances demonstrated (TD-003 O3);
+    - **W-4:** a test of the legitimate cancel-during-effect path (R3), and REC-01 strengthened (hold, chain head and an independent expected-state model).
+  - The work follows the MAC-APP-030 rules (team decision recorded before code, Fable review, offline fakes only). The packet is then revised on the new candidate.
+- **This does not authorize:** the G06 decision, live provider runs, real data, unattended runs, merge, release or deploy.

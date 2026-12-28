@@ -20,6 +20,8 @@
 | TD-007 | 2026-12-28 | review and approval step for a task | ACCEPTED (rev 3 + N1–N2) |
 | TD-008 | 2026-12-28 | task and run events; snapshot query | ACCEPTED (rev 3) |
 | TD-009 | 2026-12-28 | `security.policy_violation` v2 for capture and launch findings (implements TD-003 item 5) | ACCEPTED |
+| TD-010 | 2026-12-28 | fencing between scheduler workers (W-2, closes TD-003 O3) | ACCEPTED |
+| TD-011 | 2026-12-28 | REC-01 strengthening and the cancel-during-effect test (W-4) | ACCEPTED |
 
 ---
 
@@ -281,3 +283,28 @@ Pulling any of these forward needs the owner.
   4. Nothing else changes: the task is still BLOCKED with class SECURITY and `hold`, and the run still stops (TD-003, including the "BLOCKED, not QUARANTINED" note for the G06 packet).
 - **Tests:** a capture refusal and a launch refusal each produce exactly one v2 event in the same commit as `task.blocked`; a crash in that commit leaves neither; a SECURITY outcome without the security identity is refused and rolled back; the manifest path publishes v2 with kind MANIFEST. A v1-only reader resyncs through the generic COM-028 version check (tested on `task.started`, not on this topic).
 - **Known minors (G06 review pass 4):** the identity is checked at the first SECURITY outcome, not at construction; the kind-to-field rule is a convention, not enforced by the schema; `run_id` is set on the envelope for CAPTURE/LAUNCH and null for MANIFEST.
+
+---
+
+## TD-010: fencing between scheduler workers (W-2, closes TD-003 O3) (ACCEPTED)
+- **Date:** 2026-12-28, under MAC-APP-030 and the owner's MAC-APP-031 ("ทำ W-2/W-4 ก่อน"); recorded before the code it governs.
+- **Problem (TD-003 O3, confirmed by reading `core/scheduler.py`):** the fence check compares the lease with the attempt row the same scheduler has just read, and never compares the lease holder. A second worker stepping the same run would therefore pass the check for a task another worker holds live and run a second effect on it. A superseded worker's post-effect commit goes to `_fail` with a stale task and aborts with `stale_revision` (the store refuses it, but the step raises instead of discarding cleanly).
+- **Decision:**
+  1. **Worker identity.** The lease holder is the scheduler's worker id, stable across restarts of the same worker and distinct per worker. `build_scheduler(..., worker_id='core.scheduler')`: the default single worker keeps today's behaviour (one worker per data directory, guarded by the store owner lock, so a restarted worker resumes its own attempt). A composition with several workers must give each a distinct id.
+  2. **The guard (`_fenced`) has four outcomes,** checked in one read inside the commit's transaction:
+     - **held**: the lease is this worker's, live, its fence equals the attempt's fence, and the task revision is unchanged → proceed;
+     - **busy** (pre-effect only): another worker's lease is live → the step does nothing (no effect, no event, no attempt used) and returns `busy`;
+     - **expired**: the lease, own or foreign, is expired with the attempt's fence and not released → `LEASE_EXPIRED` failure for that attempt (TD-003 item 7: RETRY). For a foreign lease this is the take-over of an abandoned attempt;
+     - **superseded**: the fence changed, the lease was released, it is held by another worker under a new fence, or the task revision changed → the outcome is discarded, nothing is written, the step returns `superseded` with the reason (`stale_fence`, `stale_revision`).
+  3. **Carried fence.** The fence an effect is checked against after the effect is the attempt's fence read before the effect (unchanged), and the holder must be this worker.
+  4. **Unleased steps** (promotion, review/gate, finish, stop) stay protected by the task and run revision checks of the store; a lost race there raises `stale_revision` (fail closed, no double commit). Not changed here.
+  5. An operator stop cancels and releases IMPLEMENTING tasks of any worker; the worker in the effect then finds its lease released and discards its outcome (superseded).
+- **Tests:** a second worker finds a live foreign lease → `busy`, no effect call, nothing written; after the lease expires the second worker takes over (LEASE_EXPIRED, retry with a new fence) and the first worker's late commit is refused by `stale_fence` and discarded with no event; the default single worker still resumes its own attempt after a restart; mutations for "holder not checked" and "superseded outcome committed".
+
+## TD-011: REC-01 strengthening and the cancel-during-effect test (W-4) (ACCEPTED)
+- **Date:** 2026-12-28, under MAC-APP-030 and MAC-APP-031; recorded before the code.
+- **Decision:** tests only, no product change.
+  1. **Cancel during an effect (R3):** a stop intent committed while the provider runs sets the core's token; the effect returns `provider.cancelled`; the task goes IMPLEMENTING→CANCELLED and the run stops.
+  2. **REC-01 replay** additionally rebuilds, from the journal alone, each task's `hold` (set by a BLOCK_TASK or BLOCK_AND_STOP outcome, cleared by BLOCKED→READY) and the chain head (the last ACCEPTED candidate, else the run's base commit), and compares them with the store.
+  3. **Independent expected-state model:** a small model, written in the test without the scheduler's domain functions, checks every journal step: allowed task edges only; a task leaves BACKLOG only when all its dependencies are ACCEPTED earlier in the journal; BLOCKED→READY only after a RETRY outcome with attempts left; at most 3 attempts; at most one task in the pipeline; ACCEPTED only after an approval in the review step; the run is COMPLETED only after all tasks are ACCEPTED.
+  4. **Run intents** stay without events (TD-003 item 3); REC-01 checks instead that stored intents survive a restart.
