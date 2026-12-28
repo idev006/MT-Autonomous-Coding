@@ -5,10 +5,12 @@ SQLite store, the approved three-task plan chain of the P05 fixtures (t-model ->
 + capture and a fake verifier that publishes v2 test.completed under the verifier identity exactly as the trusted
 verifier does. Harness approvals here are test approvals, not owner approvals. Synthetic, offline."""
 import hashlib
+import json
 import random
 import shutil
 import sys
 import tempfile
+import time
 import unittest
 from datetime import timedelta
 from pathlib import Path
@@ -198,6 +200,71 @@ def replay(events, run_id):
             if e.payload['candidate_sha'] is not None:
                 t['candidate'] = e.payload['candidate_sha']
     return run, tasks
+
+
+BLOCKING = ('BLOCK_TASK', 'BLOCK_AND_STOP')
+
+
+def replay_extra(events, run_id, base_commit):
+    """W-4 / TD-011 item 2: each task's hold and the run's chain head, rebuilt from the journal alone."""
+    hold, head = {}, base_commit
+    for e in events:
+        if e.run_id != run_id or e.topic not in TASK_TOPICS or e.topic == 'task.started':
+            continue
+        if e.topic == 'task.blocked':
+            hold[e.task_id] = e.payload['action'] in BLOCKING
+        if e.payload['to'] == 'ACCEPTED':
+            head = e.payload['candidate_sha']
+    return hold, head
+
+
+SPEC_TASK = json.loads((Path(__file__).resolve().parents[2] / 'specs' / 'v060' / 'state-machines.json').read_text(encoding='utf-8'))['task']
+SPEC_EDGES = {(a, b) for a, b, *_ in SPEC_TASK['edges']}
+SPEC_PIPELINE = ('IMPLEMENTING', 'TESTING', 'VERIFYING', 'REVIEWING')
+
+
+def model_violations(events, run_id, depends_on):
+    """W-4 / TD-011 item 3: an independent expected-state model of the journal (written here, from the spec's task
+    edges and TD-003/TD-007 rules, without the scheduler's domain functions). Returns the list of violations."""
+    bad, state, attempts, last_action = [], {}, {}, {}
+    approved, gated = set(), set()
+    for e in events:
+        if e.run_id != run_id:
+            continue
+        if e.topic == 'approval.granted':
+            approved.add(e.payload['candidate_sha'])
+        elif e.topic == 'gate.passed':
+            gated.add(e.payload['candidate_sha'])
+        elif e.topic == 'run.completed':
+            if any(state.get(t) != 'ACCEPTED' for t in depends_on):
+                bad.append(('completed_early', e.sequence))
+        if e.topic not in TASK_TOPICS:
+            continue
+        tid = e.task_id
+        src = state.get(tid, SPEC_TASK['initial'])
+        dst = 'IMPLEMENTING' if e.topic == 'task.started' else e.payload['to']
+        if e.topic != 'task.started' and e.payload['from'] != src:
+            bad.append(('from_mismatch', e.sequence))
+        if (src, dst) not in SPEC_EDGES:
+            bad.append(('edge', src, dst, e.sequence))
+        if src == 'BACKLOG' and any(state.get(d) != 'ACCEPTED' for d in depends_on[tid]):
+            bad.append(('dependency', tid, e.sequence))
+        if src == 'BLOCKED' and dst == 'READY' and (last_action.get(tid) != 'RETRY' or attempts.get(tid, 0) >= 3):
+            bad.append(('retry', tid, e.sequence))
+        if dst == 'IMPLEMENTING':
+            attempts[tid] = attempts.get(tid, 0) + 1
+            if attempts[tid] > 3:
+                bad.append(('attempts', tid, e.sequence))
+        if dst == 'ACCEPTED':
+            sha = e.payload['candidate_sha']
+            if sha not in approved or sha not in gated:
+                bad.append(('accepted_without_approval_and_gate', tid, e.sequence))
+        if e.topic == 'task.blocked':
+            last_action[tid] = e.payload['action']
+        state[tid] = dst
+        if sum(s in SPEC_PIPELINE for s in state.values()) > 1:
+            bad.append(('pipeline', e.sequence))
+    return bad
 
 
 def projection(events, run_id):
@@ -528,6 +595,32 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual((r.kind, r.detail), ('stopped', 'operator_cancel'))
         self.assertNotIn('RUNNING', [e.payload.get('to') for e in self.rig.events() if e.topic == 'run.state_changed'])
 
+    def test_cancel_during_the_effect_cancels_the_task(self):
+        # W-4 / TD-011 item 1 (R3): a stop intent committed while the provider runs sets the core's token; the
+        # provider stops and the task goes IMPLEMENTING→CANCELLED, then the run stops
+        self.rig.materialize()
+        self.rig.step(); self.rig.step(); self.rig.step()                                  # IMPLEMENTING
+        seen = {}
+
+        def cancellable(**kw):
+            send_intent(self.rig, 'run.cancel')
+            deadline = time.monotonic() + 10
+            while not kw['token'].cancelled and time.monotonic() < deadline:
+                time.sleep(0.01)
+            seen['token'] = kw['token'].cancelled
+            return ImplementResult(reason='provider.cancelled', provider_ref='session-c')
+        self.rig.fx.implement = cancellable
+        r = self.rig.step()
+        self.assertTrue(seen['token'])                                                     # the core's watcher
+        self.assertEqual(r.detail.split('/')[0], 'CANCELLED')
+        t = self.rig.tasks()['t-model']
+        self.assertEqual((t.state, t.attempts_used), (T.CANCELLED, 1))
+        last = [c for c in self.rig.rt.checkpoints('demo', self.rig.run_id) if c.task_id == 't-model'][-1]
+        self.assertEqual((last.from_state, last.to_state), (T.IMPLEMENTING, T.CANCELLED))
+        self.assertTrue(self.rig.rt.lease('demo', self.rig.run_id, 't-model').released)
+        self.assertEqual(self.rig.step().kind, 'stopped')
+        self.assertEqual(self.rig.run().state.value, 'STOPPED')
+
     def test_no_effect_under_an_expired_lease(self):
         self.rig.materialize()
         self.rig.step(); self.rig.step(); self.rig.step()                                  # IMPLEMENTING
@@ -552,12 +645,86 @@ class Lifecycle(unittest.TestCase):
         self.assertIs(classify('anything.else'), F.UNCLASSIFIED)
 
 
+class Workers(unittest.TestCase):
+    """W-2 / TD-010: fencing between scheduler workers sharing one store (each with its own worker id)."""
+
+    def setUp(self):
+        self.rig = Rig(self)
+        self.rig.materialize()
+        self.a = self.rig.sched                                                            # worker 'core.scheduler'
+        self.b = Scheduler(self.rig.core, self.rig.store, self.rig.rt, self.rig.gov, self.rig.fx, self.rig.clock,
+                           self.rig.ids, 'core.scheduler/w2', jitter=lambda: 0.5, poll_s=0.05, security=SECURITY)
+        for _ in range(3):
+            self.a.step('demo', self.rig.run_id)                                           # running, promoted, started
+        self.assertIs(self.rig.tasks()['t-model'].state, T.IMPLEMENTING)
+
+    def snapshot(self):
+        return (len(self.rig.events()), self.rig.rt.checkpoints('demo', self.rig.run_id), self.rig.tasks(),
+                self.rig.rt.lease('demo', self.rig.run_id, 't-model'))
+
+    def test_a_live_foreign_lease_makes_the_other_worker_wait(self):
+        before = self.snapshot()
+        self.rig.fx.calls.clear()
+        r = self.b.step('demo', self.rig.run_id)
+        self.assertEqual((r.kind, r.detail), ('busy', 'lease_held'))
+        self.assertEqual(self.rig.fx.calls, [])                                            # no second effect
+        self.assertEqual(self.snapshot(), before)                                          # nothing written
+        self.assertEqual(self.b.drive('demo', self.rig.run_id)[-1].kind, 'busy')           # drive stops on busy
+
+    def test_a_superseded_worker_commit_is_refused_by_the_fence_and_discarded(self):
+        impl = self.rig.fx.implement
+        seen = {}
+
+        def slow_implement(**kw):
+            out = impl(**kw)
+            if kw['attempt'].ordinal == 1:                    # worker A's effect outlives its lease ...
+                self.rig.fx.implement = impl
+                self.rig.clock.now += timedelta(minutes=121)
+                r1 = self.b.step('demo', self.rig.run_id)     # ... B takes the abandoned attempt over
+                r2 = self.b.step('demo', self.rig.run_id)     # BLOCKED→READY (retry)
+                r3 = self.b.step('demo', self.rig.run_id)     # B starts attempt 2 under fence 2
+                seen['b'] = (r1.detail.split('/')[0], r2.kind, r3.kind)
+                seen['after_b'] = self.snapshot()
+            return out
+        self.rig.fx.implement = slow_implement
+        r = self.a.step('demo', self.rig.run_id)                                           # A's late commit
+        self.assertEqual(seen['b'], ('LEASE_EXPIRED', 'promoted', 'started'))
+        self.assertEqual((r.kind, r.detail), ('superseded', 'stale_fence'))
+        self.assertEqual(self.snapshot(), seen['after_b'])                                 # A wrote nothing
+        lease = self.rig.rt.lease('demo', self.rig.run_id, 't-model')
+        self.assertEqual((lease.holder, lease.fence), ('core.scheduler/w2', 2))
+        task = self.rig.tasks()['t-model']
+        self.assertEqual((task.state, task.attempts_used), (T.IMPLEMENTING, 2))
+        self.assertEqual(self.a.step('demo', self.rig.run_id).kind, 'busy')                # A now waits for B
+        self.assertEqual(self.b.step('demo', self.rig.run_id).kind, 'captured')            # B's attempt goes on
+
+    def test_an_operator_stop_during_the_effect_discards_the_outcome(self):
+        impl = self.rig.fx.implement
+
+        def stopped_meanwhile(**kw):
+            out = impl(**kw)
+            send_intent(self.rig, 'run.cancel')
+            self.assertEqual(self.b.step('demo', self.rig.run_id).kind, 'stopped')         # cancels and releases
+            return out
+        self.rig.fx.implement = stopped_meanwhile
+        r = self.a.step('demo', self.rig.run_id)
+        self.assertEqual((r.kind, r.detail), ('superseded', 'stale_fence'))
+        self.assertIs(self.rig.tasks()['t-model'].state, T.CANCELLED)
+        self.assertNotIn(T.TESTING, [c.to_state for c in self.rig.rt.checkpoints('demo', self.rig.run_id)])
+
+    def test_the_same_worker_resumes_its_own_attempt_after_a_restart(self):
+        self.rig.reopen()                                                                  # same worker id
+        self.assertEqual(self.rig.step().kind, 'captured')
+        self.assertEqual(self.rig.tasks()['t-model'].attempts_used, 1)
+
+
 class Rec01(unittest.TestCase):
     """REC-01: every committed transition is durable with its event and checkpoint; after every step the journal
     alone replays to the stored run state and to each task's state, revision, attempts and candidate. Randomized
     interleavings of outcomes, operator intents, approvals, clock advances (lease expiry, approval expiry), crashes
-    inside a commit (rolled back) and real restarts (database closed and reopened). The oracle is the durable store
-    read back independently of the scheduler; there is no separate model of expected outcomes (G06 packet note)."""
+    inside a commit (rolled back) and real restarts (database closed and reopened). Two oracles: the durable store
+    read back independently of the scheduler (state, revision, attempts, candidate, hold, chain head), and an
+    independent expected-state model of the journal built from the spec's task edges (TD-011)."""
 
     def check(self, rig):
         events = rig.events()
@@ -586,6 +753,13 @@ class Rec01(unittest.TestCase):
         ts = rig.tasks().values()
         self.assertLessEqual(sum(t.state in PIPELINE for t in ts), 1)
         self.assertTrue(all(t.attempts_used <= 3 for t in ts))
+        control = rig.rt.control('demo', rig.run_id)                                     # TD-011 item 2
+        hold, head = replay_extra(events, rig.run_id, control.base_commit)
+        self.assertEqual(head, control.chain_head)
+        for tid, s in rig.tasks().items():
+            self.assertEqual(hold.get(tid, False), s.hold, tid)
+        deps = {tid: s.depends_on for tid, s in rig.tasks().items()}                     # TD-011 item 3
+        self.assertEqual(model_violations(events, rig.run_id, deps), [])
 
     def test_randomized_interleavings(self):
         for seed in range(12):
@@ -612,7 +786,11 @@ class Rec01(unittest.TestCase):
                     elif roll < 0.12:
                         send_intent(rig, 'run.cancel')
                     elif roll < 0.17:
+                        intents = rig.rt.control('demo', rig.run_id)
                         rig.reopen()                                                      # real restart
+                        after = rig.rt.control('demo', rig.run_id)                        # TD-011 item 4
+                        self.assertEqual((after.stop_intent, after.pause_intent),
+                                         (intents.stop_intent, intents.pause_intent))
                     elif roll < 0.22:
                         rig.clock.now += timedelta(minutes=rng.choice((5, 61, 125)))     # leases, approvals
                     crash = rng.random() < 0.1
@@ -631,6 +809,23 @@ class Rec01(unittest.TestCase):
                         rig.approve(r.detail)
                     self.check(rig)
                 self.check(rig)
+
+    def test_the_model_detects_violations(self):
+        # TD-011 item 3: the model is not vacuous - tampered journals are caught
+        rig = Rig(self)
+        rig.materialize()
+        rig.drive_to_end()
+        events = rig.events()
+        deps = {tid: s.depends_on for tid, s in rig.tasks().items()}
+        self.assertEqual(model_violations(events, rig.run_id, deps), [])
+        no_approval = [e for e in events if e.topic != 'approval.granted']
+        self.assertIn('accepted_without_approval_and_gate',
+                      {v[0] for v in model_violations(no_approval, rig.run_id, deps)})
+        acc = [e for e in events if e.topic == 'task.accepted' and e.task_id == 't-model'][0]
+        no_dep = [e for e in events if e is not acc]
+        self.assertIn('dependency', {v[0] for v in model_violations(no_dep, rig.run_id, deps)})
+        started = [e for e in events if e.topic == 'task.started'][0]
+        self.assertIn('edge', {v[0] for v in model_violations(list(events) + [started], rig.run_id, deps)})
 
     def test_a_crash_in_the_gate_commit_leaves_no_gate_event(self):
         rig = Rig(self)

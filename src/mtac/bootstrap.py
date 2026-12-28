@@ -252,9 +252,10 @@ def build_engine_host(entries=None) -> EngineHost:
 
 
 def build_scheduler(core: Core, execution: Execution, verifier: TrustedVerifier, oracle_root, oracle_base,
-                    engines: EngineHost = None, clock=utc_now, notify=None):
+                    engines: EngineHost = None, clock=utc_now, notify=None, worker_id='core.scheduler'):
     """The P06 scheduler (WP-P06-07/09) over the real effects: the Engineering engine through `EngineHost.execute`
-    with the gateway port bound by the core, Git candidates, and the trusted verifier with task or full scope."""
+    with the gateway port bound by the core, Git candidates, and the trusted verifier with task or full scope.
+    `worker_id` is the lease holder (TD-010): stable for a worker across restarts, distinct between workers."""
     from mtac.core.pipeline import Pipeline
     from mtac.core.scheduler import Scheduler
     if execution.candidates is None:
@@ -266,5 +267,5 @@ def build_scheduler(core: Core, execution: Execution, verifier: TrustedVerifier,
                        clock, new_uuid, oracle_root, oracle_base)
     rng = secrets.SystemRandom()                         # TD-003 item 7: the injected random source for backoff
     return Scheduler(core.facade, core.store, SQLiteRuntimeStore(core.store), core.governor, effects, clock,
-                     new_uuid, 'core.scheduler', jitter=lambda: 0.5 + rng.random() / 2, notify=notify,
+                     new_uuid, worker_id, jitter=lambda: 0.5 + rng.random() / 2, notify=notify,
                      security=Caller('core.security', frozenset({Role.SECURITY_GOVERNOR}), core.projects))

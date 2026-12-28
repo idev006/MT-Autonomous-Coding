@@ -109,7 +109,7 @@ def _utc(dt):
 class Scheduler:
     def __init__(self, facade, store, runtime, governor, effects, clock, new_id, holder, jitter=None,
                  poll_s=0.5, notify=None, security=None):
-        """`holder` is the scheduler's principal (lease holder). `jitter()` returns u in [0.5, 1) for the
+        """`holder` is the worker id (lease holder, TD-010: stable per worker, distinct between workers). `jitter()` returns u in [0.5, 1) for the
         NETWORK_TRANSIENT backoff (injected random source, TD-003 item 7). `notify()` wakes the relay after each
         step's commits (TD-004 R9); it never blocks or fails the writer."""
         self._notify = notify
@@ -226,7 +226,7 @@ class Scheduler:
             res = self.step(project_id, run_id)
             out.append(res)
             if res.kind in ('terminal', 'stopped', 'completed', 'awaiting_approval', 'paused', 'waiting',
-                            'not_materialized'):
+                            'not_materialized', 'busy'):
                 break
         return out
 
@@ -361,14 +361,33 @@ class Scheduler:
         return attempts[-1]
 
     def _fenced(self, tx, task, attempt):
-        """The lease must still be held under this attempt's fence; returns None or the refusal reason."""
+        """TD-010 item 2: (None, None) when this worker holds the live lease under the attempt's fence and the task
+        revision is unchanged; otherwise (outcome, reason) with outcome 'busy' (another worker's live lease),
+        'expired' (the attempt's lease ran out, own or foreign) or 'superseded' (new fence, released lease or a
+        changed task: nothing may be written)."""
         current = self._rt.lease(task.project_id, task.run_id, task.task_id, tx=tx)
-        try:
-            check_fence(current, attempt.fence, self._clock())
-        except DomainError as exc:
-            return exc.reason
+        now = self._clock()
+        if current is None or current.released or current.fence != attempt.fence:
+            return 'superseded', 'stale_fence'
         stored = [t for t in self._rt.tasks(task.project_id, task.run_id, tx=tx) if t.task_id == task.task_id][0]
-        return None if stored.revision == task.revision else 'stale_revision'
+        if stored.revision != task.revision:
+            return 'superseded', 'stale_revision'
+        if current.holder != self._holder:
+            return ('busy', 'lease_held') if current.live(now) else ('expired', 'lease_expired')
+        try:
+            check_fence(current, attempt.fence, now)
+        except DomainError as exc:
+            return ('expired' if exc.reason == 'lease_expired' else 'superseded'), exc.reason
+        return None, None
+
+    def _refused(self, tx, task, attempt, outcome, reason, corr, *, pre, candidate=None):
+        """Apply a TD-010 guard outcome: busy (pre-effect only) and superseded write nothing; expired fails the
+        attempt with LEASE_EXPIRED."""
+        if outcome == 'expired':
+            return self._fail(tx, task, attempt, F.LEASE_EXPIRED, corr, source=reason, candidate=candidate)
+        if outcome == 'busy' and not pre:                 # cannot happen: a foreign live lease means a new fence
+            outcome, reason = 'superseded', 'stale_fence'
+        return StepResult(outcome, task.task_id, reason)
 
     def _fail(self, tx, task, attempt, failure, corr, *, digest=None, source=None, candidate=None,
               provider_ref=None):
@@ -410,10 +429,10 @@ class Scheduler:
         IMPLEMENTING→TESTING with the candidate, or a failure per the table."""
         attempt = self._attempt(project_id, run_id, task)
         brief, budget = self._rt.brief(project_id, run_id, task.task_id)
-        with self._s.transaction() as tx:                # TD-003 item 6: no effect under a lost lease
-            refused = self._fenced(tx, task, attempt)
-            if refused is not None:
-                return self._fail(tx, task, attempt, F.LEASE_EXPIRED, corr, source=refused)
+        with self._s.transaction() as tx:                # TD-003 item 6, TD-010: no effect under a lost lease
+            outcome, reason = self._fenced(tx, task, attempt)
+            if outcome is not None:
+                return self._refused(tx, task, attempt, outcome, reason, corr, pre=True)
         token, done = self._watch(project_id, run_id)
         try:
             out = self._fx.implement(project_id=project_id, run_id=run_id, task_id=task.task_id, attempt=attempt,
@@ -425,9 +444,9 @@ class Scheduler:
         finally:
             done.set()
         with self._s.transaction() as tx:
-            refused = self._fenced(tx, task, attempt)
-            if refused is not None:
-                return self._fail(tx, task, attempt, F.LEASE_EXPIRED, corr, source=refused)
+            outcome, reason = self._fenced(tx, task, attempt)
+            if outcome is not None:
+                return self._refused(tx, task, attempt, outcome, reason, corr, pre=False)
             if out.candidate_sha is None:
                 return self._fail(tx, task, attempt, classify(out.reason or 'unknown'), corr,
                                   digest=out.reason, source=out.reason, provider_ref=out.provider_ref)
@@ -454,10 +473,10 @@ class Scheduler:
         sha = self._candidate(project_id, run_id, task.task_id)
         refs = self._cumulative(project_id, run_id, task)
         scope = VerificationScope('TASK', attempt.base_commit, task.task_id, refs)
-        with self._s.transaction() as tx:                # TD-003 item 6: no effect under a lost lease
-            refused = self._fenced(tx, task, attempt)
-            if refused is not None:
-                return self._fail(tx, task, attempt, F.LEASE_EXPIRED, corr, source=refused, candidate=sha)
+        with self._s.transaction() as tx:                # TD-003 item 6, TD-010: no effect under a lost lease
+            outcome, reason = self._fenced(tx, task, attempt)
+            if outcome is not None:
+                return self._refused(tx, task, attempt, outcome, reason, corr, pre=True, candidate=sha)
         token, done = self._watch(project_id, run_id)
         try:
             v = self._fx.verify(project_id=project_id, run_id=run_id, candidate_sha=sha,
@@ -467,9 +486,9 @@ class Scheduler:
         finally:
             done.set()
         with self._s.transaction() as tx:
-            refused = self._fenced(tx, task, attempt)
-            if refused is not None:
-                return self._fail(tx, task, attempt, F.LEASE_EXPIRED, corr, source=refused, candidate=sha)
+            outcome, reason = self._fenced(tx, task, attempt)
+            if outcome is not None:
+                return self._refused(tx, task, attempt, outcome, reason, corr, pre=False, candidate=sha)
             if v.status != 'PASSED':
                 failure = classify(v.reason)
                 if v.status == 'INVALID' and failure is not F.INTEGRITY:

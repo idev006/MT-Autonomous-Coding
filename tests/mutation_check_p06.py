@@ -63,6 +63,11 @@ muts = [
     (S, "                if v.status == 'INVALID' and failure is not F.INTEGRITY:",
      "                if v.status == 'INVALID' and failure not in (F.INTEGRITY, F.SECURITY):",
      'INVALID candidate.* treated as SECURITY'),
+    # TD-010 (W-2): worker fencing
+    (S, "        if current.holder != self._holder:", "        if False:", 'lease holder not checked'),
+    (S, "        if outcome == 'expired':", "        if outcome in ('expired', 'superseded'):", 'superseded outcome committed'),
+    # TD-011 (W-4): the core's watcher sets the token on a stop intent
+    (S, "                    token.cancel('operator_cancel')", "                    pass", 'stop intent never cancels the effect'),
     # TD-009 (review finding 2)
     (S, "        if failure is F.SECURITY:                        # TD-003 item 5 row, TD-009: in the same commit",
      "        if False:", 'security finding not published'),
