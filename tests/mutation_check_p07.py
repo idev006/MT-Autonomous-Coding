@@ -32,6 +32,11 @@ muts = [
     (G, "                    reason = 'evidence.chain_broken'", "                    pass", 'broken chain ignored'),
     (G, "                    reason = 'evidence.binding'", "                    pass", 'unbound evidence accepted'),
     (S, "            if reason == 'evidence.chain_broken':", "            if False:", 'broken chain does not stop run'),
+    (G, "                continue\n            if e.topic == 'security.policy_violation':",
+     "                if e.topic != 'approval.granted':\n                    continue\n"
+     "            if e.topic == 'security.policy_violation':", 'row below run.started counted as evidence (MAJOR-A)'),
+    (F, "        broken = integrity_findings(r, query.project_id, doc)", "        broken = ()",
+     'export does not verify what it exports (MAJOR-B)'),
     # TD-015 secret guard and export
     (F, "            if names:\n                raise self._secret_refusal(names)", "            if False:\n"
         "                raise self._secret_refusal(names)", 'secret in a command payload stored'),

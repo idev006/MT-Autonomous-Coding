@@ -8,6 +8,8 @@ data never appear because no allowlisted topic carries them.
 import hashlib
 import json
 
+from mtac.domain.chain import verify_chain
+from mtac.domain.evidence import manifest_from_canonical
 from mtac.domain.untrusted import EMAIL, LOCAL_PATH
 
 EXPORT_VERSION = 1
@@ -63,6 +65,39 @@ def build_export(r, project_id, run_id, thaw):
     manifests = [{'manifest_hash': h, 'manifest': m} for h, m in r.evidence_manifests(project_id, run_id)]
     return {'export_version': EXPORT_VERSION, 'project_id': project_id, 'run_id': run_id,
             'manifests': manifests, 'events': events}
+
+
+def integrity_findings(r, project_id, document):
+    """TD-016 item 2 (review MAJOR-B): what an export carries must still be what the gate recorded. Sorted finding
+    names: 'chain_broken' (the project chain from the run's start to the head does not verify, or the run has no
+    start), 'manifest_hash_mismatch' (a stored manifest no longer hashes to its key), 'manifest_unrecorded' (no
+    `evidence.recorded` event names the manifest with the same chain position), 'chain_head_mismatch' (the chain
+    entry at the manifest's chain_seq no longer hashes to its chain_head)."""
+    stream, found = 'project:' + project_id, set()
+    starts = [e['seq'] for e in document['events'] if e['topic'] == 'run.started']
+    if not starts:
+        found.add('chain_broken')
+    else:
+        first = starts[0]
+        if verify_chain(r.chain_rows(stream, first), r.last_sequence(stream), r.chain_anchor(stream, first - 1),
+                        first):
+            found.add('chain_broken')
+    recorded = {(e['payload'].get('manifest_hash'), e['payload'].get('chain_seq'), e['payload'].get('chain_head'))
+                for e in document['events'] if e['topic'] == 'evidence.recorded'}
+    for item in document['manifests']:
+        h, m = item['manifest_hash'], item['manifest']
+        try:
+            ok = manifest_from_canonical(m).manifest_hash == h
+        except Exception:                                # a field edited out of shape is a mismatch
+            ok = False
+        if not ok:
+            found.add('manifest_hash_mismatch')
+            continue
+        if (h, m['chain_seq'], m['chain_head']) not in recorded:
+            found.add('manifest_unrecorded')
+        if r.chain_anchor(stream, m['chain_seq']) != m['chain_head']:
+            found.add('chain_head_mismatch')
+    return tuple(sorted(found))
 
 
 def document_sha256(document):

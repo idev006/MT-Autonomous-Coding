@@ -16,6 +16,9 @@ from mtac.domain.chain import chain_timestamp
 
 
 class SecurityAudit:
+    SURFACE_CAP = 1024                                   # principals remembered for suppressed rows
+    REQUEUE_CAP = 1024                                   # entries kept after a failed write
+
     def __init__(self, store, clock, new_id, burst=60):
         self._store, self._clock, self._new_id = store, clock, new_id
         self._bound = AuditBound(burst)
@@ -33,7 +36,8 @@ class SecurityAudit:
     def record(self, surface, principal, topic, project, reason, *, in_tx=False):
         surface = Surface(surface)
         with self._lock:
-            self._last_surface[principal] = surface
+            if principal in self._last_surface or len(self._last_surface) < self.SURFACE_CAP:
+                self._last_surface[principal] = surface          # bounded like the counters (review MINOR)
             if not self._bound.admit(principal, self._minute()):
                 return False
             self._queue.append(self._entry(surface, principal, topic, project, reason))
@@ -66,8 +70,11 @@ class SecurityAudit:
             with self._store.transaction() as tx:
                 for e in entries:
                     tx.append_audit(e)
-        except Exception:                                   # noqa: BLE001 - the denial stands; count the loss
-            self.write_failures += len(entries)
+        except Exception:                                   # noqa: BLE001 - the denial stands
+            with self._lock:                                 # keep them for the next flush, bounded (review MINOR)
+                keep = entries[:max(0, self.REQUEUE_CAP - len(self._queue))]
+                self._queue = keep + self._queue
+                self.write_failures += len(entries) - len(keep)
 
     @property
     def pending(self):

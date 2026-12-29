@@ -104,6 +104,22 @@ class _Gate:
         self.assertEqual((passed, reason), (False, 'approval.unrecorded'))
         self.assertEqual(self.manifests(), ())
 
+    def test_a_row_below_run_started_cannot_pose_as_this_runs_approval(self):          # review MAJOR-A
+        r = self.make_rig()
+        r.core.publish(SECURITY, 'security.policy_violation', 'demo', None, violation(), r.ids())   # seq 1
+        run_id = r.start().result['run_id']
+        r.verified(run_id)
+        now = r.clock()
+        exp = now + timedelta(hours=1)
+        with r.store.transaction() as tx:                       # a forged row ...
+            run = tx.get_run('demo', run_id)
+            tx.add_approval(ApprovalRecord('apr-forged', 'demo', run_id, run.contract_hash, tc.SHA_A, tc.P1, exp,
+                                           'owner', now))
+        self.forge_old_row(r, run_id, {'approval_id': 'apr-forged', 'candidate_sha': tc.SHA_A, 'policy_hash': tc.P1,
+                                       'expires_at': exp.strftime('%Y-%m-%dT%H:%M:%SZ')})   # ... and its "event"
+        passed, reason, _ = r.governor.decide_gate('demo', run_id, tc.SHA_A, tc.P1, r.ids())
+        self.assertEqual((passed, reason), (False, 'approval.unrecorded'))
+
     def test_open_violation_since_run_start_fails_the_gate(self):
         self.r.verified(self.run_id)
         self.r.core.publish(SECURITY, 'security.policy_violation', 'demo', None, violation(), self.r.ids())
@@ -137,6 +153,11 @@ class _Gate:
 
 
 class MemoryGate(tc.RigFactory, _Gate, unittest.TestCase):
+    def forge_old_row(self, r, run_id, payload):
+        from mtac.ports.messages import freeze_json
+        rows = r.store._state.streams['project:demo']
+        rows[0] = replace(rows[0], topic='approval.granted', run_id=run_id, payload=freeze_json(payload))
+
     def tamper(self):
         rows = self.r.store._state.chain['project:demo']
         rows[1] = replace(rows[1], payload={'edited': True})
@@ -150,7 +171,20 @@ class SQLiteGate(_Gate, unittest.TestCase):
         self.path = d / 'gate.sqlite3'
         store = SQLiteStore(self.path)
         self.addCleanup(store.close)
-        return tc.Rig(store)
+        rig = tc.Rig(store)
+        rig.store_path = self.path
+        return rig
+
+    def forge_old_row(self, r, run_id, payload):
+        import json
+        c = sqlite3.connect(r.store_path)
+        try:
+            c.execute('DROP TRIGGER IF EXISTS event_journal_append_only_u')
+            c.execute("UPDATE event_journal SET topic='approval.granted', run_id=?, payload_json=? "
+                      "WHERE seq=1 AND stream_id='project:demo'", (run_id, json.dumps(payload)))
+            c.commit()
+        finally:
+            c.close()
 
     def tamper(self):
         c = sqlite3.connect(self.path)

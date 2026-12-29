@@ -23,7 +23,7 @@ from mtac.core import trace as ct
 from mtac.core.errors import Rejected, deny
 from mtac.core.governor import grant_approval
 from mtac.domain.common import Actor, ActorKind, DataClass, DomainError, canonical_hash
-from mtac.core.evidence_export import build_export, document_sha256, export_findings
+from mtac.core.evidence_export import build_export, document_sha256, export_findings, integrity_findings
 from mtac.domain.untrusted import SecretGuard
 from mtac.domain.contract import check_baseline
 from mtac.domain import interview as iv
@@ -192,17 +192,26 @@ class CoreFacade:
         if query.run_id is None or r.get_run(query.project_id, query.run_id) is None:
             raise Rejected('run.unknown', ErrorClass.FATAL, 'No such run in this project.')
         doc = build_export(r, query.project_id, query.run_id, thaw_json)
-        found = export_findings(doc, self._secrets)
+        broken = integrity_findings(r, query.project_id, doc)
+        found = broken or export_findings(doc, self._secrets)
         if found:
-            rej = Rejected('evidence.export_refused', ErrorClass.POLICY_DENIED,
-                           'The export would carry a value that must not leave the machine (%s); nothing was '
-                           'exported.' % found[0])
+            why = ('The stored evidence no longer matches what the gate recorded (%s); nothing was exported.' if broken
+                   else 'The export would carry a value that must not leave the machine (%s); nothing was exported.')
+            rej = Rejected('evidence.export_refused', ErrorClass.POLICY_DENIED, why % found[0])
             rej.audit_reason = 'evidence.export_refused.' + found[0]
             raise rej
         return {'document': doc, 'sha256': document_sha256(doc)}, r.last_sequence(stream_of(query.project_id))
 
     # ---------------------------------------------------------------- commands
     def dispatch(self, command):
+        """Shells call this outside any store transaction; audit rows queued while it ran (a handler's secret
+        refusal) are written before it returns (review MINOR, TD-014)."""
+        try:
+            return self._dispatch(command)
+        finally:
+            self._flush_audit()
+
+    def _dispatch(self, command):
         if not isinstance(command, Command):
             raise ContractError('not_a_command', 'command')
         self._flush_audit()                                  # entries queued inside a caller's transaction

@@ -118,6 +118,7 @@ def main(argv=None):
         'kind': 'G07 security suite (TD-012 item 5)',
         'candidate': git('rev-parse', 'HEAD'), 'tree': git('rev-parse', 'HEAD^{tree}'),
         'tree_clean': git('status', '--porcelain', '--untracked-files=no') == '',
+        'untracked_files': len([x for x in git('status', '--porcelain').splitlines() if x.startswith('??')]),
         'registry_sha256': registry_hash(ENTRIES), 'registry_problems': list(issues),
         'python': sys.version.split()[0], 'seconds': round(time.monotonic() - started, 1),
         'tests': {'distinct': len(ids), 'by_outcome': counts},

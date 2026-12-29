@@ -134,6 +134,8 @@ def export_path_check(path, platform: Platform = None):
     """R9 / TD-015 item 5: an evidence export goes to a NEW file outside the trusted root, the data and workspace
     roots and the application directory. Returns None, or a refusal reason."""
     platform = platform or build_platform()
+    if str(path).startswith(('\\\\', '//')):                # UNC or device path: local files only (review MINOR)
+        return 'out_not_local'
     p = Path(os.path.abspath(path))
     if p.exists():
         return 'out_exists'

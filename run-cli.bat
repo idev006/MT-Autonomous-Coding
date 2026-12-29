@@ -8,7 +8,7 @@ if not exist ".venv\Scripts\python.exe" (
   popd
   exit /b 1
 )
-".venv\Scripts\python.exe" -I -m mtac %*
+".venv\Scripts\python.exe" -I -B -m mtac %*
 set "RESULT=%ERRORLEVEL%"
 popd
 exit /b %RESULT%

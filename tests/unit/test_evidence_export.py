@@ -63,9 +63,29 @@ class _Export:
         self.assertEqual((res.status, res.error.code), (ResultStatus.REJECTED, 'evidence.export_refused'))
         self.assertNotIn('someone', json.dumps(res.error.safe_message))
 
+    def refused_because(self, res):
+        self.assertEqual((res.status, res.error.code), (ResultStatus.REJECTED, 'evidence.export_refused'))
+        return res.error.safe_message
+
+    def test_an_edited_manifest_refuses_the_export(self):                     # review MAJOR-B, TD-016 item 2
+        self.edit_manifest()
+        self.assertIn('manifest_hash_mismatch', self.refused_because(self.export()))
+
+    def test_an_edited_event_refuses_the_export(self):
+        self.edit_event()
+        self.assertIn('chain_broken', self.refused_because(self.export()))
+
 
 class MemoryExport(tc.RigFactory, _Export, unittest.TestCase):
-    pass
+    def edit_manifest(self):
+        st = self.r.store._state.manifests_ev
+        h, (order, project, run, canonical) = next(iter(st.items()))
+        st[h] = (order, project, run, dict(canonical, exit_code=1))
+
+    def edit_event(self):                         # the memory store keeps its chained copy apart (as test_mandatory_gate)
+        from dataclasses import replace
+        rows = self.r.store._state.chain['project:demo']
+        rows[1] = replace(rows[1], payload={'edited': True})
 
 
 @unittest.skipUnless(WINDOWS, 'Windows target (ADR-026)')
@@ -73,9 +93,28 @@ class SQLiteExport(_Export, unittest.TestCase):
     def make_rig(self):
         d = Path(tempfile.mkdtemp(prefix='mtac export '))
         self.addCleanup(shutil.rmtree, d, True)
-        store = SQLiteStore(d / 'e.sqlite3')
+        self.path = d / 'e.sqlite3'
+        store = SQLiteStore(self.path)
         self.addCleanup(store.close)
         return tc.Rig(store)
+
+    def _raw(self, sql):
+        import sqlite3
+        c = sqlite3.connect(self.path)
+        try:
+            for (name,) in c.execute("SELECT name FROM sqlite_master WHERE type='trigger'").fetchall():
+                c.execute('DROP TRIGGER "%s"' % name)               # the attacker has the file, not the core
+            c.execute(sql)
+            c.commit()
+        finally:
+            c.close()
+
+    def edit_manifest(self):
+        self._raw("UPDATE evidence_manifest SET manifest_json=json_set(manifest_json, '$.exit_code', 1)")
+
+    def edit_event(self):
+        self._raw("UPDATE event_journal SET payload_json=replace(payload_json, 'PASSED', 'PASSEX') "
+                  "WHERE topic='test.completed'")
 
 
 class Findings(unittest.TestCase):
@@ -146,6 +185,8 @@ class CliExport(unittest.TestCase):
             self.assertEqual(self.check(p), why, p.name)
         (self.base / 'out' / 'x.json').write_text('{}', encoding='utf-8')
         self.assertEqual(self.check(self.base / 'out' / 'x.json'), 'out_exists')
+        for p in ('\\\\server\\share\\e.json', '\\\\?\\D:\\e.json', '//server/share/e.json'):
+            self.assertEqual(self.check(p), 'out_not_local', p)                 # review MINOR: local files only
 
     def test_export_writes_the_exact_digest_bytes_and_names_only_the_file(self):
         target = self.base / 'out' / 'evidence.json'

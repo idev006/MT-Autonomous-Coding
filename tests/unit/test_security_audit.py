@@ -176,10 +176,24 @@ class _FacadeAudit:
         class Broken:
             def transaction(self):
                 raise RuntimeError('disk')
+        store = self.r.audit._store
         self.r.audit._store = Broken()
         res = self.r.query('run.get_status', {}, caller=OUTSIDER)
         self.assertEqual(res.error.code, 'auth.denied')
-        self.assertEqual(self.r.audit.write_failures, 1)
+        self.assertEqual((self.r.audit.write_failures, self.r.audit.pending), (0, 1))    # kept, not dropped
+        self.r.audit._store = store                       # the store recovers: the kept row is written
+        self.r.audit.flush()
+        self.assertEqual([a.entry.reason for a in self.r.rows()], ['auth.denied'])
+
+    def test_kept_rows_after_failures_are_bounded(self):
+        class Broken:
+            def transaction(self):
+                raise RuntimeError('disk')
+        self.r.audit._store = Broken()
+        self.r.audit.REQUEUE_CAP = 3
+        for _ in range(5):
+            self.r.query('run.get_status', {}, caller=OUTSIDER)
+        self.assertEqual((self.r.audit.pending, self.r.audit.write_failures), (3, 2))
 
 
 class MemoryAudit(_FacadeAudit, unittest.TestCase):

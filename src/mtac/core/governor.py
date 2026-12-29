@@ -98,17 +98,20 @@ def task_verification_reason(run, contract, active_suite_hash, completed, candid
 
 def _run_events(r, project_id, run_id):
     """One scan of the project stream: (run.started sequence or None, this run's test.completed, approval.granted
-    and candidate.created events, and the security.policy_violation events after the run started)."""
+    and candidate.created events, and the security.policy_violation events after the run started). Only rows at or
+    after the run's FIRST `run.started` count (review MAJOR-A): that is the range the gate's chain check covers, so a
+    row edited below it cannot pose as this run's evidence."""
     stream, after = 'project:' + project_id, 0       # facade.stream_of (no import cycle)
     start, completed, granted, created, violations = None, [], [], [], []
     while True:
         batch = r.events_after(stream, after, 1000)
         for e in batch:
-            if e.topic == 'run.started' and e.run_id == run_id:
-                start = e.sequence
-            elif e.topic == 'security.policy_violation':
-                if start is not None:                    # MAJOR-4: project-scoped, since this run started
-                    violations.append(e)
+            if start is None:
+                if e.topic == 'run.started' and e.run_id == run_id:
+                    start = e.sequence
+                continue
+            if e.topic == 'security.policy_violation':  # MAJOR-4: project-scoped, since this run started
+                violations.append(e)
             elif e.run_id == run_id:
                 {'test.completed': completed, 'approval.granted': granted,
                  'candidate.created': created}.get(e.topic, []).append(e)
@@ -165,7 +168,9 @@ class Governor:
         manifest = None
         if reason is None:
             start, events, granted, created, violations = _run_events(r, project_id, run_id)
-            reason = approval_recorded(approvals, granted, candidate_sha, policy_hash, now)
+            # a run with no run.started in its stream has no verifiable evidence range (MAJOR-A)
+            reason = 'evidence.chain_broken' if start is None else \
+                approval_recorded(approvals, granted, candidate_sha, policy_hash, now)
             contract = r.contract(run.contract_hash)
             suite = r.active_manifest(project_id, ManifestKind.ACCEPTANCE)
             if reason is None:
@@ -175,7 +180,7 @@ class Governor:
                 reason = 'security.open_violation'
             if reason is None:
                 stream = 'project:' + project_id
-                first = start or 1
+                first = start
                 if verify_chain(r.chain_rows(stream, first), r.last_sequence(stream), r.chain_anchor(stream, first - 1),
                                 first):
                     reason = 'evidence.chain_broken'
