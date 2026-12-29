@@ -8,6 +8,7 @@ import hashlib
 import json
 import random
 import shutil
+import sqlite3
 import sys
 import tempfile
 import time
@@ -54,6 +55,10 @@ class FakeEffects:
         if reason is not None:
             return ImplementResult(reason=reason, provider_ref='session-%s' % attempt.attempt_id[-4:])
         sha = hashlib.sha1(('%s|%s' % (attempt.attempt_id, attempt.base_commit)).encode()).hexdigest()
+        tree = hashlib.sha1(('tree|' + sha).encode()).hexdigest()
+        self.rig.core.publish(tc.CAPTURE, 'candidate.created', project_id, run_id, {    # as pipeline.implement does
+            'attempt_id': attempt.attempt_id, 'candidate_sha': sha, 'base_commit': attempt.base_commit, 'tree': tree,
+            'changed_files': 1}, correlation_id)
         return ImplementResult(candidate_sha=sha, provider_ref='session-%s' % attempt.attempt_id[-4:])
 
     def verify(self, *, project_id, run_id, candidate_sha, attempt_id, scope, token, correlation_id):
@@ -402,7 +407,7 @@ class Lifecycle(unittest.TestCase):
                 self.assertEqual(len(ev), 1)
                 p = ev[0].payload
                 self.assertEqual((ev[0].schema_version, p['kind'], p['finding'], p['task_id'], ev[0].source),
-                                 (2, kind, reason, 't-model', 'core.security'))
+                                 (3, kind, reason, 't-model', 'core.security'))     # v3: TD-012..018 R2
                 blocked = [e for e in rig.events() if e.topic == 'task.blocked'][0]
                 self.assertEqual(blocked.sequence + 1, ev[0].sequence)                # same commit, in order
                 self.assertEqual(blocked.payload['failure_class'], 'SECURITY')
@@ -921,6 +926,59 @@ class Rec01(unittest.TestCase):
         self.assertEqual(rig.rt.attempts('demo', rig.run_id, 't-model'), ())
         self.assertIsNone(rig.rt.lease('demo', rig.run_id, 't-model'))
         self.assertEqual(rig.step().kind, 'started')                                       # a fresh step proceeds
+
+
+class SecretAndChain(unittest.TestCase):
+    """WP-P07-03/05: TD-015 item 3 + R6 (secret refusals inside and outside an attempt) and R7 (broken chain)."""
+
+    def test_a_secret_in_a_verification_result_is_a_security_failure_of_the_attempt(self):
+        rig = Rig(self)
+        rig.materialize()
+        rig.fx.verdict[('t-model', 1)] = ('FAILED', 'token=' + 'Zx9' * 4)    # synthetic, credential-shaped
+        res = rig.drive()
+        self.assertEqual((res[-2].kind, res[-2].detail), ('blocked', 'SECURITY/payload.secret'))
+        self.assertEqual(res[-1].kind, 'stopped')
+        self.assertEqual((rig.tasks()['t-model'].state, rig.run().state.value), (T.BLOCKED, 'STOPPED'))
+        ev = [e for e in rig.events() if e.topic == 'security.policy_violation']
+        self.assertEqual([(e.schema_version, e.payload['kind'], e.payload['finding'], e.payload['task_id'])
+                          for e in ev], [(3, 'SECRET', 'payload.secret', 't-model')])
+        self.assertFalse(any('Zx9' in json.dumps(tc.thaw_json(e.payload)) for e in rig.events()))   # never stored
+        self.assertEqual(len([c for c in rig.fx.calls if c[0] == 'verify']), 1)                     # not re-run
+
+    def test_a_secret_outside_an_attempt_sets_the_stop_intent(self):
+        rig = Rig(self)
+        rig.materialize()
+        real = rig.gov.decide_task_gate
+
+        def leaking(*a, **k):
+            raise ContractError('payload_secret', 'payload')
+        rig.gov.decide_task_gate = leaking
+        res = rig.drive()
+        self.assertEqual(res[-1].kind, 'awaiting_approval')
+        rig.approve(res[-1].detail)
+        res = rig.drive()
+        self.assertIn(('stopping', 'payload_secret'), [(r.kind, r.detail) for r in res])
+        self.assertEqual((res[-1].kind, res[-1].detail), ('stopped', 'payload_secret'))
+        self.assertEqual(rig.tasks()['t-model'].state, T.REVIEWING)          # the gate outcome was rolled back
+        rig.gov.decide_task_gate = real
+
+    def test_a_broken_chain_at_the_task_gate_stops_the_run(self):            # R7, TD-013 item 5
+        rig = Rig(self)
+        rig.materialize()
+        res = rig.drive()
+        self.assertEqual(res[-1].kind, 'awaiting_approval')
+        rig.approve(res[-1].detail)
+        c = sqlite3.connect(rig.db)
+        try:
+            c.execute('DROP TRIGGER IF EXISTS event_journal_append_only_u')
+            c.execute("UPDATE event_journal SET payload_json='{}' WHERE topic='task.started'")
+            c.commit()
+        finally:
+            c.close()
+        res = rig.drive()
+        self.assertEqual(res[0].detail, 'REVIEW_REJECTED/evidence.chain_broken')
+        self.assertEqual((res[-1].kind, res[-1].detail), ('stopped', 'evidence_chain_broken'))
+        self.assertEqual(rig.run().state.value, 'STOPPED')
 
 
 if __name__ == '__main__':

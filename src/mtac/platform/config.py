@@ -69,6 +69,7 @@ SCHEMA = {
         'auto_merge': Field(bool, False, ceiling=False),
         'production_deploy': Field(bool, False, ceiling=False),
         'unattended_runs': Field(bool, False, ceiling=False),                  # ADR-007 / MAC-APP-008
+        'audit_burst': Field(int, 60, minimum=1, maximum=600),                 # TD-014: audit rows/principal/min
     },
     'quality': {
         'require_test_evidence': Field(bool, True, ceiling=True),

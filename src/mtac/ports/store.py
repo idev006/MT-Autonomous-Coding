@@ -131,6 +131,14 @@ class UnitOfWork(Protocol):
     def last_sequence(self, stream_id) -> int: ...
     def append_event(self, event) -> None: ...             # sequence must be last_sequence + 1 (no gaps)
     def events_after(self, stream_id, after, limit) -> tuple: ...
+    def chain_rows(self, stream_id, from_seq=1) -> tuple: ...   # TD-013: stored ChainRows, current epoch, ascending
+    def chain_anchor(self, stream_id, seq): ...            # stored entry_hash of entry `seq`; GENESIS for 0
+    def put_evidence_manifest(self, manifest_hash, project_id, run_id, canonical, recorded_at) -> None: ...  # TD-016
+    def evidence_manifests(self, project_id, run_id) -> tuple: ...   # ((hash, canonical dict), ...) in order
+    def append_audit(self, entry) -> int: ...              # TD-014: one global chained, append-only audit
+    def audit_chain(self) -> tuple: ...                    # every AuditRow, ascending
+    def audit_for_project(self, project_id, limit) -> tuple: ...   # newest first, rows naming this project only
+    def audit_unscoped_count(self) -> int: ...             # rows with no (valid) project
     def add_approval(self, approval) -> None: ...
     def approvals(self, project_id, run_id) -> tuple: ...
 

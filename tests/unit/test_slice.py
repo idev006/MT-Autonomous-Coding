@@ -42,7 +42,8 @@ class SliceDryRunTests(unittest.TestCase):
         topics = [(e['topic'], e['source']) for e in r['events']]
         self.assertEqual(topics, [('run.started', 'core.state'), ('candidate.created', 'core.capture'),
                                   ('test.started', 'core.verifier'), ('test.completed', 'core.verifier'),
-                                  ('approval.granted', 'core.state'), ('gate.passed', 'core.governor')])
+                                  ('approval.granted', 'core.state'), ('evidence.recorded', 'core.governor'),
+                                  ('gate.passed', 'core.governor')])                     # TD-016
         created = r['events'][1]['payload']
         self.assertEqual((created['candidate_sha'], created['base_commit']), (r['candidate_sha'], r['base_commit']))
         self.assertEqual(r['events'][-1]['payload']['evidence_ref'], 'verification:ver-a-1')

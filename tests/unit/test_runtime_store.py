@@ -53,7 +53,7 @@ class RuntimeStore(unittest.TestCase):
 
     def test_port_and_schema(self):
         self.assertIsInstance(self.rt, RuntimeStorePort)
-        self.assertEqual(SCHEMA_VERSION, 16)
+        self.assertEqual(SCHEMA_VERSION, 17)                 # v17: journal chain, audit, evidence (TD-013/014/016)
 
     def test_bind_and_read_back(self):
         self.bind()
@@ -211,7 +211,7 @@ class RuntimeStore(unittest.TestCase):
             ss.SCHEMA_VERSION = orig
         new = SQLiteStore(path)
         self.addCleanup(new.close)
-        self.assertEqual(new._conn.execute('PRAGMA user_version').fetchone()[0], 16)
+        self.assertEqual(new._conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
         with new.read() as r:
             self.assertIsNotNone(r.get_run('demo', 'run-1'))
         SQLiteRuntimeStore(new).bind_run(control(), tasks(), REFS)

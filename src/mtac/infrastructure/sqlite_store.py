@@ -19,7 +19,9 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+from mtac.domain.chain import GENESIS, ChainRow, link
 from mtac.domain.common import canonical_hash, check_id
+from mtac.domain.audit import AuditEntry, AuditRow, Surface, audit_hash
 from mtac.domain.architecture import (Adr, Design, adr_canonical, adr_from_canonical, design_canonical,
                                       design_from_canonical)
 from mtac.domain.baseline import BaselineReopen, RequirementBaseline, entry_canonical, entry_from_canonical
@@ -38,7 +40,7 @@ from mtac.domain.run import RunRecord, RunState
 from mtac.ports.messages import ContractError, Event, ResultStatus, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey, check_baseline_refs
 
-SCHEMA_VERSION = 16
+SCHEMA_VERSION = 17
 _HEX = "CHECK(length({0})=64 AND {0} NOT GLOB '*[^0-9a-f]*')"
 SCHEMA = """
 CREATE TABLE store_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT;
@@ -706,10 +708,66 @@ CREATE TABLE subscriber_offset (
 CREATE TRIGGER subscriber_offset_monotonic BEFORE UPDATE ON subscriber_offset
   WHEN NEW.last_ack < OLD.last_ack BEGIN SELECT RAISE(ABORT,'ack_regressed'); END
 """.format(hex_plan=_HEX.format('plan_hash'), hex_acc=_HEX.format('acceptance_hash'))
+SCHEMA_V17 = """
+ALTER TABLE event_journal ADD COLUMN prev_hash TEXT CHECK(prev_hash IS NULL OR (length(prev_hash)=64 AND prev_hash NOT GLOB '*[^0-9a-f]*'));
+ALTER TABLE event_journal ADD COLUMN entry_hash TEXT CHECK(entry_hash IS NULL OR (length(entry_hash)=64 AND entry_hash NOT GLOB '*[^0-9a-f]*'));
+CREATE TABLE security_audit (
+  seq INTEGER PRIMARY KEY NOT NULL CHECK(seq>=1), audit_id TEXT NOT NULL UNIQUE, occurred_at TEXT NOT NULL,
+  principal TEXT NOT NULL, surface TEXT NOT NULL CHECK(surface IN ('COMMAND','QUERY','REPLAY','PUBLISH','CONTROL')),
+  topic TEXT, requested_project TEXT, reason TEXT NOT NULL, count INTEGER NOT NULL CHECK(count>=1),
+  prev_hash TEXT NOT NULL CHECK(length(prev_hash)=64), entry_hash TEXT NOT NULL CHECK(length(entry_hash)=64)
+) STRICT;
+CREATE TRIGGER security_audit_append_only_u BEFORE UPDATE ON security_audit
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER security_audit_append_only_d BEFORE DELETE ON security_audit
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TABLE evidence_manifest (
+  manifest_hash TEXT PRIMARY KEY NOT NULL CHECK(length(manifest_hash)=64), project_id TEXT NOT NULL,
+  run_id TEXT NOT NULL, manifest_json TEXT NOT NULL CHECK(json_valid(manifest_json)), recorded_at TEXT NOT NULL
+) STRICT;
+CREATE TRIGGER evidence_manifest_append_only_u BEFORE UPDATE ON evidence_manifest
+  BEGIN SELECT RAISE(ABORT,'append_only'); END;
+CREATE TRIGGER evidence_manifest_append_only_d BEFORE DELETE ON evidence_manifest
+  BEGIN SELECT RAISE(ABORT,'append_only'); END
+"""
+
+
+def _chain_row(r):
+    """A ChainRow from an event_journal row selected with _CHAIN_COLUMNS."""
+    return ChainRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], json.loads(r[7]), r[8], r[9], r[10], r[11], r[12],
+                    r[13], r[14], r[15], r[16])
+
+
+_CHAIN_COLUMNS = ('project_id,stream_id,epoch,seq,event_id,topic,schema_version,payload_json,source,correlation_id,'
+                  'causation_id,occurred_at,run_id,task_id,attempt_id,prev_hash,entry_hash')
+
+
+def _backfill_chain(conn):
+    """v17 code step (TD-013 item 2): chain every existing journal row in seq order per stream and epoch. The
+    append-only trigger is dropped and recreated inside this migration transaction only. A v16 journal is chained
+    as it stands; the chain cannot vouch for rows written before v17."""
+    conn.execute('DROP TRIGGER event_journal_append_only_u')
+    rows = conn.execute('SELECT ' + _CHAIN_COLUMNS + ' FROM event_journal ORDER BY project_id,stream_id,epoch,seq'
+                        ).fetchall()
+    prev_key, prev = None, GENESIS
+    for row in rows:
+        c = _chain_row(row)
+        key = (c.project_id, c.stream_id, c.epoch)
+        if key != prev_key:
+            prev_key, prev = key, GENESIS
+        h = link(prev, c.fields())
+        conn.execute('UPDATE event_journal SET prev_hash=?, entry_hash=? WHERE project_id=? AND stream_id=? AND '
+                     'epoch=? AND seq=?', (prev, h, c.project_id, c.stream_id, c.epoch, c.seq))
+        prev = h
+    conn.execute("CREATE TRIGGER event_journal_append_only_u BEFORE UPDATE ON event_journal "
+                 "BEGIN SELECT RAISE(ABORT,'append_only'); END")
+
+
+MIGRATION_STEPS = {17: _backfill_chain}          # version -> Python step after the SQL, same transaction
 MIGRATIONS = {1: SCHEMA, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4, 5: SCHEMA_V5,
               6: SCHEMA_V6, 7: SCHEMA_V7, 8: SCHEMA_V8, 9: SCHEMA_V9, 10: SCHEMA_V10,
               11: SCHEMA_V11, 12: SCHEMA_V12, 13: SCHEMA_V13,
-              14: SCHEMA_V14, 15: SCHEMA_V15, 16: SCHEMA_V16}   # version -> statements; one tx each
+              14: SCHEMA_V14, 15: SCHEMA_V15, 16: SCHEMA_V16, 17: SCHEMA_V17}   # version -> statements; one tx each
 
 
 def _approval_json(a):
@@ -1201,14 +1259,81 @@ class _Work:
                               'AND last_seq=?', (event.sequence, event.project_id, event.stream_id, self._epoch, last))
         if cur.rowcount != 1:
             raise ContractError('stream_project_mismatch', 'stream_id')
+        prev = self.chain_anchor(event.stream_id, last)
+        payload_json = _json(event.payload)
+        cols = (event.project_id, event.stream_id, self._epoch, event.sequence, event.event_id, event.topic,
+                payload_json, event.schema_version, event.source, event.correlation_id, event.causation_id,
+                _ts(event.timestamp), event.run_id, event.task_id, event.attempt_id)
+        fields = [event.project_id, event.stream_id, self._epoch, event.sequence, event.event_id, event.topic,
+                  event.schema_version, json.loads(payload_json), event.source, event.correlation_id,
+                  event.causation_id, _ts(event.timestamp), event.run_id, event.task_id, event.attempt_id]
         try:
-            self._c.execute('INSERT INTO event_journal VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                            (event.project_id, event.stream_id, self._epoch, event.sequence, event.event_id,
-                             event.topic, _json(event.payload), event.schema_version, event.source,
-                             event.correlation_id, event.causation_id, _ts(event.timestamp), event.run_id,
-                             event.task_id, event.attempt_id))
+            self._c.execute('INSERT INTO event_journal VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                            cols + (prev, link(prev, fields)))
         except sqlite3.IntegrityError:
             raise ContractError('duplicate_event', 'event_id') from None
+
+    # ------------------------------------------------------------- evidence manifests (TD-016 item 2)
+    def put_evidence_manifest(self, manifest_hash, project_id, run_id, canonical, recorded_at):
+        """Write-once: the canonical manifest whose hash `evidence.recorded` names."""
+        self._write()
+        if canonical_hash(canonical) != manifest_hash:
+            raise ContractError('manifest_hash_mismatch', 'manifest_hash')
+        try:
+            self._c.execute('INSERT INTO evidence_manifest VALUES (?,?,?,?,?)',
+                            (manifest_hash, project_id, run_id, _plain_json(canonical), _ts(recorded_at)))
+        except sqlite3.IntegrityError:
+            raise ContractError('manifest_exists', 'manifest_hash') from None
+
+    def evidence_manifests(self, project_id, run_id):
+        """((manifest_hash, canonical dict), ...) of a run, in recording order."""
+        rows = self._c.execute('SELECT manifest_hash, manifest_json FROM evidence_manifest WHERE project_id=? AND '
+                               'run_id=? ORDER BY recorded_at, rowid', (project_id, run_id)).fetchall()
+        return tuple((r[0], json.loads(r[1])) for r in rows)
+
+    # ------------------------------------------------------------- security audit (TD-014)
+    def append_audit(self, entry):
+        """Append one audit entry to the global chain; returns its seq."""
+        self._write()
+        if not isinstance(entry, AuditEntry):
+            raise ContractError('not_an_audit_entry', 'entry')
+        last = self._one('SELECT seq, entry_hash FROM security_audit ORDER BY seq DESC LIMIT 1')
+        seq, prev = (last[0] + 1, last[1]) if last else (1, GENESIS)
+        self._c.execute('INSERT INTO security_audit VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                        (seq, entry.audit_id, entry.occurred_at, entry.principal, entry.surface.value, entry.topic,
+                         entry.requested_project, entry.reason, entry.count, prev, audit_hash(prev, seq, entry)))
+        return seq
+
+    def _audit_rows(self, where='', args=(), order='ASC', limit=-1):
+        rows = self._c.execute('SELECT seq,audit_id,occurred_at,principal,surface,topic,requested_project,reason,count,'
+                               'prev_hash,entry_hash FROM security_audit ' + where + ' ORDER BY seq ' + order +
+                               ' LIMIT ?', args + (limit,)).fetchall()
+        return tuple(AuditRow(r[0], AuditEntry(r[1], r[2], r[3], Surface(r[4]), r[5], r[6], r[7], r[8]), r[9], r[10])
+                     for r in rows)
+
+    def audit_chain(self):
+        return self._audit_rows()
+
+    def audit_for_project(self, project_id, limit):
+        """Newest first; only rows that name this project (TD-014 item 4)."""
+        return self._audit_rows('WHERE requested_project=?', (project_id,), 'DESC', limit)
+
+    def audit_unscoped_count(self):
+        return self._one('SELECT count(*) FROM security_audit WHERE requested_project IS NULL')[0]
+
+    def chain_anchor(self, stream_id, seq):
+        """The stored entry_hash of entry `seq` of this stream (current epoch); GENESIS for seq 0 (TD-013)."""
+        if seq == 0:
+            return GENESIS
+        row = self._one('SELECT entry_hash FROM event_journal WHERE stream_id=? AND epoch=? AND seq=?',
+                        (stream_id, self._epoch, seq))
+        return row[0] if row else None
+
+    def chain_rows(self, stream_id, from_seq=1):
+        """The stored chain rows of this stream (current epoch) from `from_seq`, ascending (TD-013 item 3)."""
+        rows = self._c.execute('SELECT ' + _CHAIN_COLUMNS + ' FROM event_journal WHERE stream_id=? AND epoch=? AND '
+                               'seq>=? ORDER BY seq', (stream_id, self._epoch, from_seq)).fetchall()
+        return tuple(_chain_row(r) for r in rows)
 
     def events_after(self, stream_id, after, limit):
         rows = self._c.execute(
@@ -1298,6 +1423,8 @@ class SQLiteStore:
             try:
                 for stmt in (s for s in MIGRATIONS[target].split(';\n') if s.strip()):
                     self._conn.execute(stmt)
+                if target in MIGRATION_STEPS:
+                    MIGRATION_STEPS[target](self._conn)
                 if target == 1:
                     self._conn.execute("INSERT INTO store_meta VALUES ('epoch',?)",
                                        ('epoch-' + os.urandom(8).hex(),))

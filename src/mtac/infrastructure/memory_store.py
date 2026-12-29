@@ -3,10 +3,13 @@ on a private copy and replaces the state only when the block exits normally, so 
 commit together or not at all. Not durable: the SQLite store (WP-P03-04) is the durable implementation and must
 pass the same contract tests."""
 import copy
+import json
 import threading
 from contextlib import contextmanager
 
-from mtac.domain.common import check_id
+from mtac.domain.audit import AuditEntry, AuditRow, audit_hash
+from mtac.domain.chain import GENESIS, ChainRow, chain_timestamp, link
+from mtac.domain.common import canonical_hash, check_id
 from mtac.domain.architecture import Adr, Design
 from mtac.domain.baseline import BaselineReopen, RequirementBaseline
 from mtac.domain.business import BusinessAnalysis
@@ -20,8 +23,11 @@ from mtac.domain.acceptance import AcceptanceDesign
 from mtac.domain.product import ProductDefinition
 from mtac.domain.requirement import Requirement
 from mtac.domain.run import RunRecord
-from mtac.ports.messages import ContractError, Event
+from mtac.ports.messages import ContractError, Event, thaw_json
 from mtac.ports.store import ApprovalRecord, Receipt, ReceiptKey, check_baseline_refs
+
+
+EPOCH = 'memory'                # the in-memory store has one epoch
 
 
 class _State:
@@ -44,6 +50,9 @@ class _State:
         self.runs = {}              # (project_id, run_id) -> RunRecord
         self.receipts = {}          # ReceiptKey -> Receipt
         self.streams = {}           # stream_id -> [Event]
+        self.manifests_ev = {}      # manifest_hash -> (order, project, run, canonical) (TD-016)
+        self.audit = {}             # seq -> AuditRow (TD-014)
+        self.chain = {}             # stream_id -> [ChainRow] (TD-013; same hashing as the SQLite store)
         self.approvals = {}         # (project_id, run_id) -> [ApprovalRecord]
 
 
@@ -290,6 +299,51 @@ class _Work:
         if any(e.event_id == event.event_id for evs in self._s.streams.values() for e in evs):
             raise ContractError('duplicate_event', 'event_id')
         self._s.streams.setdefault(event.stream_id, []).append(event)
+        prev = self.chain_anchor(event.stream_id, event.sequence - 1)
+        fields = [event.project_id, event.stream_id, EPOCH, event.sequence, event.event_id, event.topic,
+                  event.schema_version, thaw_json(event.payload), event.source, event.correlation_id,
+                  event.causation_id, chain_timestamp(event.timestamp), event.run_id, event.task_id, event.attempt_id]
+        self._s.chain.setdefault(event.stream_id, []).append(ChainRow(*fields, prev, link(prev, fields)))
+
+    def put_evidence_manifest(self, manifest_hash, project_id, run_id, canonical, recorded_at):
+        self._write()
+        if canonical_hash(canonical) != manifest_hash:
+            raise ContractError('manifest_hash_mismatch', 'manifest_hash')
+        if manifest_hash in self._s.manifests_ev:
+            raise ContractError('manifest_exists', 'manifest_hash')
+        self._s.manifests_ev[manifest_hash] = (len(self._s.manifests_ev), project_id, run_id,
+                                               json.loads(json.dumps(canonical)))
+
+    def evidence_manifests(self, project_id, run_id):
+        rows = sorted(self._s.manifests_ev.items(), key=lambda kv: kv[1][0])
+        return tuple((h, v[3]) for h, v in rows if v[1] == project_id and v[2] == run_id)
+
+    def append_audit(self, entry):
+        self._write()
+        if not isinstance(entry, AuditEntry):
+            raise ContractError('not_an_audit_entry', 'entry')
+        last = self._s.audit.get(len(self._s.audit))
+        seq, prev = (last.seq + 1, last.entry_hash) if last else (1, GENESIS)
+        self._s.audit[seq] = AuditRow(seq, entry, prev, audit_hash(prev, seq, entry))
+        return seq
+
+    def audit_chain(self):
+        return tuple(self._s.audit[k] for k in sorted(self._s.audit))
+
+    def audit_for_project(self, project_id, limit):
+        return tuple(r for r in reversed(self.audit_chain()) if r.entry.requested_project == project_id)[:limit]
+
+    def audit_unscoped_count(self):
+        return sum(1 for r in self._s.audit.values() if r.entry.requested_project is None)
+
+    def chain_anchor(self, stream_id, seq):
+        if seq == 0:
+            return GENESIS
+        rows = [c for c in self._s.chain.get(stream_id, []) if c.seq == seq]
+        return rows[0].entry_hash if rows else None
+
+    def chain_rows(self, stream_id, from_seq=1):
+        return tuple(c for c in self._s.chain.get(stream_id, []) if c.seq >= from_seq)
 
     def events_after(self, stream_id, after, limit):
         return tuple(e for e in self._s.streams.get(stream_id, []) if e.sequence > after)[:limit]

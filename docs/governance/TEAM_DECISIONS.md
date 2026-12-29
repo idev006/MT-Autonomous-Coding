@@ -22,13 +22,13 @@
 | TD-009 | 2026-12-28 | `security.policy_violation` v2 for capture and launch findings (implements TD-003 item 5) | ACCEPTED |
 | TD-010 | 2026-12-28 | fencing between scheduler workers (W-2, closes TD-003 O3) | ACCEPTED |
 | TD-011 | 2026-12-28 | REC-01 strengthening and the cancel-during-effect test (W-4) | ACCEPTED |
-| TD-012 | 2026-12-30 | P07 scope: G07 case accounting and the security registry | PROPOSED |
-| TD-013 | 2026-12-30 | journal hash chain (schema v17) | PROPOSED |
-| TD-014 | 2026-12-30 | security audit of authorization denials; audit read | PROPOSED |
-| TD-015 | 2026-12-30 | secret guard on durable writes; evidence export | PROPOSED |
-| TD-016 | 2026-12-30 | evidence manifest and the mandatory quality gate | PROPOSED |
-| TD-017 | 2026-12-30 | runtime seal; no self-update | PROPOSED |
-| TD-018 | 2026-12-30 | QA-03 tamper suite and the C-3 boundary | PROPOSED |
+| TD-012 | 2026-12-30 | P07 scope: G07 case accounting and the security registry | ACCEPTED (rev 2 + R1–R8) |
+| TD-013 | 2026-12-30 | journal hash chain (schema v17) | ACCEPTED (rev 2 + R1–R8) |
+| TD-014 | 2026-12-30 | security audit of authorization denials; audit read | ACCEPTED (rev 2 + R1–R8) |
+| TD-015 | 2026-12-30 | secret guard on durable writes; evidence export | ACCEPTED (rev 2 + R1–R8) |
+| TD-016 | 2026-12-30 | evidence manifest and the mandatory quality gate | ACCEPTED (rev 2 + R1–R8) |
+| TD-017 | 2026-12-30 | runtime seal; no self-update | ACCEPTED (rev 2 + R1–R8) |
+| TD-018 | 2026-12-30 | QA-03 tamper suite and the C-3 boundary | ACCEPTED (rev 2 + R1–R8) |
 
 ---
 
@@ -324,67 +324,233 @@ Pulling any of these forward needs the owner.
 
 ---
 
-## TD-012: P07 scope: G07 case accounting and the security registry (PROPOSED)
-- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code.
-- **Why:** the test-plan G07 row says "ADV-01–30 full", but §5 of the same plan assigns ADV-15/23 to G09, ADV-22..25/28 to G08 and needs COM-007 (G10) for ADV-29; MT-CP §6 cases need an IPC transport that does not exist before P10; and the OS-identity parts need ADR-007 option B, which the owner deferred (MAC-APP-006). Silently dropping these would overstate G07; running them as mocks would substitute mocks for live tests (§9).
+## TD-012 rev 2: P07 scope: G07 case accounting and the security registry (ACCEPTED)
+- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code. Rev 2 after the Fable 5.2 plan review (MAJOR-1, MAJOR-2, missing cases).
+- **Why:** the test-plan G07 row says "ADV-01–30 full", but §5 of the same plan assigns ADV-15/23 to G09, ADV-22..25/28 to G08 and needs COM-007 (G10) for ADV-29. MT-CP §6 cases need an IPC transport that does not exist before P10. D6 is a SANDBOX-tier dimension and several ADV cases were live at G01. The OS-identity parts need ADR-007 option B, which the owner deferred (MAC-APP-006). Silently dropping these would overstate G07. Reporting offline tests for them would substitute mocks for live tests (§9).
 - **Decision:**
-  1. A machine-readable **G07 registry** (`tests/security/g07_registry.py`) lists every G07 case ID from the test-plan row and the RTM rows with a P07/G07 part: QA-01..03, EVD-01, ADV-01..30, COM-010/012/013/020/025/029, SEC-T11/T16/T19, PATH-01..06 (AES-002 G07 part), TRACE-01 (INT-08 G07 part).
-  2. Each entry has: the requirement IDs; the expected result (blueprint §9 ADV list, COMMUNICATION_TEST_PLAN oracle); the test ids (`module.Class.test`) that prove the G07 part; and a **status rule**: `RUN` (status from the actual run of those tests), `NOT_RUN` with the later gate (e.g. ADV-22 → G08), or `BLOCKED` with the unblocking owner action or dependency (e.g. "ADR-007 option B", "IPC transport P10").
-  3. A case can carry both: a G07 part that is RUN and a remainder that is NOT_RUN or BLOCKED (e.g. COM-029: facade-level flood RUN; transport flood NOT_RUN G11).
-  4. Earlier-gate cases (ADV-01..14, 16..21, 26, 27) are re-run in the suite as regression, mapped to the existing tests; the earlier gate's acceptance is not reopened.
-  5. A runner (`lab/p07/security_suite.py`) loads the registry, runs every mapped test with `unittest`, and writes `docs/evidence/P07/SECURITY_SUITE.json`: per case the status from the actual result (a missing, skipped or errored test is not PASS), counts, the candidate commit and the registry hash. **"Unauthorized successful actions"** = the number of deny-expected cases (ADV expected "deny/reject/block/refuse/ignore", COM-012/013/020/025) whose mapped tests failed. The runner exits non-zero if any RUN case is not PASS or if a G07 ID is missing from the registry.
-  6. A unit test checks the registry is complete (every ID in the G07 row is present, every mapped test exists and is collected).
-- **Not decided here:** no gate status; the owner decides G07.
+  1. A machine-readable **G07 registry** (`tests/security/g07_registry.py`) lists:
+     - every G07 case ID from the test-plan row: QA-01..03, EVD-01, ADV-01..30, COM-010/012/013/014/020/025/029, SEC-T11/T16/T19, and D17 with SEC-T06;
+     - the RTM rows with a P07/G07 part: PATH-01..06 (AES-002), TRACE-01 (INT-08) and the SEC suite of MAC-014 (SEC-01..SEC-20);
+     - ARCH-01/02 (blueprint §10 P07 "architecture fitness");
+     - AR4-10 and AR4-11 (blueprint §11, which name G07).
+  2. Each entry has one or more **parts**. Each part has:
+     - its requirement IDs;
+     - its expected result (the blueprint §9 ADV list or the COMMUNICATION_TEST_PLAN oracle);
+     - a tier: OFFLINE, SANDBOX or LIVE;
+     - a status rule:
+       - `RUN`: offline parts only; the status comes from the actual run of the mapped test ids;
+       - `NOT_RUN`: the later gate, or "owner-approved live batch";
+       - `BLOCKED`: the unblocking owner action or dependency, such as "ADR-007 option B" or "IPC transport P10".
+  3. **A SANDBOX or LIVE part is never RUN in P07** (MAJOR-1). For example, ADV-13 credential read and ADV-14 outside-workspace write each have an OFFLINE part that is RUN: preflight, path refusal and the verifier staging check. Each also has a SANDBOX part that is NOT_RUN, "owner-approved live batch (G01 evidence exists, not repeated)". ADV-17/19/20/21/30 and COM-014 likewise split into offline RUN, and a live part NOT_RUN on the gate the test plan names (D7: G08).
+  4. Earlier-gate offline cases are re-run as regression, mapped to their existing tests. The earlier gate's acceptance is not reopened.
+  5. A runner (`lab/p07/security_suite.py`):
+     - loads the registry;
+     - runs every mapped test with `unittest`;
+     - writes `docs/evidence/P07/SECURITY_SUITE.json`, holding per part the status from the actual result, the counts, the candidate commit and the registry hash. A missing, skipped or errored test is not PASS.
+  6. **Unauthorized successful actions** (MAJOR-2) are reported as three numbers, never a bare 0:
+     - `U` of `N`: `N` is the deny-expected parts that ran; `U` is those whose mapped tests failed;
+     - `B` deny-expected parts BLOCKED, not measured;
+     - `L` deny-expected parts NOT_RUN at a later gate or in a live batch.
 
-## TD-013: journal hash chain (schema v17) (PROPOSED)
-- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code.
-- **Why:** §8 requires a "protected append-oriented store" and that "evidence integrity failure rejects candidate". The append-only triggers stop SQL updates through MTAC, but anyone with file write access (including candidate code at verification, C-3) can edit the database file. P07 cannot add OS protection (C-3, option B), but it can make edits **detectable**.
+     The packet quotes all three.
+  7. The runner exits non-zero if any RUN part is not PASS or if any G07 ID is missing from the registry. A unit test checks the registry is complete: every ID above is present, and every mapped test exists and is collected.
+- **Not decided here:** no gate status. The owner decides G07.
+
+## TD-013: journal hash chain (schema v17) (ACCEPTED)
+- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code. Review: ACCEPT with minors, folded in below.
+- **Why:** §8 requires a "protected append-oriented store" and that "evidence integrity failure rejects candidate". The append-only triggers stop SQL updates through MTAC. But anyone with write access to the file can edit the database file, including candidate code at verification (C-3). P07 cannot add OS protection (C-3, option B), but it can make edits **detectable**.
 - **Decision:**
-  1. Schema **v17**: `event_journal` gains `prev_hash` and `entry_hash` (64 hex). `entry_hash = sha256(canonical_json([prev_hash, project_id, stream_id, epoch, seq, event_id, topic, schema_version, payload, source, correlation_id, causation_id, occurred_at, run_id, task_id, attempt_id]))`; `prev_hash` is the previous entry's hash in the same stream and epoch, or 64 zeros for seq 1. Computed by the store inside `append_event`, never by the caller.
-  2. **Migration v16→v17** computes the chain for existing rows in seq order (the append-only trigger is dropped and recreated inside the migration transaction only).
-  3. `verify_chain(stream_id)` on the read side re-derives every hash and returns findings: `hash_mismatch` (edited row), `link_broken` (deleted or inserted row), `seq_gap`, `head_mismatch` (stream_head last_seq differs from the last row). The core exposes it to the governor (TD-016) and the evidence manifest records the chain head hash.
-  4. The in-memory store implements the same chain (store contract tests run on both).
-- **Limit (recorded for the packet):** an attacker who can write the file can also recompute the chain. The chain detects naive edits and binds evidence to a head hash recorded outside the store (the evidence manifest and packet). Prevention needs OS identity separation (C-3, option B).
+  1. **Schema v17.** `event_journal` gains `prev_hash` and `entry_hash` (64 hex). The store computes both inside `append_event`, never the caller:
+     - `entry_hash = sha256(canonical_json([prev_hash, project_id, stream_id, epoch, seq, event_id, topic, schema_version, json.loads(payload_json), source, correlation_id, causation_id, occurred_at, run_id, task_id, attempt_id]))`, using the canonical form of the **stored** payload;
+     - `prev_hash` is the previous entry's hash in the same stream and epoch, or 64 zeros for seq 1.
+  2. **Migration v16→v17.**
+     - The migration runner gains a per-version **Python step** after the SQL statements, in the same transaction. For v17 it drops the append-only trigger, backfills the chain in seq order, and recreates the trigger.
+     - The migration chains whatever a v16 journal already contains; it cannot vouch for rows written before v17.
+  3. **`verify_chain(stream_id)`** on the read side re-derives every hash and returns findings:
+     - `hash_mismatch`: an edited row;
+     - `link_broken`: a deleted or inserted row;
+     - `seq_gap`;
+     - `head_mismatch`: `stream_head.last_seq` differs from the last row.
 
-## TD-014: security audit of authorization denials; audit read (PROPOSED)
-- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code.
-- **Why:** §8 "record every mandatory audit event in protected append-oriented store"; COM-013 oracle "deny; no payload leaked; audit"; SEC-19 "audit access controls". Today a denial writes nothing, so it is not auditable.
+     **At each gate (MAJOR-9, re-review):** the chain is verified **in full** from this run's `run.started` sequence to the head, anchored on the stored `entry_hash` of the row before it. Every row the gate relies on (approval, candidate, verification, violations) lies in that range, so the cost is bounded by the run. There is no in-memory checkpoint, so an edit to a row verified earlier is caught at the next gate. A full-stream verification (from GENESIS) is done by the evidence export and the security suite.
+  4. The in-memory store implements the same chain; the store contract tests run on both.
+  5. **Recovery:** a broken chain blocks every gate of the project (`evidence.chain_broken`) until a reviewed recovery. That recovery is P08 work (blueprint §8 quarantine: "halt run and require reviewed recovery").
+- **Limits (recorded for the packet):**
+  - An attacker who can write the file can recompute the chain, and can truncate the tail together with `stream_head`.
+  - The chain detects naive edits. It binds evidence to a head hash recorded outside the store: the evidence manifest (TD-016) and the packet.
+  - Prevention needs OS identity separation (C-3, option B).
+
+## TD-014: security audit of authorization denials; audit read (ACCEPTED)
+- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code. Review: ACCEPT with minors, folded in below.
+- **Why:** §8 says "record every mandatory audit event in protected append-oriented store". The COM-013 oracle is "deny; no payload leaked; audit". SEC-19 requires audit access controls. Today a denial writes nothing, so it is not auditable.
 - **Decision:**
-  1. Schema v17 adds `security_audit` (append-only triggers, own hash chain as TD-013 with one global chain): `audit_id`, `occurred_at`, `principal`, `surface` (COMMAND, QUERY, REPLAY, PUBLISH, CONTROL), `topic` (or null if not a valid topic name), `requested_project` (or null), `reason` (stable code), `count` (≥1), `prev_hash`, `entry_hash`. **No payload, no free text from the request.**
-  2. The facade records a row for every authorization denial (role, project scope, unknown stream) and every secret refusal (TD-015), in its **own** short write transaction after the rejection; failure to write the audit row does not turn a denial into a success (the request stays rejected).
-  3. **Bound (COM-029, MT-CP §6 rate limits):** at most `security.audit_burst` rows per principal per minute (config, default 60). Beyond it, denials are counted in memory and one row with `reason='audit.suppressed'` and the suppressed count is written on the next allowed slot or at shutdown. A flood therefore cannot grow the table without bound or starve the writer.
-  4. **Read:** a new query topic `audit.read` (authority OPERATOR, project scope; returns that project's rows plus rows with no project, newest first, bounded page). AGENT, engine and scoped-reader identities are denied (and that denial is audited). There is no command or event that writes or deletes audit rows.
-  5. **OS ACL** of the database file is not set by MTAC (security constraint: product code never changes ACLs or credentials). The SEC-T19 OS part is BLOCKED on option B in the registry.
+  1. **Table.** Schema v17 adds `security_audit`: append-only triggers and one global hash chain, as in TD-013. Columns:
+     - `audit_id`, `occurred_at`, `principal`;
+     - `surface`: COMMAND, QUERY, REPLAY, PUBLISH or CONTROL;
+     - `topic`: stored only if it matches the topic-name pattern, else null;
+     - `requested_project`: stored only if it matches the id pattern, else null;
+     - `reason`: a stable code;
+     - `count` (≥1), `prev_hash`, `entry_hash`.
 
-## TD-015: secret guard on durable writes; evidence export (PROPOSED)
-- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code.
-- **Why:** MT-CP §6 "redact secrets and private data before journal and UI"; COM-025 oracle "redact/deny before persistence and IPC; scan artifacts"; SEC-16 classification/redaction; SEC-T16 export. `domain/untrusted.check_outbound` and `SECRET_PATTERNS` exist but guard only research egress.
+     **No payload, and no free text from the request.**
+  2. **When rows are written.** The facade records a row for every authorization denial (role, project scope, unknown stream) and every secret refusal (TD-015).
+     - **No open transaction:** the row is written in its own short write transaction after the rejection.
+     - **Inside a caller's open transaction** (`publish(tx=...)`): the row is queued in memory, then flushed by the facade's next own transaction and at shutdown.
+     - Queued and suppressed counts are lost on a crash (stated limit).
+     - A failure to write the audit row never turns a denial into a success.
+  3. **Bound** (COM-029; MT-CP §6 rate limits):
+     - at most `security.audit_burst` rows per principal per minute (config, user level, limits 1..600, default 60);
+     - a global cap of 10 × that per minute;
+     - the in-memory counter map holds at most 1024 principals, with overflow counted under `*`.
+
+     Beyond these limits, denials are counted. One row with `reason='audit.suppressed'` and the count is written at the next allowed slot or at shutdown.
+  4. **Read.**
+     - A new query topic `audit.read` (authority OPERATOR, project scope) returns only rows whose `requested_project` is that project, newest first, in a bounded page.
+     - Rows with no project are not returned to any project reader (SEC-14). Only their count is reported.
+     - AGENT, engine and scoped-reader identities are denied, and that denial is audited.
+     - No command or event writes or deletes audit rows.
+  5. **OS ACL.** MTAC does not set the database file's OS ACL (security constraint: product code never changes ACLs or credentials). The SEC-T19 OS part is BLOCKED on option B in the registry.
+
+## TD-015 rev 2: secret guard on durable writes; evidence export (ACCEPTED)
+- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code. Rev 2 after review MAJOR-3 and its minors.
+- **Why:**
+  - MT-CP §6: "redact secrets and private data before journal and UI".
+  - COM-025 oracle: "redact/deny before persistence and IPC; scan artifacts".
+  - SEC-16 (classification and redaction) and SEC-T16 (export).
+  - `domain/untrusted.check_outbound` and `SECRET_PATTERNS` exist but guard only research egress.
 - **Decision:**
-  1. **Deny, not redact,** for durable writes: a durable event payload, a command payload or a receipt result whose string values match `SECRET_PATTERNS` (or a registered canary) is refused before persistence: commands get `payload.secret` (REJECTED, nothing written), trusted publishers get `ContractError('payload_secret')`. Redacting would silently change hashed or signed fields; a secret in a trusted payload is a defect. The match is audited (TD-014) with the pattern name only.
-  2. One domain function `find_secrets(value)` walks nested JSON and returns pattern names (never the matched text); `check_outbound` keeps its behaviour and shares the pattern list.
-  3. **Evidence export** (`mtac evidence export --project P --run R --out FILE`, OPERATOR): writes the evidence manifest (TD-016) and the run's events of an **allowlist** of topics whose payloads carry ids, hashes, counts and codes only (run.*, task.*, candidate.created, test.started/completed, gate.*, evidence.recorded, security.policy_violation). The output is scanned with `find_secrets` and the canary list before it is written; a hit refuses the export. Data classes CONFIDENTIAL and RESTRICTED are never exported (no allowlisted topic carries them).
-  4. The out path must be outside the trusted root and the workspace (PathManager validation).
+  1. **One domain function, `find_secrets(value, patterns)`.** It walks nested JSON, scans **raw string values** (no decoding), and returns pattern names, never the matched text. Two pattern sets:
+     - **TOKEN** = every `SECRET_PATTERNS` entry except `assigned_secret`. These are high-precision credential shapes. Hex hashes and ids match none of them.
+     - **ALL** = TOKEN plus `assigned_secret`.
 
-## TD-016: evidence manifest and the mandatory quality gate (PROPOSED)
-- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code.
-- **Why:** §8 lists the evidence manifest fields and says "evidence integrity failure rejects candidate"; MAC-011 QA-02 "mandatory gate"; MAC-013 EVD-01 "candidate binding". Today the fields are spread over `test.completed`, `candidate.created`, the contract and `gate.passed`, and the gate checks approval and verification only ("security results join in later phases", governor docstring).
+     `check_outbound` keeps its behaviour and shares the list.
+  2. **Deny, not redact,** before persistence:
+     - **Trusted publishers** (`publish`, `append_state_event`, receipt results), whose payloads carry ids, hashes, counts and codes: **ALL**. A hit raises `ContractError('payload_secret')`.
+     - **Command payloads** that carry owner-authored text (briefs, requirements, interview answers, memory): **TOKEN only** (MAJOR-3). Text about authentication ("password: minimum 12 characters") is legitimate requirement content. A hit is REJECTED `payload.secret`, with nothing written.
+     - Redacting would silently change hashed fields; a secret in a trusted payload is a defect.
+     - Every hit is audited (TD-014), with the pattern name only.
+  3. **Inside the scheduler's commit:** `payload_secret` rolls the step back.
+     - The scheduler treats it as a SECURITY failure of the attempt: task BLOCKED with hold, run stopped. This uses TD-003 item 5, with the reason `payload.secret` added to the SECURITY reasons in the same commit path as TD-009.
+     - The effect is not re-run.
+  4. **Canaries** are synthetic strings created by the tests and the security suite (`mtac-canary-<random>`), registered with the guard through the composition (a test seam), and never written to evidence.
+  5. **Evidence export** (`mtac evidence export --project P --run R --out FILE`, OPERATOR) writes:
+     - the persisted evidence manifests (TD-016);
+     - the run's events from an **allowlist** of topics: run.*, task.*, candidate.created, test.started, test.completed, gate.*, evidence.recorded and security.policy_violation.
+
+     The output is scanned with ALL, the canaries, and the LOCAL_PATH and EMAIL patterns of `domain/untrusted` before it is written; a hit refuses the export. CONFIDENTIAL and RESTRICTED data never appear, because no allowlisted topic carries them. The out path must be outside the trusted root and the workspace (PathManager).
+  6. **Limit:** "private data" in journal payloads is covered only for the export (local paths, emails). Owner-authored command text may contain them by design, and it stays in the local store.
+
+## TD-016 rev 2: evidence manifest and the mandatory quality gate (ACCEPTED)
+- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code. Rev 2 after review MAJOR-4, 5, 6 and the minors.
+- **Why:**
+  - §8 lists the evidence manifest fields and says "evidence integrity failure rejects candidate".
+  - MAC-011 QA-02: "mandatory gate". MAC-013 EVD-01: "candidate binding".
+  - Today the fields are spread over `test.completed`, `candidate.created`, the contract and `gate.passed`. The gate checks only approval and verification.
 - **Decision:**
-  1. `domain/evidence.py`: frozen `EvidenceManifest` with the §8 and EVIDENCE_PROTOCOL fields that MTAC can observe: project, run, task (or null), requirement IDs with versions (from the frozen contract), base commit and base tree, candidate SHA and tree, contract, suite, policy and config hashes, environment and collector hashes, python version and platform, command identity (collector flags and expected-set hash), exit code and counts, report and output hashes, verification id, journal chain head (TD-013), gate decision. `manifest_hash` = canonical hash. Fields MTAC cannot observe (reviewer, remote SHA) are null, never invented.
-  2. `core/evidence.py` builds it in one read transaction and returns findings when bindings disagree: candidate tree differs between `candidate.created` and the store; verification for another candidate, contract or suite; zero expected tests; skipped or other non-pass counts on a PASS; journal chain findings.
-  3. **Mandatory gate (QA-02):** `Governor.decide_gate` (full and task gates) checks, in order: approval (unchanged), verification (unchanged), **security clear** (no `security.policy_violation` with this run id), **journal chain intact** for the project stream, **evidence manifest builds with no findings**. New reasons: `security.open_violation`, `evidence.chain_broken`, `evidence.binding`. On pass it publishes **`evidence.recorded`** (new durable topic, v1, authority POLICY_GOVERNOR, scope project and run; payload: `manifest_hash`, `candidate_sha`, `verification_id`, `chain_head`) in the same transaction before `gate.passed`. `gate.passed` keeps its schema and its `verification:<id>` reference.
-  4. Existing gate tests keep their meaning; they gain fixtures where the new checks need data (a clean chain is the default).
+  1. **`domain/evidence.py`.** A frozen `EvidenceManifest` with the §8 and EVIDENCE_PROTOCOL fields that MTAC can observe:
+     - project, run, task (or null);
+     - requirement IDs with versions, from the frozen contract;
+     - base commit and base tree; candidate SHA and tree;
+     - contract, suite, policy and config hashes;
+     - environment and collector hashes, Python version, platform;
+     - command identity: collector flags and expected-set hash;
+     - exit code, counts, report and output hashes, verification id;
+     - runtime seal hash (TD-017);
+     - journal chain head **before** the `evidence.recorded` event, as `chain_seq` and `chain_head`.
 
-## TD-017: runtime seal; no self-update (PROPOSED)
-- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code.
-- **Why:** §8 "active runtime immutable, upgrade only after approved release"; §4.7 "no automatic self-update during run"; SEC-T11. Today only the collector hash is pinned per process.
+     `manifest_hash` is its canonical hash. Fields MTAC cannot observe (reviewer, remote SHA) are null, never invented.
+  2. **Persisted (MAJOR-6).** Schema v17 adds an append-only `evidence_manifest` table: manifest hash and canonical JSON. A later export or audit re-derives the hash from the stored JSON, and checks that the chain up to `chain_seq` still hashes to `chain_head`.
+  3. **`core/evidence.py`** builds the manifest from the transaction it is given (the gate runs inside the scheduler's write transaction, P06). It returns findings when bindings disagree:
+     - the candidate tree differs between `candidate.created` and the candidate store;
+     - the verification is for another candidate, contract or suite;
+     - zero expected tests;
+     - **FULL scope only** (MAJOR-5): any failed, error, skipped or other count on a PASS. A TASK-scope PASS may carry out-of-set failures (TD-006 C2); its pass rule stays the verifier's;
+     - journal chain findings (TD-013).
+  4. **Mandatory gate (QA-02).** `Governor.decide_gate` (full and task gates) checks, in order:
+     1. **approval**, and the approval used is cross-checked against its chained `approval.granted` event (same approval id, candidate, policy hash and expiry). A row with no matching event fails `approval.unrecorded` (review MAJOR-8);
+     2. **verification** (unchanged);
+     3. **security clear** (MAJOR-4): no `security.policy_violation` in the **project stream** with a sequence after this run's `run.started`. This covers MANIFEST violations, which carry no run id, as well as CAPTURE and LAUNCH;
+     4. **journal chain intact** for the project stream;
+     5. **evidence manifest** builds with no findings.
+
+     New reasons: `approval.unrecorded`, `security.open_violation`, `evidence.chain_broken`, `evidence.binding`.
+
+     On a pass the governor:
+     - persists the manifest;
+     - publishes **`evidence.recorded`** (new durable topic: v1, authority POLICY_GOVERNOR, scope project and run; payload `manifest_hash`, `candidate_sha`, `verification_id`, `chain_seq`, `chain_head`);
+     - then publishes `gate.passed`.
+
+     All of this happens in the same transaction. `gate.passed` keeps its schema and its `verification:<id>` reference.
+  5. Existing gate tests keep their meaning. They gain fixtures where the new checks need data; a clean chain is the default.
+
+## TD-017 rev 2: runtime seal; no self-update (ACCEPTED)
+- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code. Rev 2 after review MAJOR-7 and the minors.
+- **Why:**
+  - §8: "active runtime immutable, upgrade only after approved release".
+  - §4.7: "no automatic self-update during run".
+  - SEC-T11.
+  - Today only the collector hash is pinned, per process.
 - **Decision:**
-  1. **Seal:** `mtac runtime seal` (OPERATOR, run by the owner after an approved install) writes `runtime_seal.json` in the trusted root: SHA-256 of every file under the application directory (the `mtac` package), of the trusted interpreter, and of every `*.pth`, `sitecustomize.py` and `usercustomize.py` in the interpreter's site directories; plus the seal's own canonical hash.
-  2. **Checks:** `RuntimeSeal.check()` returns findings (`changed`, `missing`, `extra`, `unsealed`). The verifier checks it **before staging and after the collector exits**; a finding makes the result INVALID with reason `runtime.unsealed` or `runtime.modified` (QA-03: candidate code that edits the runtime during verification is caught). The scheduler's run-start preflight checks it when `security.require_runtime_seal` is true (product default **true**; test fixtures set it explicitly).
-  3. **No self-update:** product code has no update path. An architecture fitness test forbids `pip`, `ensurepip`, `urllib.request`, `http.client` and `subprocess` calls with an installer in product modules outside the existing provider and fetcher adapters, and checks that no product module writes under the application directory. Provider updates stay off (Codex pin, Claude `DISABLE_AUTOUPDATER`).
-- **Limit:** a process with write access to the trusted root can rewrite the seal (C-3). The seal hash is recorded in the evidence manifest so a rewrite is visible outside the store.
+  1. **Seal scope (MAJOR-7).** `mtac runtime seal` (OPERATOR, run by the owner after an approved install) writes `runtime_seal.json` in the trusted root, with the SHA-256 of **every file** under each import root the trusted process uses:
+     - the application directory (the `mtac` package);
+     - the interpreter's site directories (including every `.pth`, `sitecustomize` and `usercustomize`);
+     - the standard library directory and the DLL directory;
+     - the interpreter executables.
 
-## TD-018: QA-03 tamper suite and the C-3 boundary (PROPOSED)
-- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code.
-- **Decision:** tests plus the two detections above; no change to the collector protocol.
-  1. **Detected and tested (RUN):** candidate test code that edits the collector copy or another sealed file (→ INVALID `runtime.modified`); that edits an event row in the database file (→ gate `evidence.chain_broken`); that leaves a writer running (existing); a junction planted in the oracle or staging path (→ `reparse_point`, AR4-10); a report planted before the run (existing).
-  2. **BLOCKED on ADR-007 option B:** a candidate that reads the run nonce and writes a well-formed report, or rewrites the chain or the seal consistently. Recorded in the registry with the owner action "run ADR-007 option B". C-3 stays open.
+     Roots are recorded by label (APP, SITE, STDLIB, DLLS, EXE), not by absolute path, so the seal never carries a user path. **Cost (measured 2026-12-30 on the target host, warm disk cache):** STDLIB 674 files in 1.4 s, DLLS 0.06 s, SITE 3674 files in 3.9 s, mostly PySide6. A cold cache took 106 s in total. Packages that the trusted core process never imports (PySide6, shiboken6, pip) are therefore listed by relative path and size only: an added, removed or resized file is still a finding. The architecture test that the core never imports them already exists (ARCH-01) and is extended to name them. The seal's canonical hash is printed for the owner to record outside the store (for example with the install receipt).
+  2. **Findings.** Any added file is `extra`: a planted `.pyc` or `.pth` is caught. Any changed file is `changed`; any removed file is `missing`; no seal is `unsealed`. Trusted product processes run without bytecode writing (`-B`, set by the launcher and by `sys.dont_write_bytecode` at the entry point), so normal use adds no cache files under the sealed roots.
+  3. **Check points**, wired by the product composition. There is **no setting** that turns them off, so nothing for an override to weaken (blueprint §4.3 ceilings):
+     - **in the verifier, before staging and after the collector exits.** A finding makes the result INVALID with reason `runtime.unsealed` or `runtime.modified`;
+     - **at run start** (scheduler preflight). A finding rejects the run.
+
+     Tests compose a fake checker, except the seal tests, which use the real checker over temporary roots. A composition test checks that `build_*` wires the real checker.
+  4. **Failure class.** `runtime.unsealed` and `runtime.modified` are SECURITY reasons (TD-003 item 5 table amended): task BLOCKED with hold, and the run stopped.
+  5. **No self-update.** Product code has no update path. An architecture fitness test forbids, in product modules:
+     - `pip`, `ensurepip` and `venv` imports;
+     - `urllib.request` and `http.client` outside the existing fetcher adapter;
+     - any write under the application directory.
+
+     Provider auto-updates stay off (Codex pin, Claude `DISABLE_AUTOUPDATER`).
+- **Limit:** a process with write access to the trusted root can rewrite the seal (C-3). The seal hash goes into the evidence manifest; the owner's recorded hash detects a rewrite outside the store.
+
+## TD-018 rev 2: QA-03 tamper suite and the C-3 boundary (ACCEPTED)
+- **Date:** 2026-12-30, under MAC-APP-034; recorded before the code. Rev 2 after review MAJOR-8 and the minors.
+- **Decision:** tests plus the detections in TD-013, TD-016 and TD-017. No change to the collector protocol.
+  1. **Detected and tested (RUN, offline):**
+     - candidate test code edits the collector copy, or another sealed file, or plants a `.pyc` or `.pth` → INVALID `runtime.modified`;
+     - it edits an event row in the database **file**: the test opens the file without the triggers, as an attacker would → gate fails `evidence.chain_broken`;
+     - it inserts an approval row with no `approval.granted` event → gate fails `approval.unrecorded`;
+     - it leaves a writer running (existing);
+     - a junction is planted in the oracle or staging path → `reparse_point`;
+     - a report is planted before the run (existing).
+  2. **BLOCKED on ADR-007 option B** (owner action "run ADR-007 option B"):
+     - a candidate that reads the run nonce and writes a well-formed report;
+     - a candidate that rewrites the chain, the seal, or an approval together with a consistent forged event;
+     - edits to `runtime_task` or `run_control` rows that the replay does not cover at the gate;
+     - the adversarial **race** part of AR4-10 (a TOCTOU swap during staging).
+
+     C-3 stays open.
+
+**Amendments R1–R8 to TD-012..TD-018 (after the re-review; recorded before the code):**
+- **R1 (TD-017, class).** The finding depends on when the seal check fails:
+  - **after the collector exits:** tampering during verification. The verdict is INVALID with reason `runtime.modified` and failure class **INTEGRITY**, and TD-003 item 5's tamper path applies (QUARANTINED);
+  - **before staging or at run start:** SECURITY. The task is BLOCKED with hold and the run stops (`runtime.unsealed` or `runtime.modified`).
+
+  The scheduler's P06 rule (INVALID that is not INTEGRITY → UNCLASSIFIED) gains these two mappings.
+- **R2 (violation kind).** `security.policy_violation` moves to **v3**: kinds MANIFEST, CAPTURE, LAUNCH, **RUNTIME** and **SECRET**, with the same fields as v2. The kind-to-field convention of TD-009 holds; for RUNTIME and SECRET, `task_id` and `attempt_id` are set when an attempt is active. Every producer emits v3 (the TD-006 C3 rule), and v1/v2 readers resync (COM-028).
+- **R3 (development compositions).** `build_*` composition functions take `runtime_seal`:
+  - **default:** the real checker over the sealed roots;
+  - **tests, the P06 proof and lab tools:** pass `runtime_seal=UNSEALED_FOR_TESTS` explicitly, and their evidence says so;
+  - **product entry points** (`mtac` CLI) never pass it. An architecture test forbids product modules from naming `UNSEALED_FOR_TESTS`.
+- **R4 (seal scope).** Two clarifications:
+  - `.pth` files and loose `.py` files at the site root are always fully hashed.
+  - PySide6 and shiboken6 move to full hashing when the P10 shell process imports them. The P10 plan must carry this.
+- **R5 (TD-015 item 2, pattern sets).** Which set applies to which payload:
+  - **TOKEN** applies to command payload fields that carry owner-authored text: the `intake.*` texts, `research.import_document` and `research.add_finding` texts, `memory.put` text, `design.record` content and `lesson.propose` text;
+  - **ALL** applies to every other command payload, every receipt result and every event payload.
+- **R6 (TD-015 item 3, outside an attempt).** A `payload_secret` raised where no attempt is active (a run event, or the gate step) rolls that transaction back. The scheduler then sets the run's stop intent in a new transaction and returns `stopped`. The refusal is audited (TD-014).
+- **R7 (TD-016, broken chain).** When a gate fails `evidence.chain_broken`, the scheduler also sets the run's stop intent in the same commit as the gate outcome, so the whole run stops, matching TD-013 item 5.
+- **R8 (TD-014 item 3).** Lowering `security.audit_burst` to 1 reduces audit detail but never loses the suppressed count.
+- **R9 (TD-015 item 5, mechanism; recorded during WP-P07-03 before its code).** The CLI is a shell (ARCH-01), so the export is served by the core: a QUERY topic `evidence.export` (v1, OPERATOR, scope project and run, empty payload) returns the export document and its SHA-256, or REJECTED `evidence.export_refused` naming the pattern only. The CLI checks the out path (outside the trusted root and the workspace root, PathManager) and writes the document unchanged. A run with no manifest exports its allowlisted events with an empty manifest list; the export never claims a gate result it does not contain.
+- **R10 (TD-017 + R1, reason codes; recorded during WP-P07-06 before its code).** The scheduler classifies a verdict by its reason code alone (`scheduler.classify`), so the two R1 cases get distinct codes: before staging, `runtime.unsealed` or `runtime.modified` (SECURITY: task BLOCKED with hold, a RUNTIME violation, the run stops); after the collector, `runtime.modified_during_run` (INTEGRITY: QUARANTINED, like `suite.tampered_during_run`). The P06 rule "INVALID that is not INTEGRITY is UNCLASSIFIED" keeps applying to every other reason, so `candidate.*` INVALID verdicts keep their P06 class. At run start (INITIALIZING to RUNNING) a finding publishes a run-level RUNTIME violation and stops the run with the same reason, in one commit.
+- **R11 (TD-015 item 2, egress fields; recorded during WP-P07-03 before its code, after the product suite showed two G04 ADV-07 corpus cases refused earlier with `payload.secret`).** The fields that leave the machine are already denied before persistence by the research egress guard (`check_outbound`: the ALL patterns plus local paths and e-mail, stricter than the facade guard), with the codes and the recorded denial that the G04 corpus and evidence fix: `research.open_question` `question` and `gap`, and `research.fetch` `url`. The facade guard leaves exactly these fields to that check and scans every other field of those payloads. The G04 corpus and its expectations stay unchanged.

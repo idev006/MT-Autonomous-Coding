@@ -35,6 +35,16 @@ AGENT = Caller('dev-agent', frozenset({Role.AGENT}), frozenset({'demo'}))
 STATE = Caller('core.state', frozenset({Role.STATE_MANAGER}), frozenset({'demo'}))
 GOVERNOR = Caller('core.governor', frozenset({Role.POLICY_GOVERNOR}), frozenset({'demo'}))
 VERIFIER = Caller('core.verifier', frozenset({Role.TRUSTED_VERIFIER}), frozenset({'demo'}))
+CAPTURE = Caller('core.capture', frozenset({Role.TRUSTED_CAPTURE}), frozenset({'demo'}))
+
+
+def record_candidate(core, ids, run_id, sha, project='demo', tree='7' * 40, base='6' * 40):
+    """candidate.created as trusted capture publishes it: the mandatory gate binds evidence to it (TD-016)."""
+    caller = CAPTURE if project == 'demo' else Caller('core.capture', frozenset({Role.TRUSTED_CAPTURE}),
+                                                      frozenset({project}))
+    return core.publish(caller, 'candidate.created', project, run_id,
+                        {'attempt_id': 'att-' + sha[:8], 'candidate_sha': sha, 'base_commit': base, 'tree': tree,
+                         'changed_files': 1}, ids())
 
 
 def completed(sha, status='PASSED', vid='ver-1', contract=H, suite=None, scope='FULL', task_id=None, set_hash=None):
@@ -71,6 +81,7 @@ class Rig:
         self.store.register_project('other')
         assert cf.register_demo(self.store, 'demo') == H and cf.register_demo(self.store, 'other') == H2
         self.clock, self.ids = Clock(), Ids()
+        self._captured = set()
         self.core = CoreFacade(core_registry(), self.store, self.clock, self.ids, STATE, lambda: cf.CONFIG_HASH)
         self.governor = Governor(self.core, self.store, self.clock, GOVERNOR)
 
@@ -91,6 +102,9 @@ class Rig:
         return self._snapshot(self.store)
 
     def verified(self, run_id, sha=SHA_A, status='PASSED', caller=VERIFIER, **kw):
+        if (run_id, sha) not in self._captured:                  # the candidate is captured before verification
+            self._captured.add((run_id, sha))
+            record_candidate(self.core, self.ids, run_id, sha)
         return self.core.publish(caller, 'test.completed', 'demo', run_id, completed(sha, status, **kw), self.ids())
 
     def approve(self, run_id, sha=SHA_A, policy=P1, hours=1, rev=1, key='apr-1', caller=OWNER):

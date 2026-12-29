@@ -282,11 +282,12 @@ class CompositionRootTests(unittest.TestCase):
             {'candidate_sha': tc.SHA_A, 'policy_hash': tc.P1, 'expires_at': '2999-01-01T00:00:00Z',
              'expected_revision': 1, 'idempotency_key': 'a-1'}, 1, 'a-1', run_id))
         self.assertEqual(ok.status, ResultStatus.SUCCEEDED, ok.error)
+        tc.record_candidate(core.facade, bootstrap.new_uuid, run_id, tc.SHA_A)
         verifier = tc.Caller('core.verifier', frozenset({tc.Role.TRUSTED_VERIFIER}), frozenset({'demo'}))
         core.facade.publish(verifier, 'test.completed', 'demo', run_id, tc.completed(tc.SHA_A, contract=contract),
                             bootstrap.new_uuid())
         passed, reason, seq = core.governor.decide_gate('demo', run_id, tc.SHA_A, tc.P1, bootstrap.new_uuid())
-        self.assertEqual((passed, reason, seq), (True, None, 4))
+        self.assertEqual((passed, reason, seq), (True, None, 6))     # + candidate.created, evidence.recorded
         self.assertTrue(core.facade.events(tc.OWNER, 'project:demo', 0, 10)[0].timestamp.tzinfo)
         with self.assertRaises(ContractError):
             bootstrap.build_core(platform)                          # one owner per database

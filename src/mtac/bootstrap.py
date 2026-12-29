@@ -18,6 +18,7 @@ from pathlib import Path
 
 from mtac.communication.topics import core_registry
 from mtac.core.engine_host import EngineHost
+from mtac.core.audit import SecurityAudit
 from mtac.core.facade import CoreFacade
 from mtac.core.governor import Governor
 from mtac.core.integrity import IntegrityGuard
@@ -73,6 +74,15 @@ class Core:
     registry: object
     projects: frozenset = frozenset()
     owner_sid: str = None
+    audit: SecurityAudit = None
+
+    def close(self):
+        """Write pending and suppressed audit entries (TD-014), then close the store."""
+        try:
+            if self.audit is not None:
+                self.audit.close()
+        finally:
+            self.store.close()
 
 
 OWNER_ROLES = frozenset({Role.OPERATOR, Role.APPROVER, Role.SCOPED_READER})
@@ -98,7 +108,7 @@ def new_uuid():
 def open_cli_session():
     """CLI session for this process: (ApplicationPort, Caller from the process SID, id source, close)."""
     core = build_core(build_platform())
-    return core.facade, local_caller(core, winfolders.current_user_sid()), new_uuid, core.store.close
+    return core.facade, local_caller(core, winfolders.current_user_sid()), new_uuid, core.close
 
 
 def build_core(platform: Platform, clock=utc_now, new_id=new_uuid, owner_sid=None) -> Core:
@@ -120,13 +130,15 @@ def build_core(platform: Platform, clock=utc_now, new_id=new_uuid, owner_sid=Non
         # configured for the product, so `research.fetch` is not offered (WP-P04-07)
         workflow = ResearchWorkflow(research, SQLiteWorkflowStore(store), clock)
         lessons = LessonService(SQLiteLessonStore(store, memory), research, clock)
+        audit = SecurityAudit(store, clock, new_id, platform.settings.security.audit_burst)        # TD-014
         facade = CoreFacade(registry, store, clock, new_id, state, lambda: platform.config.load().hash,
                             memory=memory, research=workflow, lessons=lessons,
-                            runtime=SQLiteRuntimeStore(store))          # P06 run-time store (WP-P06-03/04)
+                            runtime=SQLiteRuntimeStore(store),          # P06 run-time store (WP-P06-03/04)
+                            audit=audit)
         owner = store.claim_owner(owner_sid or winfolders.current_user_sid())
         return Core(facade, Governor(facade, store, clock, governor_id),
                     IntegrityGuard(facade, store, FsTreeHasher(platform.paths), security_id), store, registry,
-                    projects, owner)
+                    projects, owner, audit)
     except BaseException:
         store.close()
         raise

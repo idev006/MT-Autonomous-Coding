@@ -23,6 +23,7 @@ from mtac.core import trace as ct
 from mtac.core.errors import Rejected, deny
 from mtac.core.governor import grant_approval
 from mtac.domain.common import Actor, ActorKind, DataClass, DomainError, canonical_hash
+from mtac.domain.untrusted import SecretGuard
 from mtac.domain.contract import check_baseline
 from mtac.domain import interview as iv
 from mtac.domain.baseline import contract_findings
@@ -72,7 +73,7 @@ def _refusal(exc):
 
 class CoreFacade:
     def __init__(self, registry, store, clock, new_id, state_identity, config_hash, memory=None, research=None,
-                 lessons=None, runtime=None):
+                 lessons=None, runtime=None, audit=None, secrets=None):
         """`clock()` returns an aware UTC datetime; `new_id()` returns a fresh UUID string; `state_identity` is the
         trusted Caller the core itself uses for state events (role STATE_MANAGER); `config_hash()` returns the hash
         of the current effective configuration snapshot (a frozen contract must match it to start). `memory` is the
@@ -86,6 +87,8 @@ class CoreFacade:
         self._config_hash = config_hash
         self._reg, self._store, self._clock, self._new_id = registry, store, clock, new_id
         self._state_identity = state_identity
+        self._audit = audit                     # SecurityAudit (TD-014); None: denials are not audited (tests)
+        self._secrets = secrets or SecretGuard()   # TD-015: always on; the composition may add test canaries
         self._commands = {'run.start': self._run_start, 'approval.submit': self._approval_submit,
                           'design.record': self._design_record, 'design.approve': self._design_approve,
                           'project.transition': self._project_transition,
@@ -128,11 +131,64 @@ class CoreFacade:
                                  'run.resume': self._intent_resume}
             self._controls = {'subscription.ack': self._control_ack}
             self._queries['run.tasks'] = self._run_tasks
+        if audit is not None:
+            self._queries['audit.read'] = self._audit_read
+
+    # ---------------------------------------------------------------- security audit (TD-014)
+    AUDITED = frozenset({'auth.denied', 'payload.secret'})
+    # TD-015 R5: command topics whose payload carries owner-authored text; checked with the TOKEN patterns only
+    OWNER_TEXT = frozenset({'research.import_document', 'research.add_finding', 'memory.put', 'design.record',
+                            'lesson.propose'})                  # plus every intake.* command
+    # R11: fields denied before persistence by research `check_outbound` (ALL + local paths + e-mail), with the
+    # codes and denial record the G04 corpus fixes
+    EGRESS_GUARDED = {'research.open_question': ('question', 'gap'), 'research.fetch': ('url',)}
+
+    def _audited(self, surface, msg, rejected):
+        """Record an authorization denial or a secret refusal (never the payload; a secret refusal names the pattern
+        only). The request's answer is unchanged."""
+        if self._audit is not None and rejected.error.code in self.AUDITED:
+            self._audit.record(surface, msg.caller.principal, msg.topic, msg.project_id,
+                               getattr(rejected, 'audit_reason', rejected.error.code))
+        return rejected
+
+    @staticmethod
+    def _secret_refusal(names):
+        rej = Rejected('payload.secret', ErrorClass.POLICY_DENIED,
+                       'The request carries a credential-shaped value; nothing was stored.')
+        rej.audit_reason = 'payload.secret.' + names[0]
+        return rej
+
+    def _check_trusted(self, payload, caller, topic_name, project_id, in_tx):
+        """TD-015 item 2: a trusted durable payload (event, receipt result) with a secret is refused before it is
+        persisted. Raises ContractError('payload_secret')."""
+        names = self._secrets.trusted(thaw_json(payload))
+        if names:
+            if self._audit is not None:
+                self._audit.record('PUBLISH', caller.principal, topic_name, project_id, 'payload.secret.' + names[0],
+                                   in_tx=in_tx)
+            raise ContractError('payload_secret', 'payload')
+
+    def flush_audit(self):
+        """For trusted callers after their own transaction ends (scheduler step, shutdown)."""
+        self._flush_audit()
+
+    def _flush_audit(self):
+        if self._audit is not None and self._audit.pending:
+            self._audit.flush()
+
+    def _audit_read(self, r, query):
+        """audit.read (TD-014 item 4): this project's rows only, newest first; rows with no project are counted."""
+        rows = r.audit_for_project(query.project_id, query.payload.get('limit', 100))
+        return ({'entries': [{'seq': a.seq, 'occurred_at': a.entry.occurred_at, 'principal': a.entry.principal,
+                              'surface': a.entry.surface.value, 'topic': a.entry.topic, 'reason': a.entry.reason,
+                              'count': a.entry.count} for a in rows],
+                 'unscoped_count': r.audit_unscoped_count()}, r.last_sequence(stream_of(query.project_id)))
 
     # ---------------------------------------------------------------- commands
     def dispatch(self, command):
         if not isinstance(command, Command):
             raise ContractError('not_a_command', 'command')
+        self._flush_audit()                                  # entries queued inside a caller's transaction
         if command.topic in self._controls:
             return self._control(command)
         if command.topic in self._run_intents:
@@ -176,6 +232,9 @@ class CoreFacade:
                         self._append(tx, ev_topic, command.project_id, run_id, payload, command.correlation_id,
                                      command.command_id, now)
                     tx.set_project_revision(command.project_id, current + 1)
+                    names = self._secrets.trusted(thaw_json(effect.result))
+                    if names:                                    # TD-015: a receipt result is durable too
+                        raise self._secret_refusal(names)
                     receipt = Receipt(key, digest, 'rcpt-' + self._new_id(), effect.status, effect.result, now)
                     tx.put_receipt(receipt)
             if refused is not None:
@@ -185,6 +244,7 @@ class CoreFacade:
             return CommandResult(command.command_id, command.correlation_id, effect.status, effect.result,
                                  receipt_id=receipt.receipt_id)
         except Rejected as r:
+            self._audited('COMMAND', command, r)
             return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED, error=r.error)
         except (ContractError, DomainError) as exc:
             return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED,
@@ -237,6 +297,7 @@ class CoreFacade:
             return CommandResult(command.command_id, command.correlation_id, ResultStatus.ACCEPTED, result,
                                  receipt_id=receipt.receipt_id)
         except Rejected as r:
+            self._audited('COMMAND', command, r)
             return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED, error=r.error)
         except (ContractError, DomainError) as exc:
             return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED,
@@ -274,6 +335,7 @@ class CoreFacade:
             self._admit(command, self._controls, MessageType.CONTROL)
             return self._controls[command.topic](command)
         except Rejected as r:
+            self._audited('CONTROL', command, r)
             return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED, error=r.error)
         except (ContractError, DomainError) as exc:
             return CommandResult(command.command_id, command.correlation_id, ResultStatus.REJECTED,
@@ -326,6 +388,14 @@ class CoreFacade:
             validate(msg.payload, topic.payload_schema)
         except ContractError as exc:
             raise Rejected('payload.' + exc.reason, ErrorClass.FATAL, 'Invalid payload.') from None
+        if mtype is not MessageType.QUERY:                      # TD-015: nothing credential-shaped is persisted
+            body = thaw_json(msg.payload)
+            for field in self.EGRESS_GUARDED.get(msg.topic, ()):    # R11: the handler's stricter egress check
+                body.pop(field, None)
+            owner = msg.topic in self.OWNER_TEXT or msg.topic.startswith('intake.')
+            names = self._secrets.owner_text(body) if owner else self._secrets.trusted(body)
+            if names:
+                raise self._secret_refusal(names)
         return topic
 
     def _append(self, tx, topic_name, project_id, run_id, payload, correlation_id, causation_id, now, task_id=None,
@@ -338,6 +408,7 @@ class CoreFacade:
                    causation_id, now, payload, project_id=project_id, run_id=run_id, stream_id=stream,
                    sequence=tx.last_sequence(stream) + 1, task_id=task_id, attempt_id=attempt_id)
         validate(ev.payload, topic.payload_schema)
+        self._check_trusted(ev.payload, self._state_identity, topic_name, project_id, True)
         tx.append_event(ev)
         return ev.sequence
 
@@ -698,6 +769,7 @@ class CoreFacade:
     def query(self, query):
         if not isinstance(query, Query):
             raise ContractError('not_a_query', 'query')
+        self._flush_audit()
         try:
             topic = self._admit(query, self._queries, MessageType.QUERY)
             with self._store.read() as r:
@@ -705,6 +777,7 @@ class CoreFacade:
             return QueryResult(query.query_id, query.correlation_id, ResultStatus.SUCCEEDED, result,
                                as_of_sequence=seq)
         except Rejected as rej:
+            self._audited('QUERY', query, rej)
             return QueryResult(query.query_id, query.correlation_id, ResultStatus.REJECTED, error=rej.error)
 
     def _design_trace(self, r, query):
@@ -831,6 +904,8 @@ class CoreFacade:
             raise ContractError('unknown_stream', 'stream_id')
         project_id = stream_id[len('project:'):]
         if not caller.has(Role.SCOPED_READER) or not caller.may_access(project_id):
+            if self._audit is not None:                       # COM-013: denied replay is audited (TD-014)
+                self._audit.record('REPLAY', caller.principal, None, project_id, 'auth.denied')
             raise ContractError('auth_denied', 'stream_id')
         if type(after) is not int or after < 0 or type(limit) is not int or not 1 <= limit <= 1000:
             raise ContractError('invalid_range', 'after')
@@ -842,16 +917,23 @@ class CoreFacade:
         Returns the sequence, or raises ContractError('auth_denied') without writing anything (COM-012). `tx` appends
         inside the caller's open write transaction (the scheduler's gate step, MT-CP §4)."""
         if tx is not None:
-            return self._publish(tx, caller, topic_name, project_id, run_id, payload, correlation_id, causation_id)
-        with self._store.transaction() as work:
-            return self._publish(work, caller, topic_name, project_id, run_id, payload, correlation_id,
-                                 causation_id)
+            return self._publish(tx, caller, topic_name, project_id, run_id, payload, correlation_id, causation_id,
+                                 True)
+        try:
+            with self._store.transaction() as work:
+                return self._publish(work, caller, topic_name, project_id, run_id, payload, correlation_id,
+                                     causation_id, False)
+        finally:
+            self._flush_audit()
 
-    def _publish(self, tx, caller, topic_name, project_id, run_id, payload, correlation_id, causation_id):
+    def _publish(self, tx, caller, topic_name, project_id, run_id, payload, correlation_id, causation_id, tx_given):
         topic = self._reg.get(topic_name)
         if topic.message_type is not MessageType.EVENT or not topic.durable:
             raise ContractError('not_a_durable_event', topic_name)
         if not caller.has(topic.authority) or not caller.may_access(project_id):
+            if self._audit is not None:                       # COM-012: queued when inside a caller's tx (TD-014)
+                self._audit.record('PUBLISH', caller.principal, topic_name, project_id, 'auth.denied',
+                                   in_tx=tx_given)
             raise ContractError('auth_denied', topic_name)
         now = self._clock()
         stream = stream_of(project_id)
@@ -862,5 +944,6 @@ class CoreFacade:
             if getattr(ev, scope) is None:
                 raise ContractError('missing_scope', scope)
         validate(ev.payload, topic.payload_schema)
+        self._check_trusted(ev.payload, caller, topic_name, project_id, tx_given)
         tx.append_event(ev)
         return ev.sequence

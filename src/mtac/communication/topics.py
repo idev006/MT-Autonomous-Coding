@@ -202,6 +202,13 @@ CORE_TOPICS = (
         'type': 'object', 'additionalProperties': False, 'required': ['candidate_sha', 'policy_hash', 'evidence_ref'],
         'properties': {'candidate_sha': {'type': 'string', 'pattern': '^[0-9a-f]{40}$'}, 'policy_hash': _HEX64,
                        'evidence_ref': {'type': 'string', 'minLength': 1, 'maxLength': 128}}}),
+    # TD-016: the evidence manifest a passing gate recorded (in the same transaction, before gate.passed)
+    Topic('evidence.recorded', MessageType.EVENT, 1, Role.POLICY_GOVERNOR, ('project_id', 'run_id'), True, {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['manifest_hash', 'candidate_sha', 'verification_id', 'chain_seq', 'chain_head'],
+        'properties': {'manifest_hash': _HEX64, 'candidate_sha': {'type': 'string', 'pattern': '^[0-9a-f]{40}$'},
+                       'verification_id': {'type': 'string', 'minLength': 1, 'maxLength': 128},
+                       'chain_seq': {'type': 'integer', 'minimum': 1}, 'chain_head': _HEX64}}),
     # --- derived from the MT-CP v1.0 §3 catalog ---
     Topic('run.started', MessageType.EVENT, 1, Role.STATE_MANAGER, ('project_id', 'run_id'), True, {
         'type': 'object', 'additionalProperties': False, 'required': ['revision', 'status', 'contract_hash'],
@@ -220,12 +227,13 @@ CORE_TOPICS = (
         'type': 'object', 'additionalProperties': False,
         'required': ['approval_id', 'candidate_sha', 'policy_hash', 'expires_at'],
         'properties': {'approval_id': _REF, 'candidate_sha': _SHA40, 'policy_hash': _HEX64, 'expires_at': _UTC}}),
-    Topic('security.policy_violation', MessageType.EVENT, 2, Role.SECURITY_GOVERNOR, ('project_id',), True, {
-        # TD-009: v2 carries manifest findings (kind MANIFEST) and capture/launch findings of a task attempt
+    Topic('security.policy_violation', MessageType.EVENT, 3, Role.SECURITY_GOVERNOR, ('project_id',), True, {
+        # TD-009: manifest findings (kind MANIFEST) and capture/launch findings of a task attempt; v3 (TD-012..018 R2)
+        # adds RUNTIME (runtime seal, TD-017) and SECRET (secret guard, TD-015)
         'type': 'object', 'additionalProperties': False,
         'required': ['kind', 'finding', 'manifest_kind', 'manifest_hash', 'changed', 'missing', 'extra', 'task_id',
                      'attempt_id'],
-        'properties': {'kind': {'enum': ['MANIFEST', 'CAPTURE', 'LAUNCH']}, 'finding': _REF,
+        'properties': {'kind': {'enum': ['MANIFEST', 'CAPTURE', 'LAUNCH', 'RUNTIME', 'SECRET']}, 'finding': _REF,
                        'manifest_kind': {'enum': ['POLICY', 'ACCEPTANCE', 'SSOT', None]},
                        'manifest_hash': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'},
                        'changed': {'type': ['integer', 'null'], 'minimum': 0},
@@ -516,6 +524,10 @@ CORE_TOPICS = (
     Topic('run.resume', MessageType.COMMAND, 1, Role.OPERATOR, ('project_id', 'run_id'), False, _RUN_INTENT),
     Topic('run.tasks', MessageType.QUERY, 1, Role.SCOPED_READER, ('project_id', 'run_id'), False, {
         'type': 'object', 'additionalProperties': False}),
+    # TD-014: the security audit, read by the operator only; no topic writes or deletes audit rows
+    Topic('audit.read', MessageType.QUERY, 1, Role.OPERATOR, ('project_id',), False, {
+        'type': 'object', 'additionalProperties': False,
+        'properties': {'limit': {'type': 'integer', 'minimum': 1, 'maximum': 200}}}),
     Topic('subscription.ack', MessageType.CONTROL, 1, Role.SCOPED_READER, ('project_id',), False, {
         'type': 'object', 'additionalProperties': False, 'required': ['client_id', 'stream_id', 'epoch', 'sequence'],
         'properties': {'client_id': _ID, 'stream_id': {'type': 'string', 'pattern': r'^project:[a-z0-9][a-z0-9_-]{0,63}$'},

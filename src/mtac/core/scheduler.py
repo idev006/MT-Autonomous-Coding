@@ -72,6 +72,17 @@ STOPPING = {Action.SAFE_STOP, Action.STOP_RUN, Action.BLOCK_AND_STOP, Action.QUA
 
 
 # --- effects seam (the core's own pipeline steps; WP-P06-09 wires the real ones) --------------------------------
+def _violation_kind(source):
+    """security.policy_violation v3 kind of a SECURITY finding (TD-009; TD-012..018 R2)."""
+    if source.startswith('candidate.'):
+        return 'CAPTURE'
+    if source == 'payload.secret':
+        return 'SECRET'
+    if source.startswith('runtime.'):
+        return 'RUNTIME'
+    return 'LAUNCH'
+
+
 @dataclass(frozen=True)
 class ImplementResult:
     candidate_sha: str = None        # captured candidate on success
@@ -162,6 +173,10 @@ class Scheduler:
     def step(self, project_id, run_id):
         try:
             return self._step(project_id, run_id)
+        except ContractError as exc:
+            if exc.reason != 'payload_secret':
+                raise
+            return self._secret_refused(project_id, run_id)      # the step's own transaction was rolled back
         finally:
             if self._notify is not None:
                 try:
@@ -281,6 +296,23 @@ class Scheduler:
             run = tx.get_run(project_id, run_id)
             self._run_event(tx, run, RunState.STOPPED, reason[:128], corr)
         return StepResult('stopped', detail=reason)
+
+    def _secret_refused(self, project_id, run_id):
+        """TD-015 item 3 and R6: a credential-shaped value was refused before persistence. With an attempt active
+        (IMPLEMENTING or TESTING) it is a SECURITY failure of that attempt (task BLOCKED with hold, a SECRET violation,
+        the run stops, in one commit); otherwise (a run event, the gate step) the run's stop intent is set. The effect
+        is not re-run."""
+        corr = self._new_id()
+        with self._s.transaction() as tx:
+            for task in self._rt.tasks(project_id, run_id, tx=tx):
+                if task.state in (T.IMPLEMENTING, T.TESTING):
+                    attempts = self._rt.attempts(project_id, run_id, task.task_id, tx=tx)
+                    if attempts:
+                        self._fail(tx, task, attempts[-1], F.SECURITY, corr, source='payload.secret')
+                        return StepResult('blocked', task.task_id, 'SECURITY/payload.secret')
+            control = self._rt.control(project_id, run_id, tx=tx)
+            self._rt.put_control(control.with_(stop_intent=True, stop_reason='payload_secret'), tx=tx)
+        return StepResult('stopping', detail='payload_secret')
 
     def _stop_with(self, project_id, run_id, corr, reason):
         return self._stop(project_id, run_id, corr, reason)
@@ -416,7 +448,7 @@ class Scheduler:
             if self._security is None:
                 raise ContractError('security_identity_required', 'security')
             self._f.publish(self._security, 'security.policy_violation', task.project_id, task.run_id, {
-                'kind': 'CAPTURE' if (source or '').startswith('candidate.') else 'LAUNCH',
+                'kind': _violation_kind(source or ''),
                 'finding': source or 'unknown', 'manifest_kind': None, 'manifest_hash': None, 'changed': None,
                 'missing': None, 'extra': None, 'task_id': task.task_id,
                 'attempt_id': attempt.attempt_id if attempt is not None else None}, corr, tx=tx)
@@ -441,6 +473,10 @@ class Scheduler:
                                      brief=brief, budget_minutes=budget, token=token, correlation_id=corr)
             if out.reason == 'provider.cancelled' and not token.cancelled:
                 out = ImplementResult(reason='engine.cancel_claim_unconfirmed', provider_ref=out.provider_ref)
+        except ContractError as exc:
+            if exc.reason == 'payload_secret':           # TD-015 item 3 / R6: classified by step()
+                raise
+            out = ImplementResult(reason='effect.error_' + type(exc).__name__)
         except Exception as exc:                          # noqa: BLE001 - an effect bug fails closed, never retried
             out = ImplementResult(reason='effect.error_' + type(exc).__name__)
         finally:
@@ -483,6 +519,10 @@ class Scheduler:
         try:
             v = self._fx.verify(project_id=project_id, run_id=run_id, candidate_sha=sha,
                                 attempt_id=attempt.attempt_id, scope=scope, token=token, correlation_id=corr)
+        except ContractError as exc:
+            if exc.reason == 'payload_secret':           # TD-015 item 3 / R6: classified by step()
+                raise
+            v = VerifyResult('INVALID', 'effect.error_' + type(exc).__name__, 'none')
         except Exception as exc:                          # noqa: BLE001
             v = VerifyResult('INVALID', 'effect.error_' + type(exc).__name__, 'none')
         finally:
@@ -533,6 +573,8 @@ class Scheduler:
                             failure=F.REVIEW_REJECTED, candidate=sha,
                             last_failure=failure_digest(F.REVIEW_REJECTED.value, reason or ''),
                             hold=True)
+            if reason == 'evidence.chain_broken':          # TD-013 item 5 / R7: the whole run stops
+                self._rt.put_control(control.with_(stop_intent=True, stop_reason='evidence_chain_broken'), tx=tx)
         return StepResult('blocked', task.task_id, 'REVIEW_REJECTED/' + (reason or ''))
 
     def _candidate_tx(self, tx, task):
@@ -558,6 +600,10 @@ class Scheduler:
         try:
             v = self._fx.verify(project_id=project_id, run_id=run_id, candidate_sha=head, attempt_id=attempt_id,
                                 scope=VerificationScope('FULL', base), token=token, correlation_id=corr)
+        except ContractError as exc:
+            if exc.reason == 'payload_secret':           # TD-015 item 3 / R6: classified by step()
+                raise
+            v = VerifyResult('INVALID', 'effect.error_' + type(exc).__name__, 'none')
         except Exception as exc:                          # noqa: BLE001
             v = VerifyResult('INVALID', 'effect.error_' + type(exc).__name__, 'none')
         finally:

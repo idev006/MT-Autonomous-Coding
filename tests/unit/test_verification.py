@@ -297,6 +297,7 @@ class ProtectedVerificationTests(unittest.TestCase):
         self.tc = tc
         rig = tc.Rig.__new__(tc.Rig)                       # reuse the rig's command helpers on this facade
         rig.core, rig.clock, rig.ids, rig.store = self.facade, self.clock, self.ids, self.store
+        rig._captured = set()
         self.rig = rig
         res = self.facade.dispatch(rig.cmd(contract_hash=contract.hash))
         self.assertEqual(res.status.value, 'ACCEPTED', res.error)
@@ -311,7 +312,10 @@ class ProtectedVerificationTests(unittest.TestCase):
             p = ws.path / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text, encoding='utf-8')
-        return ws, self.git.capture(ws, self.run_id, self.WHEN)
+        cand = self.git.capture(ws, self.run_id, self.WHEN)
+        self.tc.record_candidate(self.facade, self.ids, self.run_id, cand.commit, tree=cand.tree,
+                                 base=cand.base_commit)          # trusted capture records it (TD-016 binding)
+        return ws, cand
 
     def verify(self, cand, vid=None, deadline_s=60, token=None):
         from mtac.ports.engine import CancellationToken

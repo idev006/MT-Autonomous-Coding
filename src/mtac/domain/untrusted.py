@@ -322,6 +322,56 @@ def check_outbound(text, protected=(), *, channel, secrets=True, max_len=MAX_QUE
     return text
 
 
+# --- secret guard on durable writes (TD-015 rev 2; MT-CP §6; COM-025; SEC-16) -------------------------------------
+TOKEN_PATTERNS = tuple((n, rx) for n, rx in SECRET_PATTERNS if n != 'assigned_secret')   # high-precision shapes
+ALL_PATTERNS = SECRET_PATTERNS
+CANARY = re.compile(r'mtac-canary-[0-9a-f]{8,}')
+
+
+def _strings(value, depth=0):
+    if depth > 32:
+        return
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            yield from _strings(k, depth + 1)
+            yield from _strings(v, depth + 1)
+    elif isinstance(value, (list, tuple)):
+        for v in value:
+            yield from _strings(v, depth + 1)
+
+
+def find_secrets(value, patterns=ALL_PATTERNS, canaries=()):
+    """Pattern names found in the raw string values (and keys) of a nested JSON value, sorted; never the matched
+    text. `canaries` are synthetic marker strings registered by the composition (tests, security suite); the
+    `mtac-canary-` shape is always checked."""
+    found = set()
+    for text in _strings(value):
+        for name, rx in patterns:
+            if rx.search(text):
+                found.add(name)
+        if CANARY.search(text) or any(c in text for c in canaries):
+            found.add('canary')
+    return tuple(sorted(found))
+
+
+class SecretGuard:
+    """Owner-authored text is checked with TOKEN_PATTERNS (an authentication requirement such as "password: at
+    least 12 characters" is legitimate content); every other durable payload with ALL_PATTERNS (TD-015 item 2)."""
+
+    def __init__(self, canaries=()):
+        if not isinstance(canaries, tuple) or not all(isinstance(c, str) and len(c) >= 12 for c in canaries):
+            raise DomainError('invalid_canaries', 'canaries')
+        self._canaries = canaries
+
+    def owner_text(self, value):
+        return find_secrets(value, TOKEN_PATTERNS, self._canaries)
+
+    def trusted(self, value):
+        return find_secrets(value, ALL_PATTERNS, self._canaries)
+
+
 def check_outbound_query(query, protected=()):
     """A search query that leaves the machine."""
     return check_outbound(query, protected, channel='query')
