@@ -54,7 +54,9 @@ def build_export(r, project_id, run_id, thaw):
         for e in batch:
             if e.topic == 'run.started' and e.run_id == run_id:
                 started = True
-            mine = e.run_id == run_id or (e.topic == 'security.policy_violation' and e.run_id is None and started)
+            if not started:                              # review pass 2: only the range integrity_findings verifies
+                continue
+            mine = e.run_id == run_id or (e.topic == 'security.policy_violation' and e.run_id is None)
             if mine and allowed(e.topic):
                 events.append({'seq': e.sequence, 'topic': e.topic, 'schema_version': e.schema_version,
                                'source': e.source, 'occurred_at': e.timestamp.isoformat(),

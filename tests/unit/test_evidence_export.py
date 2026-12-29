@@ -71,6 +71,13 @@ class _Export:
         self.edit_manifest()
         self.assertIn('manifest_hash_mismatch', self.refused_because(self.export()))
 
+    def test_rows_before_run_started_are_not_exported(self):                 # review pass 2
+        res = self.export()
+        doc = tc.thaw_json(res.result['document'])
+        first = [e['seq'] for e in doc['events'] if e['topic'] == 'run.started'][0]
+        self.assertTrue(all(e['seq'] >= first for e in doc['events']))
+        self.assertEqual(doc['events'][0]['topic'], 'run.started')
+
     def test_an_edited_event_refuses_the_export(self):
         self.edit_event()
         self.assertIn('chain_broken', self.refused_because(self.export()))

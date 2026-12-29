@@ -37,6 +37,8 @@ muts = [
      "            if e.topic == 'security.policy_violation':", 'row below run.started counted as evidence (MAJOR-A)'),
     (F, "        broken = integrity_findings(r, query.project_id, doc)", "        broken = ()",
      'export does not verify what it exports (MAJOR-B)'),
+    ('src/mtac/core/evidence_export.py', "            if not started:", "            if False:",
+     'export includes rows before run.started (review pass 2)'),
     # TD-015 secret guard and export
     (F, "            if names:\n                raise self._secret_refusal(names)", "            if False:\n"
         "                raise self._secret_refusal(names)", 'secret in a command payload stored'),
