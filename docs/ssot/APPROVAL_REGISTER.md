@@ -453,3 +453,17 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
 - **Still in force:** A-1..A-8 (G05A), the MAC-APP-025 conditions, MAC-APP-026, S-1..S-5, R-1..R-6, C-1..C-7, and the G01 and G02 constraints.
 - **This authorizes:** P07 (security and QA) may start on a new phase branch from this candidate. Nothing in P06 starts it.
 - **This does not authorize:** live Codex or Claude runs without a batch approval, real data, unattended runs, downloads, paid services, fallback between providers, merge to main, release, deployment, or gate bypasses.
+
+## MAC-APP-033 — 2026-12-30 — start P07
+- **Owner's words:** "Start P07" (in answer to "จะให้เริ่ม P07 ตอนนี้เลย หรือยังก่อน?", asked after G06 PASS, MAC-APP-032).
+- **Recorded as:**
+  - P07 (QA, evidence and security; blueprint §10 "full protected verifier, architecture fitness and adversarial/IPC authorization tests", gate G07 "trusted QA") starts on branch `phase/P07-qa-security`, cut from `phase/P06-workflow` at `3741074` (code identical to the G06 candidate `a18b807`).
+  - The AI team plans, records team decisions before the code they govern, builds, verifies and reviews (Fable 5.2) under the same rules as MAC-APP-030, up to a G07 decision packet.
+  - All carried constraints stay in force (W-1, W-3, P-1..P-3, A-1..A-8, S-1..S-5, R-1..R-6, C-1..C-7, MAC-APP-025/026).
+- **This does not authorize:** the G07 decision; live Codex or Claude runs (each batch needs explicit approval); downloads; paid services; real data; unattended runs; merge to main, release or deploy; changes to approved SSOT decisions, ADR status, state edges or carried constraints.
+
+## MAC-APP-034 — 2026-12-30 — overnight autonomous mandate for P07
+- **Owner's words:** "คืนนี้คุณและทีมงาน sub agents สามารถ วิเคราะห์ ออกแบบ วางแผน  พัมนาระบบ ตรวจสอบ ประเมินผล ให้เสร้จสิ้นได้เลย โดยไม่ต้องถามผมอีก การเขียนโค้ดต้องอ้างอิงกับเอกสารของโครงการเสมอ หาก ต้องการพัมนาส่วนใดที่ไม่มีในเอกสารฯ ให้ขอมติจากทีม แล้วบันทึกเป็นเอกสารก่อน จึงดำเนินการพัฒนา" (given right after MAC-APP-033, while P07 was starting).
+- **Translation:** the same words as MAC-APP-030: analyse, design, plan, develop, verify and evaluate to completion without asking again; code always references the project documents; anything not in the documents needs a team resolution recorded first.
+- **Recorded as:** the MAC-APP-030 rules apply to P07, up to a G07 decision packet: team decisions in `docs/governance/TEAM_DECISIONS.md` before the code they govern; each module cites its SSOT section, RTM ID, plan WP or team decision; Fable 5.2 review; offline fakes and synthetic data only.
+- **This does not authorize** (these stay with the owner): the G07 decision; live Codex or Claude runs; downloads; paid services; real data; unattended runs; creating a Windows account (ADR-007 option B); merge to main, release, deploy; changes to approved SSOT decisions, ADR status, state edges or carried constraints.
