@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WINDOWS = os.name == 'nt'
 WRAPPERS = {'doctor.bat': r'tools\dev.py" doctor', 'test.bat': r'tools\dev.py" test',
             'clean.bat': r'tools\dev.py" clean', 'test-full.bat': r'lab\p01\tools\run_suite.py"',
-            'package.bat': r'tools\dev.py" package', 'run-cli.bat': ' -I -m mtac %*'}
+            'package.bat': r'tools\dev.py" package', 'run-cli.bat': ' -I -B -m mtac %*'}   # -B: TD-017 item 2
 STUB = ('import json, sys\nfrom pathlib import Path\n'
         'Path(__file__).with_name("argv.json").write_text(json.dumps(sys.argv[1:]), encoding="utf-8")\n'
         'codes = [a for a in sys.argv[1:] if a.startswith("exit=")]\n'

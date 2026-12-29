@@ -90,6 +90,11 @@ def main():
     Path(a.out).write_text(text, encoding='utf-8')
     for code, label in codes:
         print(code, label)
+    # P07: the exit code is the verdict: any failed step except the known-gap step (expected to FAIL) fails the run
+    bad = [label for code, label in codes if code != 0 and 'expected FAIL' not in label]
+    known = [code for code, label in codes if 'expected FAIL' in label]
+    if bad or any(c == 0 for c in known):            # a known gap that stops failing must be looked at, too
+        raise SystemExit(1)
 
 
 if __name__ == '__main__':

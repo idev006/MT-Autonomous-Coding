@@ -124,6 +124,24 @@ class SQLiteExport(_Export, unittest.TestCase):
                   "WHERE topic='test.completed'")
 
 
+class ExportRange(unittest.TestCase):
+    def test_a_row_before_run_started_is_not_exported_even_with_this_runs_id(self):     # review pass 2
+        from datetime import datetime, timezone
+        from types import SimpleNamespace
+        from mtac.core.evidence_export import build_export
+
+        def ev(seq, topic, run_id):
+            return SimpleNamespace(sequence=seq, topic=topic, run_id=run_id, schema_version=1, source='x',
+                                   timestamp=datetime(2026, 1, 1, tzinfo=timezone.utc), task_id=None,
+                                   attempt_id=None, payload={})
+        rows = (ev(1, 'gate.passed', 'r1'), ev(2, 'run.started', 'r1'), ev(3, 'test.completed', 'r1'),
+                ev(4, 'run.started', 'r2'), ev(5, 'gate.failed', 'r1'))
+        reader = SimpleNamespace(events_after=lambda stream, after, n: tuple(e for e in rows if e.sequence > after)[:n],
+                                 evidence_manifests=lambda project, run: ())
+        doc = build_export(reader, 'demo', 'r1', dict)
+        self.assertEqual([e['seq'] for e in doc['events']], [2, 3, 5])     # seq 1 lies below the verified range
+
+
 class Findings(unittest.TestCase):
     def test_each_kind(self):
         g = SecretGuard(('synthetic-marker-77',))

@@ -2,7 +2,7 @@
 Usage: python tests/mutation_check_p07.py <repo root> <empty scratch dir>
 Each mutation removes one P07 guard in a scratch copy; the targeted P07 test modules must then FAIL (KILLED). A control
 mutation that changes nothing observable must SURVIVE, and the unmutated baseline must pass, or no verdict counts.
-The copy keeps tests/ and drops .git, .venv, lab, docs and caches."""
+The copy keeps tests/ and docs/ (the G04 corpus test reads its committed review sheet) and drops .git, .venv, lab, caches."""
 import os
 import shutil
 import subprocess
@@ -71,7 +71,7 @@ muts = [('src/mtac/__init__.py', '', '', 'BASELINE: unmutated tree')] + muts   #
 for path, old, new, name in muts:
     if os.path.exists(work):
         shutil.rmtree(work)
-    shutil.copytree(src_root, work, ignore=shutil.ignore_patterns('.git', '.venv', '.env', 'lab', 'docs',
+    shutil.copytree(src_root, work, ignore=shutil.ignore_patterns('.git', '.venv', '.env', 'lab',
                                                                   '__pycache__'))
     f = os.path.join(work, path)
     t = open(f, encoding='utf-8').read()
