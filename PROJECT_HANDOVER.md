@@ -844,3 +844,11 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - Carried forward: W-1 (no live, real or unattended coverage), W-3 (relay wiring and stored offset before the UI, P10), P-1 (real provider-tree cancel, cancel during verification, restart recovery before P08 closes), P-2 (final FULL lease and `_promote` alignment before multi-worker P10), P-3 (TD-003 O2 when provider error classes are mapped), plus every earlier constraint.
 - RTM companion updated: AES-006, AES-013, AES-016, AES-018, INT-09, MAC-006 and MAC-009 carry their G06 status; later-gate parts stay open.
 - **Next:** P07 (security and QA) may start on a new phase branch from `a18b807`; it has not been started. `phase/P06-workflow` is pushed and not merged; merge, release, deploy, live runs and real data stay unauthorized.
+
+## Update 2026-12-30 - P07 built, G07 packet prepared (MAC-APP-033/034)
+- P07 on `phase/P07-qa-security` (pushed, not merged). TD-012..TD-018 rev 2 with R1–R8 accepted before code; R9–R11 recorded during the build before their code (`docs/governance/TEAM_DECISIONS.md`).
+- Built: journal hash chain (schema v17), security audit, secret guard, evidence manifest and mandatory gate, runtime seal (`mtac runtime seal`), evidence export (`mtac evidence export`), QA-03 tamper cases, COM-010/012/029, G07 registry (76 IDs, 134 parts) and `lab/p07/security_suite.py`, `tests/mutation_check_p07.py`.
+- **Candidate `0c9bae5`:** security suite U = 0 of N = 49 (B = 25 blocked on ADR-007 option B and P10, L = 8 later gate/live; 505 distinct tests pass); FULL all steps pass (product 1310); P07 mutation 21/21 with passing baseline and surviving control.
+- Fable 5.2: plan review, then code passes 1–2; MAJOR-A and MAJOR-B fixed and confirmed closed; minors fixed or carried (`docs/evidence/P07/G07_REVIEW_FABLE52.md`).
+- Found and fixed along the way: lost audit rows (COM-012), the wrapper-template regression caught by FULL, `run_suite.py` always exiting 0 (now the verdict), a vacuous export-range test caught by the mutation check.
+- **Packet:** `docs/handover/G07_DECISION_PACKET.md`. Recommendation: G07 = PASS offline/synthetic for runnable parts, C-3 open, carried Q-1..Q-4. **The decision is the owner's**; no RTM row or gate status was changed.
