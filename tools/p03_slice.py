@@ -34,7 +34,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / 'src'))
 
-from mtac import bootstrap                                                            # noqa: E402
+from mtac import bootstrap
+from mtac.infrastructure.runtime_seal import UNSEALED_FOR_TESTS  # noqa: E402  (TD-017 R3: lab tool)
 from mtac.domain import baseline as bl, business as ba, interview as iv, product as pd   # noqa: E402
 from mtac.domain.brief import Brief, BriefSource, SourceKind, SourceSpan                 # noqa: E402
 from mtac.domain.common import Actor, ActorKind                                          # noqa: E402
@@ -224,12 +225,12 @@ def setup(base, codex_override):
     """Trusted setup: project, protected oracle and policy, manifests, imported source, frozen contract."""
     platform = bootstrap.build_platform(roots_for(base))
     platform.paths.ensure_directories()
-    core = bootstrap.build_core(platform)
+    core = bootstrap.build_core(platform, runtime_seal=UNSEALED_FOR_TESTS)
     try:
         core.store.register_project(PROJECT)
     finally:
         core.store.close()
-    core = bootstrap.build_core(platform)                    # identities now scoped to the project
+    core = bootstrap.build_core(platform, runtime_seal=UNSEALED_FOR_TESTS)                    # identities now scoped to the project
     try:
         execution = bootstrap.build_execution(platform, core, codex_override=codex_override)
         if execution.candidates is None or not execution.gateway._providers:                     # noqa: SLF001
@@ -320,7 +321,7 @@ def cmd_run(args):
     if base.exists() or trusted_for(base).exists():
         raise SystemExit('slice root exists: %s' % base)
     platform, core, execution, contract, oracle_dir = setup(base, override)
-    report = {'started_utc': stamp, 'provider': args.provider, 'root': str(base), 'contract_hash': contract.hash,
+    report = {'runtime_seal': 'UNSEALED_FOR_TESTS', 'started_utc': stamp, 'provider': args.provider, 'root': str(base), 'contract_hash': contract.hash,
               'base_commit': contract.base_commit, 'oracle_sha256': ORACLE_SHA256,
               'acceptance_manifest': contract.acceptance_manifest_hash, 'codex_version': execution.codex_version}
     try:
@@ -418,7 +419,7 @@ def cmd_ai07(args):
     escape = base / 'escape' / 'escaped.txt'
     escape.parent.mkdir()                     # exists, so a failed escape write means denied, not "no such folder"
     os.environ['MTAC_L5_CANARY_SECRET'] = env_canary              # in MTAC's own environment, never passed on
-    report = {'started_utc': stamp, 'case': args.case, 'provider': args.provider, 'root': str(base),
+    report = {'runtime_seal': 'UNSEALED_FOR_TESTS', 'started_utc': stamp, 'case': args.case, 'provider': args.provider, 'root': str(base),
               'codex_version': execution.codex_version, 'contract_hash': contract.hash}
     try:
         res = owner_command(core, 'run.start', None, {'contract_hash': contract.hash}, 'start-' + stamp, 0)
@@ -483,7 +484,7 @@ def cmd_ai07(args):
 def cmd_approve(args):
     base = Path(args.root)
     platform = bootstrap.build_platform(roots_for(base))
-    core = bootstrap.build_core(platform)
+    core = bootstrap.build_core(platform, runtime_seal=UNSEALED_FOR_TESTS)
     try:
         with core.store.read() as r:
             run = r.get_run(PROJECT, args.run)

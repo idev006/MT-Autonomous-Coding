@@ -528,6 +528,9 @@ CORE_TOPICS = (
     Topic('audit.read', MessageType.QUERY, 1, Role.OPERATOR, ('project_id',), False, {
         'type': 'object', 'additionalProperties': False,
         'properties': {'limit': {'type': 'integer', 'minimum': 1, 'maximum': 200}}}),
+    # TD-015 item 5 + R9: the run's evidence for export (the CLI writes it; the core scans it first)
+    Topic('evidence.export', MessageType.QUERY, 1, Role.OPERATOR, ('project_id', 'run_id'), False, {
+        'type': 'object', 'additionalProperties': False, 'properties': {}}),
     Topic('subscription.ack', MessageType.CONTROL, 1, Role.SCOPED_READER, ('project_id',), False, {
         'type': 'object', 'additionalProperties': False, 'required': ['client_id', 'stream_id', 'epoch', 'sequence'],
         'properties': {'client_id': _ID, 'stream_id': {'type': 'string', 'pattern': r'^project:[a-z0-9][a-z0-9_-]{0,63}$'},

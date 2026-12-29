@@ -54,7 +54,9 @@ _EXACT = {
     'verification.timeout': F.TIMEOUT, 'verification.cancelled': F.CANCELLED,
 }
 INTEGRITY_REASONS = frozenset({'suite.tampered', 'suite.tampered_during_run', 'suite.copy_tampered_during_run',
-                               'candidate.changed_during_run', 'candidate.unverified'})
+                               'candidate.changed_during_run', 'candidate.unverified',
+                               'runtime.modified_during_run'})                 # TD-017 R1/R10: after the collector
+RUNTIME_SECURITY = frozenset({'runtime.unsealed', 'runtime.modified'})          # before staging / at run start
 
 
 def classify(reason):
@@ -63,6 +65,8 @@ def classify(reason):
         return _EXACT[reason]
     if reason in INTEGRITY_REASONS:
         return F.INTEGRITY
+    if reason in RUNTIME_SECURITY:
+        return F.SECURITY
     if reason.startswith('candidate.'):          # capture refused: git metadata, links, paths outside the workspace
         return F.SECURITY
     return F.UNCLASSIFIED
@@ -119,7 +123,7 @@ def _utc(dt):
 
 class Scheduler:
     def __init__(self, facade, store, runtime, governor, effects, clock, new_id, holder, jitter=None,
-                 poll_s=0.5, notify=None, security=None):
+                 poll_s=0.5, notify=None, security=None, seal=None):
         """`holder` is the worker id (lease holder, TD-010: stable per worker, distinct between workers). `jitter()` returns u in [0.5, 1) for the
         NETWORK_TRANSIENT backoff (injected random source, TD-003 item 7). `notify()` wakes the relay after each
         step's commits (TD-004 R9); it never blocks or fails the writer."""
@@ -129,6 +133,7 @@ class Scheduler:
         self._clock, self._new_id, self._holder = clock, new_id, holder
         self._jitter = jitter or (lambda: 0.5)          # the composition root injects the random source
         self._poll = poll_s
+        self._seal = seal                               # TD-017 item 3: runtime seal checker (product composition)
 
     # ------------------------------------------------------------------ materialize (TD-003 item 1, R5)
     def materialize(self, project_id, run_id, plan_id, acceptance_id):
@@ -178,6 +183,10 @@ class Scheduler:
                 raise
             return self._secret_refused(project_id, run_id)      # the step's own transaction was rolled back
         finally:
+            try:
+                self._f.flush_audit()                     # TD-014: denials queued inside this step's transactions
+            except Exception:                             # noqa: BLE001 - the audit never fails the writer
+                pass
             if self._notify is not None:
                 try:
                     self._notify()
@@ -266,9 +275,27 @@ class Scheduler:
         return StepResult(kind, detail=reason)
 
     def _open(self, project_id, run_id, corr, target):
-        """INITIALIZING→RUNNING or PAUSED→RUNNING after a fresh preflight; a failed preflight stops the run."""
+        """INITIALIZING→RUNNING or PAUSED→RUNNING after a fresh preflight; a failed preflight stops the run. The
+        runtime seal is part of the preflight (TD-017 item 3, R10): a finding publishes a run-level RUNTIME violation
+        and stops the run in one commit."""
+        sealed = None
+        if self._seal is not None:                      # outside the transaction: the walk takes seconds
+            res = self._seal.check()
+            if not res.ok:
+                sealed = res
         with self._s.transaction() as tx:
             run = tx.get_run(project_id, run_id)
+            if sealed is not None:
+                if self._security is None:
+                    raise ContractError('security_identity_required', 'security')
+                self._f.publish(self._security, 'security.policy_violation', project_id, None, {
+                    'kind': 'RUNTIME', 'finding': sealed.reason, 'manifest_kind': None, 'manifest_hash': None,
+                    'changed': sealed.changed, 'missing': sealed.missing, 'extra': sealed.extra, 'task_id': None,
+                    'attempt_id': None}, corr, tx=tx)
+                reason = sealed.reason.replace('.', '_')
+                self._mark_stop(tx, project_id, run_id, reason)
+                self._run_event(tx, run, RunState.STOPPED, reason, corr)
+                return StepResult('stopped', detail=reason)
             try:
                 self._f.preflight(tx, project_id, run.contract_hash)
             except Rejected as rej:
@@ -533,7 +560,7 @@ class Scheduler:
                 return self._refused(tx, task, attempt, outcome, reason, corr, pre=False, candidate=sha)
             if v.status != 'PASSED':
                 failure = classify(v.reason)
-                if v.status == 'INVALID' and failure is not F.INTEGRITY:
+                if v.status == 'INVALID' and failure is not F.INTEGRITY and v.reason not in RUNTIME_SECURITY:
                     failure = F.UNCLASSIFIED                 # stale suite, staging error, unknown oracle: stop run
                 return self._fail(tx, task, attempt, failure, corr, digest=v.digest or v.reason, source=v.reason,
                                   candidate=sha)

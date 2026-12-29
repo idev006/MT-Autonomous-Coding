@@ -10,6 +10,7 @@ registry, CoreFacade, the Governor and the IntegrityGuard (filesystem tree hashe
 real clock and UUID source (`build_verification` adds the trusted verifier, WP-P03-09); run.start checks the frozen contract against the configuration as it is now. Trusted core identities are scoped to
 the projects registered in the store when the core is built.
 """
+import os
 import secrets
 import uuid
 from dataclasses import dataclass, replace
@@ -30,6 +31,7 @@ from mtac.core.verifier import TrustedVerifier
 from mtac.infrastructure.git_candidates import GitCandidates
 from mtac.infrastructure.isolation_preflight import SandboxIsolationPreflight
 from mtac.infrastructure.job_runner import JobObjectRunner
+from mtac.infrastructure.runtime_seal import make_checker, seal_runtime
 from mtac.infrastructure.oracle_runner import ProtectedOracleRunner
 from mtac.infrastructure.lesson_store import SQLiteLessonStore
 from mtac.infrastructure.research_store import SQLiteResearchStore
@@ -75,6 +77,7 @@ class Core:
     projects: frozenset = frozenset()
     owner_sid: str = None
     audit: SecurityAudit = None
+    seal: object = None              # runtime seal checker (TD-017): real, or the R3 test double
 
     def close(self):
         """Write pending and suppressed audit entries (TD-014), then close the store."""
@@ -111,9 +114,49 @@ def open_cli_session():
     return core.facade, local_caller(core, winfolders.current_user_sid()), new_uuid, core.close
 
 
-def build_core(platform: Platform, clock=utc_now, new_id=new_uuid, owner_sid=None) -> Core:
+def runtime_seal_command(platform: Platform = None, sid=None):
+    """`mtac runtime seal` (TD-017 item 1): the store owner (OPERATOR) seals the active runtime after an approved
+    install. Returns (seal hash, file count); the owner records the hash outside the store."""
+    from mtac.ports.messages import ContractError
+    platform = platform or build_platform()
+    core = build_core(platform)
+    try:
+        caller = local_caller(core, sid or winfolders.current_user_sid())
+        if not caller.has(Role.OPERATOR):
+            raise ContractError('auth_denied', 'caller')
+        seal = seal_runtime(platform.paths.trusted_root())
+    finally:
+        core.close()
+    return seal.seal_hash, len(seal.entries)
+
+
+def export_path_check(path, platform: Platform = None):
+    """R9 / TD-015 item 5: an evidence export goes to a NEW file outside the trusted root, the data and workspace
+    roots and the application directory. Returns None, or a refusal reason."""
+    platform = platform or build_platform()
+    p = Path(os.path.abspath(path))
+    if p.exists():
+        return 'out_exists'
+    if not p.parent.is_dir():
+        return 'out_parent_missing'
+    real = Path(os.path.realpath(p.parent)) / p.name
+    roots = (platform.paths.trusted_root(), platform.paths.data_dir(), platform.paths.workspace_root(),
+             platform.paths.app_dir())
+    for root in roots:
+        if root is None:
+            continue
+        r = Path(os.path.realpath(root))
+        if real == r or r in real.parents:
+            return 'out_inside_mtac_root'
+    return None
+
+
+def build_core(platform: Platform, clock=utc_now, new_id=new_uuid, owner_sid=None, runtime_seal=None) -> Core:
     """Open (or create) the trusted store and wire the core. The caller owns `core.store.close()`.
-    `owner_sid` (the current process's SID by default) claims store ownership on first use."""
+    `owner_sid` (the current process's SID by default) claims store ownership on first use.
+    `runtime_seal` (TD-017 R3): None = the real checker over the trusted root's seal; tests, the P06 proof and lab
+    tools pass the R3 test seam of `infrastructure.runtime_seal` explicitly (product entry points never do)."""
+    seal = make_checker(runtime_seal, platform.paths.trusted_root())
     db = platform.paths.validate_path(platform.paths.database_path(), platform.paths.data_dir())
     db.parent.mkdir(parents=True, exist_ok=True)
     platform.paths.validate_path(db, platform.paths.data_dir())      # re-check after creating the folder
@@ -136,9 +179,9 @@ def build_core(platform: Platform, clock=utc_now, new_id=new_uuid, owner_sid=Non
                             runtime=SQLiteRuntimeStore(store),          # P06 run-time store (WP-P06-03/04)
                             audit=audit)
         owner = store.claim_owner(owner_sid or winfolders.current_user_sid())
-        return Core(facade, Governor(facade, store, clock, governor_id),
+        return Core(facade, Governor(facade, store, clock, governor_id, seal_hash=seal.seal_hash),
                     IntegrityGuard(facade, store, FsTreeHasher(platform.paths), security_id), store, registry,
-                    projects, owner, audit)
+                    projects, owner, audit, seal)
     except BaseException:
         store.close()
         raise
@@ -243,7 +286,8 @@ def build_verification(platform: Platform, core: Core, execution: Execution, non
         raise ContractError('git_required', 'git')
     oracle = ProtectedOracleRunner(platform.paths, execution.runner, execution.candidates, trusted_interpreter())
     identity = Caller('core.verifier', frozenset({Role.TRUSTED_VERIFIER}), core.projects)
-    return TrustedVerifier(core.facade, core.store, core.integrity, oracle, execution.candidates, identity, nonce)
+    return TrustedVerifier(core.facade, core.store, core.integrity, oracle, execution.candidates, identity, nonce,
+                           seal=core.seal)
 
 
 def build_attempt_runner(core: Core, execution: Execution, verifier: TrustedVerifier, clock=utc_now) -> AttemptRunner:
@@ -280,4 +324,5 @@ def build_scheduler(core: Core, execution: Execution, verifier: TrustedVerifier,
     rng = secrets.SystemRandom()                         # TD-003 item 7: the injected random source for backoff
     return Scheduler(core.facade, core.store, SQLiteRuntimeStore(core.store), core.governor, effects, clock,
                      new_uuid, worker_id, jitter=lambda: 0.5 + rng.random() / 2, notify=notify,
-                     security=Caller('core.security', frozenset({Role.SECURITY_GOVERNOR}), core.projects))
+                     security=Caller('core.security', frozenset({Role.SECURITY_GOVERNOR}), core.projects),
+                     seal=core.seal)

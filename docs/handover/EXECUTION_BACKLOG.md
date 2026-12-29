@@ -4,8 +4,8 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 
 ## Kanban board
 
-**Last updated:** 2026-12-28.
-**Branch tip:** `phase/P06-workflow` (from `phase/P05A-claude-cli`). Last gate: G06 PASS (MAC-APP-032, 2026-12-28), candidate `a18b807`.
+**Last updated:** 2026-12-30.
+**Branch tip:** `phase/P07-qa-security` (from `3741074` on `phase/P06-workflow`). Last gate: G06 PASS (MAC-APP-032, 2026-12-28), candidate `a18b807`. P07 started (MAC-APP-033) under the overnight mandate MAC-APP-034.
 
 **How this board is kept:**
 - The AI team updates it in the same commit whenever a work package, gate or open item changes column. It is not left until a phase ends.
@@ -29,7 +29,7 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 ### 🔄 In progress
 | Card | State |
 |---|---|
-| P07 security and QA | **not started**: may start on a new phase branch from `a18b807` (MAC-APP-032); nothing in P06 starts it |
+| P07 security and QA | **in progress** (MAC-APP-033/034), plan `docs/roadmap/P07_PLAN.md`, TD-012..018 rev 2 + R1..R11 accepted before code. Built and unit-tested: WP-01 journal chain (schema v17), WP-02 security audit, WP-03 secret guard and evidence export, WP-04/05 evidence manifest and mandatory gate, WP-06 runtime seal and `mtac runtime seal`, WP-07 QA-03 tamper cases, WP-08 COM-010/012/029. Next: WP-09 G07 registry and security-suite runner, WP-10 FULL, mutation check, Fable review, G07 packet. No gate status until the owner decides |
 | Merge of `phase/P06-workflow` | not authorized; branch pushed, not merged |
 
 ### 📌 Open items carried from gates
@@ -48,7 +48,6 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 ### ⬜ Later (v1.0)
 | Phase | Work packages | Gate evidence |
 |---|---|---|
-| P07 | independent QA collector and protected oracle, evidence integrity, redaction, security and architecture fitness | G07 full mandatory QA/EVD/SEC/ADV/COM per RTM |
 | P08 | reconciliation/backup/restore, emergency stop/watchdog, 1/4/8h workload, evidence reporting | G08 actual endurance and recovery; quota stop is not endurance pass |
 | P09 | trusted GitHub broker, permissions, phase branch/PR/CI verification and receipts | G09 exact candidate remote SHA and actual CI, no auto merge |
 | P10 | PySide6 shell and Qt bridge, theme/digits/i18n, detach/reconnect, notification, headless parity | G10 UI/COM real Windows tests |
@@ -68,7 +67,7 @@ Derived work packages for Coding Agent; not a new requirements baseline. Before 
 | P05 DONE (G05) | PRD/SRS derivation; architecture/ADR; DAG/backlog design; approval and traceability | G05 approved design and acceptance, BA/PLAN/TRACE |
 | P05A DONE (G05A) | Claude CLI as a second provider (CR-001): terms, doctor, sign-in, isolation, adapter, ADR-028 | G05A both providers conformant through one gateway; ADR accepted |
 | P06 DONE (G06) | scheduler/DAG, leases/fencing, retries/checkpoints, outbox/replay, backpressure and roles | G06 multi-task proof, DAG/REC/COM/ROLE and resource bounds |
-| P07 NEXT (not started) | independent QA collector and protected oracle, evidence integrity, redaction, security and architecture fitness | G07 full mandatory QA/EVD/SEC/ADV/COM per RTM |
+| P07 IN PROGRESS | independent QA collector and protected oracle, evidence integrity, redaction, security and architecture fitness | G07 full mandatory QA/EVD/SEC/ADV/COM per RTM |
 | P08 QUEUED | reconciliation/backup/restore, emergency stop/watchdog, 1/4/8h workload, evidence reporting | G08 actual endurance and recovery; quota stop is not endurance pass |
 | P09 QUEUED | trusted GitHub broker, permissions, phase branch/PR/CI verification and receipts | G09 exact candidate remote SHA and actual CI, no auto merge |
 | P10 QUEUED | PySide6 shell and Qt bridge, theme/digits/i18n, detach/reconnect, notification, headless parity | G10 UI/COM real Windows tests |

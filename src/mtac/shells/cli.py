@@ -14,7 +14,9 @@ Intake and baseline subcommands (WP-P05-07b) map one-to-one onto `intake.*`, `ba
 `intake intent` and `intake question` read one canonical record from the named UTF-8 JSON file.
 """
 import argparse
+import hashlib
 import json
+from pathlib import Path
 
 from mtac import __version__
 from mtac.ports.messages import Command, ContractError, Query, ResultStatus, thaw_json
@@ -394,6 +396,14 @@ def parser():
     e.add_argument('--project', required=True)
     e.add_argument('--after', type=int, default=0)
     e.add_argument('--limit', type=int, default=100)
+    rt = sub.add_parser('runtime', help='runtime seal (after an approved install; owner only)')
+    rt.add_subparsers(dest='action', required=True).add_parser(
+        'seal', help='hash every file of the active runtime into the trusted root; record the printed hash')
+    ev = sub.add_parser('evidence', help='evidence export (manifests and allowlisted events, scanned by the core)')
+    x = ev.add_subparsers(dest='action', required=True).add_parser('export', help='write one run\'s evidence to a file')
+    x.add_argument('--project', required=True)
+    x.add_argument('--run', required=True)
+    x.add_argument('--out', required=True, help='new file outside the MTAC trusted root and the workspace root')
     a = sub.add_parser('approve', help='approve an exact candidate for a run (bound to policy and expiry)')
     a.add_argument('--project', required=True)
     a.add_argument('--run', required=True)
@@ -430,8 +440,38 @@ def _event(e):
             'source': e.source, 'payload': thaw_json(e.payload)}
 
 
-def execute(args, app, caller, new_id):
+def _refused(code, message, exit_code=3):
+    return {'status': 'REJECTED', 'error': {'code': code, 'class': 'POLICY_DENIED', 'message': message}}, exit_code
+
+
+def _export(args, app, caller, new_id, path_check):
+    """TD-015 item 5 + R9: the core builds and scans the document; the shell checks the path and writes the exact
+    bytes the core's SHA-256 covers. The answer names the file, never its folder (no user path on stdout)."""
+    if path_check is None:
+        return _refused('cli.export_unavailable', 'Evidence export needs the product composition.')
+    out = Path(args.out)
+    reason = path_check(out)
+    if reason is not None:
+        return _refused('cli.' + reason, 'The out path is not allowed (inside MTAC roots, or the file exists).')
+    obj, code = _result(app.query(Query('evidence.export', 1, new_id(), new_id(), caller, args.project, {},
+                                        args.run)))
+    if code != 0:
+        return obj, code
+    doc = obj['result']['document']
+    data = json.dumps(doc, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    if hashlib.sha256(data).hexdigest() != obj['result']['sha256']:
+        return {'status': 'FAILED', 'error': {'code': 'cli.export_mismatch', 'class': 'FATAL',
+                                              'message': 'The export did not match its digest; nothing written.'}}, 4
+    with open(out, 'xb') as f:                              # never overwrite
+        f.write(data)
+    return {'status': 'SUCCEEDED', 'file': out.name, 'sha256': obj['result']['sha256'],
+            'manifests': len(doc['manifests']), 'events': len(doc['events'])}, 0
+
+
+def execute(args, app, caller, new_id, export_path_check=None):
     """Map parsed arguments to one ApplicationPort call. Returns (json object, exit code)."""
+    if args.command == 'evidence':
+        return _export(args, app, caller, new_id, export_path_check)
     if args.command == 'run' and args.action == 'start':
         payload = {'contract_hash': args.contract, 'expected_revision': args.expected_revision,
                    'idempotency_key': args.key}
@@ -467,15 +507,34 @@ def execute(args, app, caller, new_id):
     raise AssertionError('unreachable: argparse enforces the command set')
 
 
-def main(argv, open_session, out):
+def _runtime_seal(sealer):
+    if sealer is None:
+        return _refused('cli.seal_unavailable', 'Sealing needs the product composition.')
+    try:
+        seal_hash, files = sealer()
+    except ContractError as exc:
+        code = 'auth.denied' if exc.reason == 'auth_denied' else 'seal.' + exc.reason.replace('seal.', '')
+        return _refused(code, 'The runtime was not sealed.')
+    return {'status': 'SUCCEEDED', 'seal_sha256': seal_hash, 'files': files,
+            'note': 'Record this hash outside MTAC (e.g. with the install receipt).'}, 0
+
+
+def main(argv, open_session, out, export_path_check=None, runtime_sealer=None):
     """`open_session()` -> (ApplicationPort, Caller, new_id, close); supplied by the composition root (or tests).
-    Writes one JSON object to `out` and returns the exit code."""
+    `export_path_check(path)` -> None or a refusal reason (composition root; R9). Writes one JSON object to `out`
+    and returns the exit code."""
     try:
         args = parser().parse_args(argv)
     except SystemExit as exc:
         return 2 if exc.code else 0
     if args.command == 'version':
         obj, code = {'status': 'SUCCEEDED', 'mtac': __version__, 'protocol': PROTOCOL}, 0
+    elif args.command == 'runtime':
+        try:
+            obj, code = _runtime_seal(runtime_sealer)
+        except Exception:                                   # noqa: BLE001 - never a stack trace to the user
+            obj, code = {'status': 'FAILED', 'error': {'code': 'cli.internal_error', 'class': 'FATAL',
+                                                       'message': 'The command failed.'}}, 4
     else:
         try:
             app, caller, new_id, close = open_session()
@@ -485,7 +544,7 @@ def main(argv, open_session, out):
             out.write(json.dumps(obj, ensure_ascii=False) + '\n')
             return 6
         try:
-            obj, code = execute(args, app, caller, new_id)
+            obj, code = execute(args, app, caller, new_id, export_path_check)
         except Exception:                                   # noqa: BLE001 - never a stack trace to the user
             obj, code = {'status': 'FAILED', 'error': {'code': 'cli.internal_error', 'class': 'FATAL',
                                                        'message': 'The command failed.'}}, 4

@@ -66,11 +66,24 @@ class VerificationOutcome:
 
 
 class TrustedVerifier:
-    def __init__(self, facade, store, integrity, oracle, vcs, identity, new_nonce):
+    def __init__(self, facade, store, integrity, oracle, vcs, identity, new_nonce, seal=None):
+        """`seal`: the runtime seal checker (TD-017 item 3), wired by the product composition; None only in unit
+        rigs that compose the verifier directly."""
         if not identity.has(Role.TRUSTED_VERIFIER):
             raise ContractError('verifier_identity_required', 'identity')
         self._facade, self._store, self._integrity = facade, store, integrity
         self._oracle, self._vcs, self._identity, self._new_nonce = oracle, vcs, identity, new_nonce
+        self._seal = seal
+
+    def _seal_reason(self, during_run=False):
+        """TD-017 item 3 + R1/R10: None when intact; before staging `runtime.unsealed`/`runtime.modified`
+        (SECURITY), after the collector `runtime.modified_during_run` (INTEGRITY)."""
+        if self._seal is None:
+            return None
+        res = self._seal.check()
+        if res.ok:
+            return None
+        return 'runtime.modified_during_run' if during_run else res.reason
 
     def _complete(self, ctx, verdict, correlation_id, obs=None):
         report = obs.report if obs is not None else None
@@ -119,6 +132,9 @@ class TrustedVerifier:
         if not self._integrity.verify(project_id, ManifestKind.ACCEPTANCE, oracle_root, oracle_base,
                                       correlation_id).ok:
             return self._invalid(ctx, 'suite.tampered', correlation_id)
+        sealed = self._seal_reason()
+        if sealed is not None:
+            return self._invalid(ctx, sealed, correlation_id)
         try:
             staged = self._oracle.stage(candidate, oracle_root, oracle_base, verification_id)
         except ContractError as exc:
@@ -156,6 +172,10 @@ class TrustedVerifier:
                                                        Counts(expected=len(expected))), correlation_id, obs)
             if not self._vcs.verify(candidate):
                 return self._complete(ctx, Verdict(VerificationStatus.INVALID, 'candidate.changed_during_run',
+                                                   Counts(expected=len(expected))), correlation_id, obs)
+            sealed = self._seal_reason(during_run=True)
+            if sealed is not None:
+                return self._complete(ctx, Verdict(VerificationStatus.INVALID, sealed,
                                                    Counts(expected=len(expected))), correlation_id, obs)
             verdict = evaluate(expected, nonce, obs.report, obs.exit_code, obs.timed_out, obs.cancelled,
                                required=required)

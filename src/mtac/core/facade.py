@@ -23,6 +23,7 @@ from mtac.core import trace as ct
 from mtac.core.errors import Rejected, deny
 from mtac.core.governor import grant_approval
 from mtac.domain.common import Actor, ActorKind, DataClass, DomainError, canonical_hash
+from mtac.core.evidence_export import build_export, document_sha256, export_findings
 from mtac.domain.untrusted import SecretGuard
 from mtac.domain.contract import check_baseline
 from mtac.domain import interview as iv
@@ -133,9 +134,10 @@ class CoreFacade:
             self._queries['run.tasks'] = self._run_tasks
         if audit is not None:
             self._queries['audit.read'] = self._audit_read
+        self._queries['evidence.export'] = self._evidence_export      # TD-015 item 5 + R9
 
     # ---------------------------------------------------------------- security audit (TD-014)
-    AUDITED = frozenset({'auth.denied', 'payload.secret'})
+    AUDITED = frozenset({'auth.denied', 'payload.secret', 'evidence.export_refused'})
     # TD-015 R5: command topics whose payload carries owner-authored text; checked with the TOKEN patterns only
     OWNER_TEXT = frozenset({'research.import_document', 'research.add_finding', 'memory.put', 'design.record',
                             'lesson.propose'})                  # plus every intake.* command
@@ -183,6 +185,21 @@ class CoreFacade:
                               'surface': a.entry.surface.value, 'topic': a.entry.topic, 'reason': a.entry.reason,
                               'count': a.entry.count} for a in rows],
                  'unscoped_count': r.audit_unscoped_count()}, r.last_sequence(stream_of(query.project_id)))
+
+    def _evidence_export(self, r, query):
+        """evidence.export (TD-015 item 5 + R9): manifests and allowlisted events of one run, scanned before they
+        leave the core; any finding refuses the whole export (pattern name only, audited)."""
+        if query.run_id is None or r.get_run(query.project_id, query.run_id) is None:
+            raise Rejected('run.unknown', ErrorClass.FATAL, 'No such run in this project.')
+        doc = build_export(r, query.project_id, query.run_id, thaw_json)
+        found = export_findings(doc, self._secrets)
+        if found:
+            rej = Rejected('evidence.export_refused', ErrorClass.POLICY_DENIED,
+                           'The export would carry a value that must not leave the machine (%s); nothing was '
+                           'exported.' % found[0])
+            rej.audit_reason = 'evidence.export_refused.' + found[0]
+            raise rej
+        return {'document': doc, 'sha256': document_sha256(doc)}, r.last_sequence(stream_of(query.project_id))
 
     # ---------------------------------------------------------------- commands
     def dispatch(self, command):
@@ -931,9 +948,9 @@ class CoreFacade:
         if topic.message_type is not MessageType.EVENT or not topic.durable:
             raise ContractError('not_a_durable_event', topic_name)
         if not caller.has(topic.authority) or not caller.may_access(project_id):
-            if self._audit is not None:                       # COM-012: queued when inside a caller's tx (TD-014)
-                self._audit.record('PUBLISH', caller.principal, topic_name, project_id, 'auth.denied',
-                                   in_tx=tx_given)
+            if self._audit is not None:                       # COM-012 (TD-014): always queued here, since this
+                self._audit.record('PUBLISH', caller.principal, topic_name, project_id, 'auth.denied',   # runs in a
+                                   in_tx=True)                # transaction; publish() or the caller flushes after
             raise ContractError('auth_denied', topic_name)
         now = self._clock()
         stream = stream_of(project_id)
@@ -944,6 +961,6 @@ class CoreFacade:
             if getattr(ev, scope) is None:
                 raise ContractError('missing_scope', scope)
         validate(ev.payload, topic.payload_schema)
-        self._check_trusted(ev.payload, caller, topic_name, project_id, tx_given)
+        self._check_trusted(ev.payload, caller, topic_name, project_id, True)      # in a transaction: queue
         tx.append_event(ev)
         return ev.sequence

@@ -1,0 +1,70 @@
+"""Evidence export (TD-015 rev 2 item 5 + R9; SEC-T16; EVIDENCE_PROTOCOL).
+
+The document holds the run's persisted evidence manifests (TD-016) and the run's events from an allowlist of topics.
+Before it leaves the core it is scanned with the ALL secret patterns, the registered canaries and the local-path and
+e-mail patterns of `domain/untrusted`; any hit refuses the whole export (deny, not redact). CONFIDENTIAL and RESTRICTED
+data never appear because no allowlisted topic carries them.
+"""
+import hashlib
+import json
+
+from mtac.domain.untrusted import EMAIL, LOCAL_PATH
+
+EXPORT_VERSION = 1
+ALLOWED_PREFIXES = ('run.', 'task.', 'gate.')
+ALLOWED_TOPICS = frozenset({'candidate.created', 'test.started', 'test.completed', 'evidence.recorded',
+                            'security.policy_violation'})
+
+
+def allowed(topic):
+    return topic in ALLOWED_TOPICS or topic.startswith(ALLOWED_PREFIXES)
+
+
+def _strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            yield k
+            yield from _strings(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _strings(v)
+
+
+def export_findings(document, guard):
+    """Sorted finding names for `document`: secret pattern names, 'canary', 'local_path', 'email'."""
+    found = set(guard.trusted(document))
+    for text in _strings(document):
+        if LOCAL_PATH.search(text):
+            found.add('local_path')
+        if EMAIL.search(text):
+            found.add('email')
+    return tuple(sorted(found))
+
+
+def build_export(r, project_id, run_id, thaw):
+    """The export document from a read view `r` (no scan). Events are this run's, allowlisted, in order; a
+    `security.policy_violation` is included when it names this run or, project-scoped, follows its start."""
+    stream, after, started, events = 'project:' + project_id, 0, False, []
+    while True:
+        batch = r.events_after(stream, after, 1000)
+        for e in batch:
+            if e.topic == 'run.started' and e.run_id == run_id:
+                started = True
+            mine = e.run_id == run_id or (e.topic == 'security.policy_violation' and e.run_id is None and started)
+            if mine and allowed(e.topic):
+                events.append({'seq': e.sequence, 'topic': e.topic, 'schema_version': e.schema_version,
+                               'source': e.source, 'occurred_at': e.timestamp.isoformat(),
+                               'task_id': e.task_id, 'attempt_id': e.attempt_id, 'payload': thaw(e.payload)})
+        if len(batch) < 1000:
+            break
+        after = batch[-1].sequence
+    manifests = [{'manifest_hash': h, 'manifest': m} for h, m in r.evidence_manifests(project_id, run_id)]
+    return {'export_version': EXPORT_VERSION, 'project_id': project_id, 'run_id': run_id,
+            'manifests': manifests, 'events': events}
+
+
+def document_sha256(document):
+    text = json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()

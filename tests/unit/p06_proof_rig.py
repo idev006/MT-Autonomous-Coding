@@ -15,6 +15,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / 'src'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from mtac.infrastructure.runtime_seal import UNSEALED_FOR_TESTS                           # noqa: E402
 from mtac import bootstrap                                                                # noqa: E402
 from mtac.domain.acceptance import OracleRef                                              # noqa: E402
 from mtac.domain.contract import ProviderRef, RunContract                                 # noqa: E402
@@ -75,10 +76,11 @@ class Proof:
         (state / 'scenario.json').write_text(json.dumps(scenario), encoding='utf-8')
         self.platform = bootstrap.build_platform(roots_for(base))
         self.platform.paths.ensure_directories()
-        core = bootstrap.build_core(self.platform)
+        core = bootstrap.build_core(self.platform, runtime_seal=UNSEALED_FOR_TESTS)
         core.store.register_project(PROJECT)
         core.store.close()
-        self.core = core = bootstrap.build_core(self.platform)
+        # TD-017 R3: the proof composes without a runtime seal check; its evidence says so (runtime_seal: UNSEALED)
+        self.core = core = bootstrap.build_core(self.platform, runtime_seal=UNSEALED_FOR_TESTS)
         override = ((sys.executable, '-I', str(FAKE), str(state)), 'codex-cli 0.147.0')
         self.execution = ex = bootstrap.build_execution(self.platform, core, codex_override=override)
         if ex.candidates is None or not ex.gateway._providers:                                  # noqa: SLF001
@@ -200,6 +202,7 @@ class Proof:
                                                             'passed', 'failed', 'errors', 'skipped',
                                                             'expected_set_sha256', 'report_sha256')})
         return {
+            'runtime_seal': 'UNSEALED_FOR_TESTS',                      # TD-017 R3: no seal check in this proof
             'run_id': self.run_id, 'run_state': self.run_state().state.value, 'stop_reason': control.stop_reason,
             'final_suite_passed': control.final_suite_passed, 'base_commit': self.contract.base_commit,
             'chain_head': control.chain_head,
