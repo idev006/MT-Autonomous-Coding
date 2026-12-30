@@ -852,3 +852,9 @@ WP-P02-01 package bootstrap (pyproject, src/mtac, architecture import tests) and
 - Fable 5.2: plan review, then code passes 1–2; MAJOR-A and MAJOR-B fixed and confirmed closed; minors fixed or carried (`docs/evidence/P07/G07_REVIEW_FABLE52.md`).
 - Found and fixed along the way: lost audit rows (COM-012), the wrapper-template regression caught by FULL, `run_suite.py` always exiting 0 (now the verdict), a vacuous export-range test caught by the mutation check.
 - **Packet:** `docs/handover/G07_DECISION_PACKET.md`. Recommendation: G07 = PASS offline/synthetic for runnable parts, C-3 open, carried Q-1..Q-4. **The decision is the owner's**; no RTM row or gate status was changed.
+
+## Update 2026-12-30 - G07 PASS (MAC-APP-035)
+- The owner answered "Pass G07 as recommended". Recorded as MAC-APP-035: **G07 = PASS**, offline and synthetic, runnable parts only, candidate `0c9bae5` (tree `6e846fe`), evidence commit `92b8d35`.
+- Carried forward: C-3 open (25 BLOCKED parts await ADR-007 option B), Q-1 (L parts at their gates or a live batch), Q-2 (fenced secret-refusal stop before P10 multi-worker), Q-3 (R5 deviation before real owner text), Q-4 (PATH-04 symlink run before G12), plus W-1, W-3, P-1..P-3 and every earlier constraint.
+- RTM companion updated: AES-002, AES-005, AES-017, MAC-011..014, SEC-08, SEC-11, SEC-16 and SEC-19 carry their G07 status; OS-identity, IPC and later-gate parts stay open.
+- **Next:** P08 may start on a new phase branch from `0c9bae5` only on the owner's word; it has not been started. `phase/P07-qa-security` is pushed and not merged; merge, release, deploy, live runs and real data stay unauthorized.

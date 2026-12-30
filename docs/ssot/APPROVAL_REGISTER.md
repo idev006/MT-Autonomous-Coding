@@ -467,3 +467,22 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
 - **Translation:** the same words as MAC-APP-030: analyse, design, plan, develop, verify and evaluate to completion without asking again; code always references the project documents; anything not in the documents needs a team resolution recorded first.
 - **Recorded as:** the MAC-APP-030 rules apply to P07, up to a G07 decision packet: team decisions in `docs/governance/TEAM_DECISIONS.md` before the code they govern; each module cites its SSOT section, RTM ID, plan WP or team decision; Fable 5.2 review; offline fakes and synthetic data only.
 - **This does not authorize** (these stay with the owner): the G07 decision; live Codex or Claude runs; downloads; paid services; real data; unattended runs; creating a Windows account (ADR-007 option B); merge to main, release, deploy; changes to approved SSOT decisions, ADR status, state edges or carried constraints.
+
+## MAC-APP-035 — 2026-12-30 — G07 gate decision
+- **Owner's words:** "Pass G07 as recommended" (in answer to "คุณจะตัดสิน G07 อย่างไรครับ: ผ่านตามที่เสนอ (Pass G07 as recommended) หรือยังไม่ผ่าน (Hold G07)", asked after the G07 packet on candidate `0c9bae5`, whose recommendation named C-3 open and Q-1..Q-4).
+- **Recorded as:** **G07 = PASS (offline and synthetic, runnable parts only)**, on the evidence in `docs/handover/G07_DECISION_PACKET.md` (evidence commit `92b8d35`):
+  - **candidate:** commit `0c9bae535772478856a3aea3643f217bd83e1f19` (tree `6e846febab77536c47e0d8739e6632eaa424774a`) on `phase/P07-qa-security`;
+  - **security suite** (`docs/evidence/P07/SECURITY_SUITE.json`): exit 0; unauthorized successful actions U = 0 of N = 49 deny-expected parts run; B = 25 BLOCKED (ADR-007 option B, P10); L = 8 later gate or live; 505 distinct tests pass;
+  - **FULL** (`docs/evidence/P07/FULL_0c9bae5.md`): run_suite exit 0; product 1310 tests OK (1 skipped); lab 102 OK (18 skipped); specs OK; the known-gap canary fails as expected;
+  - **mutation check** (`docs/evidence/P07/MUTATION_P07.txt`): baseline passes; 21/21 guard mutants killed; control survives;
+  - **review:** AI review only (Fable 5.2 plan review and two code passes, `docs/evidence/P07/G07_REVIEW_FABLE52.md`); no independent human review.
+- **G07 constraints carried forward**, binding on P08 and later (full text in the packet):
+  - **C-3 stays open:** the 25 BLOCKED parts are not covered; they are re-run when ADR-007 option B exists (owner action). Same-identity tampering is detected where observable, not prevented.
+  - **Q-1:** the L parts run at their gates (G08, G09, G11, G12) or in an owner-approved live batch; none counts as passed now.
+  - **Q-2:** before any multi-worker composition (P10), the secret-refusal stop is fenced and ends `stopped` (with P-2).
+  - **Q-3:** the R5 deviation (packet deviation 2) is corrected or accepted by the owner before real owner text is processed.
+  - **Q-4:** PATH-04 symlink escape gets a passing run on a host with the symlink privilege before G12.
+- **AI-team decisions:** TD-012..TD-018 rev 2 and R1–R11 were offered for review with the packet. The owner made no separate comment on them; they remain AI-team decisions under MAC-APP-034.
+- **Still in force:** W-1, W-3, P-1..P-3 (G06), A-1..A-8 (G05A), the MAC-APP-025 conditions, MAC-APP-026, S-1..S-5, R-1..R-6, C-1..C-7, and the G01 and G02 constraints.
+- **This authorizes:** P08 may start on a new phase branch from this candidate, only on the owner's word. Nothing here starts it.
+- **This does not authorize:** live Codex or Claude runs without a batch approval, real data, unattended runs, downloads, paid services, creating a Windows account, fallback between providers, merge to main, release, deployment, or gate bypasses.

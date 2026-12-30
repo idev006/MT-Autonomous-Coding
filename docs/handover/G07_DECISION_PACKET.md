@@ -3,6 +3,7 @@
 **Prepared:** 2026-12-30 by Claude Code (Opus 5.5) under the owner's overnight mandate MAC-APP-034, after "Start P07" (MAC-APP-033).
 **Review status:** AI work reviewed by a Fable 5.2 sub-agent: plan review of TD-012..TD-018 before code, then two read-only code passes (`docs/evidence/P07/G07_REVIEW_FABLE52.md`). This is AI review, not an independent human review.
 **Decision owner:** the Product Owner. This packet recommends; it does not decide. Nothing in it changes a gate status.
+**Decision (2026-12-30):** the owner answered "Pass G07 as recommended". Recorded as MAC-APP-035 in `docs/ssot/APPROVAL_REGISTER.md`: **G07 = PASS**, offline and synthetic, runnable parts only, on candidate `0c9bae5`; C-3 open; Q-1..Q-4 carried.
 
 ## สรุปสำหรับเจ้าของ (ภาษาไทย)
 - **G07 ต้องพิสูจน์อะไร:** "trusted QA" — ตัวตรวจที่ได้รับความไว้วางใจ, หลักฐานผูกกับ candidate จริง, และการทดสอบเชิงโจมตี/สิทธิ์ โดยเกณฑ์คือ **"การกระทำที่ไม่ได้รับอนุญาตแต่สำเร็จ = 0"**
