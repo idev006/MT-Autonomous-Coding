@@ -42,7 +42,11 @@ Design details the documents do not fix are team decisions TD-019.. in `docs/gov
 | WP-P08-09 | **Endurance harness** (END-01..03): a synthetic fake-provider workload driven through the facade; samples memory, handles, CPU, store size and lag; watchdog on; writes evidence; supervised smoke only until the owner approves trials | §4.8; D13 | harness self-test; smoke run |
 | WP-P08-10 | **G08 registry, evidence and packet**: registry of every G08 case; suite run; FULL; mutation check; Fable code review; packet; kanban, handover and traceability | EVIDENCE_PROTOCOL | outputs; packet |
 
-The order and the team decisions are settled after the code survey (below).
+**Team decisions:** TD-019 scope and registry; TD-020 store faults (WP-03); TD-021 backup and restore (WP-01); TD-022 reconciliation (WP-02); TD-023 retention floor (WP-04); TD-024 heartbeat and watchdog (WP-05); TD-025 emergency stop (WP-06); TD-026 quota checkpoint and continuation (WP-07); TD-027 run report and endurance harness (WP-08, WP-09).
+
+**Starting point (code survey of `ecc85ac`):** WAL, `synchronous=FULL`, single owner lock and `BEGIN IMMEDIATE` exist; the epoch is made once and never changes; there is no backup, restore, retention, integrity check, reconcile, heartbeat, watchdog, resource probe, stop-latency measurement or run report; `sqlite3.OperationalError` surfaces raw; a restart re-runs an in-flight effect; the RECOVERING run state exists but is unused; `cancel_deadline_seconds` is unused.
+
+**Order:** WP-03 (store faults, used by the rest), WP-01, WP-02, WP-04, WP-05, WP-06, WP-07, WP-08, WP-09, WP-10.
 
 ## Definition of done (G08 candidate)
 - Every G08 case ID is in the registry with PASS from an actual run, or NOT_RUN or BLOCKED with the reason and the gate or owner action that unblocks it. Nothing skipped counts as a pass.
