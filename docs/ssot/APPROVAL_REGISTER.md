@@ -486,3 +486,11 @@ This is recorded as the owner's decision that **G01 = PASS**, on the evidence an
 - **Still in force:** W-1, W-3, P-1..P-3 (G06), A-1..A-8 (G05A), the MAC-APP-025 conditions, MAC-APP-026, S-1..S-5, R-1..R-6, C-1..C-7, and the G01 and G02 constraints.
 - **This authorizes:** P08 may start on a new phase branch from this candidate, only on the owner's word. Nothing here starts it.
 - **This does not authorize:** live Codex or Claude runs without a batch approval, real data, unattended runs, downloads, paid services, creating a Windows account, fallback between providers, merge to main, release, deployment, or gate bypasses.
+
+## MAC-APP-036 — 2027-01-01 — start P08
+- **Owner's words:** "Start P08" (in answer to "จะให้เริ่ม P08 ตอนนี้เลย (Start P08) หรือยังก่อน (Not yet) ครับ", asked after G07 PASS, MAC-APP-035).
+- **Recorded as:**
+  - P08 (recovery and night shift; blueprint §10 "backup, reconciliation, watchdog, 1/4/8h trials", gate G08 "endurance/stop/recovery") starts on branch `phase/P08-recovery-endurance`, cut from `phase/P07-qa-security` at `ecc85ac` (code identical to the G07 candidate `0c9bae5`).
+  - The AI team plans, records team decisions before the code they govern, builds, verifies and reviews (Fable 5.2) under the same rules as MAC-APP-030/034, up to a G08 decision packet.
+  - All carried constraints stay in force (C-3, Q-1..Q-4, W-1, W-3, P-1..P-3, A-1..A-8, S-1..S-5, R-1..R-6, C-1..C-7, MAC-APP-025/026).
+- **This does not authorize:** the G08 decision; endurance trials that run unattended or use a live provider (each needs its own owner approval); live Codex or Claude runs; downloads; paid services; real data; merge to main, release or deploy; changes to approved SSOT decisions, ADR status, state edges or carried constraints.
